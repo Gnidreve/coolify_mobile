@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:coolify_api/api.dart';
 import 'package:coolify_mobile/core/services/favicon_service.dart';
+import 'package:coolify_mobile/core/services/service_logo_service.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/projects/environment_resources_page.dart';
 import 'package:coolify_mobile/theme.dart';
@@ -88,6 +89,89 @@ void main() {
       expect(await service.fetch('gone.example.com'), isNull);
       expect(calls, first);
     });
+  });
+
+  group('service logos', () {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+
+    test('tries the full template name, then the name before -with-', () {
+      expect(logoNameCandidates('authentik'), ['authentik']);
+      expect(logoNameCandidates('nextcloud-with-postgres'), [
+        'nextcloud-with-postgres',
+        'nextcloud',
+      ]);
+    });
+
+    test(
+      'loads /svgs/<type>.svg from the instance without the token',
+      () async {
+        final requests = <http.Request>[];
+        final service = ServiceLogoService(
+          baseUrl: () async => 'https://coolify.test',
+          client: MockClient((request) async {
+            requests.add(request);
+            return http.Response(
+              svg,
+              200,
+              headers: {'content-type': 'image/svg+xml'},
+            );
+          }),
+        );
+
+        final logo = await service.fetch('authentik');
+        expect(logo, isNotNull);
+        expect(logo!.isSvg, isTrue);
+        expect(
+          requests.single.url.toString(),
+          'https://coolify.test/svgs/authentik.svg',
+        );
+        expect(requests.single.headers.containsKey('authorization'), isFalse);
+      },
+    );
+
+    test('falls back to the shorter name and rejects HTML answers', () async {
+      final paths = <String>[];
+      final service = ServiceLogoService(
+        baseUrl: () async => 'https://coolify.test',
+        client: MockClient((request) async {
+          paths.add(request.url.path);
+          if (request.url.path == '/svgs/nextcloud.svg') {
+            return http.Response(svg, 200);
+          }
+          // A catch-all page answers 200 with HTML.
+          return http.Response('<html>app</html>', 200);
+        }),
+      );
+
+      final logo = await service.fetch('nextcloud-with-postgres');
+      expect(logo, isNotNull);
+      expect(paths, [
+        '/svgs/nextcloud-with-postgres.svg',
+        '/svgs/nextcloud.svg',
+      ]);
+    });
+
+    test(
+      'services without a template and misses give null, misses are cached',
+      () async {
+        var calls = 0;
+        final service = ServiceLogoService(
+          baseUrl: () async => 'https://coolify.test',
+          client: MockClient((request) async {
+            calls++;
+            return http.Response('nope', 404);
+          }),
+        );
+
+        expect(await service.fetch(null), isNull);
+        expect(await service.fetch(''), isNull);
+        expect(calls, 0);
+        expect(await service.fetch('unknown'), isNull);
+        final first = calls;
+        expect(await service.fetch('unknown'), isNull);
+        expect(calls, first);
+      },
+    );
   });
 
   test('database engines are recognised with the standalone- prefix', () {
@@ -215,6 +299,76 @@ void main() {
       expect(find.text('supabase-stack'), findsOneWidget);
       expect(find.text('Supabase Stack'), findsNothing);
       expect(find.textContaining('72.60'), findsNothing);
+    });
+
+    testWidgets('a service asks for the logo of its template', (tester) async {
+      final headers = {'content-type': 'application/json'};
+      final api = MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/services')) {
+          return http.Response(
+            jsonEncode([
+              {
+                'uuid': 's1',
+                'name': 'authentik-la4u56',
+                'service_type': 'authentik',
+                'environment_id': 7,
+              },
+            ]),
+            200,
+            headers: headers,
+          );
+        }
+        if (path.endsWith('/resources')) {
+          return http.Response(
+            jsonEncode([
+              {
+                'uuid': 's1',
+                'name': 'authentik-la4u56',
+                'type': 'service',
+                'status': 'exited',
+                'environment_id': 7,
+              },
+            ]),
+            200,
+            headers: headers,
+          );
+        }
+        return http.Response('[]', 200, headers: headers);
+      });
+      final logoPaths = <String>[];
+      final logos = ServiceLogoService(
+        baseUrl: () async => 'https://coolify.test',
+        client: MockClient((request) async {
+          logoPaths.add(request.url.path);
+          return http.Response('nope', 404);
+        }),
+      );
+
+      FlutterSecureStorage.setMockInitialValues({
+        'coolify_base_url': 'https://coolify.test',
+        'coolify_api_token': 'token',
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          ShadApp(
+            theme: buildLightTheme(),
+            home: ProjectEnvironmentResourcesPage(
+              projectName: 'p',
+              projectUuid: 'p1',
+              environment: Environment(id: 7, name: 'production', uuid: 'e1'),
+              serviceLogoService: logos,
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+      }, () => api);
+
+      expect(find.text('authentik-la4u56'), findsOneWidget);
+      expect(logoPaths, ['/svgs/authentik.svg']);
     });
 
     testWidgets('lists each group alphabetically, ignoring case', (

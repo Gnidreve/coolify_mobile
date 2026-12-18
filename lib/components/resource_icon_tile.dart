@@ -13,6 +13,7 @@ class ResourceIconTile extends StatelessWidget {
     this.icon = LucideIcons.box,
     this.fqdn = '',
     this.tintAsset = false,
+    this.logo,
     this.faviconService,
     this.size = 44,
   });
@@ -26,6 +27,10 @@ class ResourceIconTile extends StatelessWidget {
   /// Draws the asset in the theme's foreground colour (monochrome logos).
   final bool tintAsset;
   final FaviconService? faviconService;
+
+  /// An already started lookup of a remote logo (e.g. a service template),
+  /// used instead of the favicon of [fqdn].
+  final Future<Favicon?>? logo;
   final double size;
 
   @override
@@ -34,9 +39,9 @@ class ResourceIconTile extends StatelessWidget {
     final fallback = _fallback(theme);
 
     Widget content = fallback;
-    if (fqdn.trim().isNotEmpty) {
+    if (logo != null || fqdn.trim().isNotEmpty) {
       content = FutureBuilder<Favicon?>(
-        future: (faviconService ?? FaviconService.instance).fetch(fqdn),
+        future: logo ?? (faviconService ?? FaviconService.instance).fetch(fqdn),
         builder: (context, snapshot) {
           final favicon = snapshot.data;
           if (favicon == null) return fallback;

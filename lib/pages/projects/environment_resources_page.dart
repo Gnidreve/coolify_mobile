@@ -8,6 +8,7 @@ import '../../components/resource_icon_tile.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../core/services/favicon_service.dart';
+import '../../core/services/service_logo_service.dart';
 import '../../core/utils/resource_status.dart';
 import '../../components/state_views.dart';
 import '../databases/index.dart';
@@ -21,10 +22,12 @@ class ProjectEnvironmentResourcesPage extends StatefulWidget {
     required this.projectUuid,
     required this.environment,
     this.faviconService,
+    this.serviceLogoService,
   });
 
   /// Injected by tests, the app uses [FaviconService.instance].
   final FaviconService? faviconService;
+  final ServiceLogoService? serviceLogoService;
   final String projectName;
   final String projectUuid;
   final Environment environment;
@@ -41,6 +44,9 @@ class _ProjectEnvironmentResourcesPageState
   List<Application> _applications = const [];
   List<DatabaseResource> _databases = const [];
   List<ListResources200ResponseInner> _services = const [];
+
+  /// uuid -> template name (`service_type`), the key to a service's logo.
+  Map<String, String> _serviceTypes = const {};
   final _searchController = TextEditingController();
   String _query = '';
 
@@ -76,6 +82,17 @@ class _ProjectEnvironmentResourcesPageState
       final filteredDatabases = databases
           .where((item) => item.environmentId == widget.environment.id)
           .toList();
+      // The template name is only in /services; without it the logo is missing.
+      final serviceTypes = <String, String>{};
+      try {
+        for (final service
+            in await api.services.listServices() ?? const <Service>[]) {
+          final type = service.serviceType;
+          if (service.uuid != null && type != null && type.isNotEmpty) {
+            serviceTypes[service.uuid!] = type;
+          }
+        }
+      } catch (_) {}
       final services = resources
           .where(
             (item) =>
@@ -88,6 +105,7 @@ class _ProjectEnvironmentResourcesPageState
         _applications = filtered;
         _databases = filteredDatabases;
         _services = services;
+        _serviceTypes = serviceTypes;
       });
     } catch (error) {
       if (!mounted) return;
@@ -344,8 +362,12 @@ class _ProjectEnvironmentResourcesPageState
                   typeLabel: 'Service',
                   status: service.status ?? '',
                   details: const [],
-                  icon: const ResourceIconTile(
+                  icon: ResourceIconTile(
                     asset: 'lib/assets/applications/docker_compose.svg',
+                    logo:
+                        (widget.serviceLogoService ??
+                                ServiceLogoService.instance)
+                            .fetch(_serviceTypes[service.uuid]),
                   ),
                 ),
               ),
