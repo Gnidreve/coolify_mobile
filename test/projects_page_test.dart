@@ -124,7 +124,7 @@ void main() {
 
     await tester.tap(find.text('Sort'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Name (Z-A)'));
+    await tester.tap(find.text('Name Z–A'));
     await tester.pumpAndSettle();
     expect(top('ultrasonic.wiki'), lessThan(top('Everding IT')));
 
@@ -132,6 +132,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Everding IT'), findsNothing);
     expect(find.text('ultrasonic.wiki'), findsOneWidget);
+  });
+
+  testWidgets('offers the four sort options and sorts by counts', (
+    tester,
+  ) async {
+    await http.runWithClient(() => pumpPage(tester), fakeApi);
+
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+
+    await tester.tap(find.text('Sort'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Name A–Z',
+      'Name Z–A',
+      'Most resources',
+      'Most environments',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    // Everding IT: 3 resources / 2 environments, ultrasonic.wiki: 1 / 1
+    await tester.tap(find.text('Most resources'));
+    await tester.pumpAndSettle();
+    expect(top('Everding IT'), lessThan(top('ultrasonic.wiki')));
+
+    await tester.tap(find.text('Sort'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Name Z–A'));
+    await tester.pumpAndSettle();
+    expect(top('ultrasonic.wiki'), lessThan(top('Everding IT')));
+
+    await tester.tap(find.text('Sort'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Most environments'));
+    await tester.pumpAndSettle();
+    expect(top('Everding IT'), lessThan(top('ultrasonic.wiki')));
   });
 
   testWidgets('the gear edits name and description via PATCH', (tester) async {

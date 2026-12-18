@@ -231,28 +231,32 @@ class _ProjectEnvironmentResourcesPageState
   }
 
   Widget _buildList(ShadThemeData theme) {
-    final applications = _applications
-        .where(
-          (item) => _matches([
-            item.displayName,
-            item.fqdnOrEmpty,
-            item.gitRepository ?? '',
-            'application',
-            item.statusOrEmpty,
-          ]),
-        )
-        .toList();
-    final databases = _databases
-        .where(
-          (item) => _matches([
-            item.name,
-            item.description,
-            item.serviceType,
-            'database',
-            item.status,
-          ]),
-        )
-        .toList();
+    final applications =
+        _applications
+            .where(
+              (item) => _matches([
+                item.displayName,
+                item.fqdnOrEmpty,
+                item.gitRepository ?? '',
+                'application',
+                item.statusOrEmpty,
+              ]),
+            )
+            .toList()
+          ..sort((a, b) => _byName(a.displayName, b.displayName));
+    final databases =
+        _databases
+            .where(
+              (item) => _matches([
+                item.name,
+                item.description,
+                item.serviceType,
+                'database',
+                item.status,
+              ]),
+            )
+            .toList()
+          ..sort((a, b) => _byName(a.name, b.name));
     final services = _services
         .where(
           (item) => _matches([item.name ?? '', 'service', item.status ?? '']),
@@ -350,6 +354,9 @@ class _ProjectEnvironmentResourcesPageState
       ],
     );
   }
+
+  /// Alphabetical and case-insensitive, the order of the web UI's name sort.
+  int _byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
 
   bool _matches(List<String> fields) {
     final query = _query.trim().toLowerCase();

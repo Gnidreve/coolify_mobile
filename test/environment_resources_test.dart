@@ -217,6 +217,43 @@ void main() {
       expect(find.textContaining('72.60'), findsNothing);
     });
 
+    testWidgets('lists each group alphabetically, ignoring case', (
+      tester,
+    ) async {
+      final api = MockClient((request) async {
+        final path = request.url.path;
+        final headers = {'content-type': 'application/json'};
+        if (path.endsWith('/applications')) {
+          return http.Response(
+            jsonEncode([
+              {'uuid': '1', 'name': 'Shoutrrr', 'environment_id': 7},
+              {'uuid': '2', 'name': 'clone-of-goclaw', 'environment_id': 7},
+              {'uuid': '3', 'name': 'LÖSCHEN Jaya', 'environment_id': 7},
+              {'uuid': '4', 'name': 'authentik-app', 'environment_id': 7},
+            ]),
+            200,
+            headers: headers,
+          );
+        }
+        if (path.endsWith('/databases') || path.endsWith('/resources')) {
+          return http.Response('[]', 200, headers: headers);
+        }
+        return http.Response('not found', 404);
+      });
+      await http.runWithClient(() => pumpPage(tester), () => api);
+
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+      final order = [
+        'authentik-app',
+        'clone-of-goclaw',
+        'LÖSCHEN Jaya',
+        'Shoutrrr',
+      ];
+      for (var i = 0; i < order.length - 1; i++) {
+        expect(top(order[i]), lessThan(top(order[i + 1])));
+      }
+    });
+
     testWidgets('search filters across groups and hides empty ones', (
       tester,
     ) async {

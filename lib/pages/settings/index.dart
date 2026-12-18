@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../api/coolify_api.dart';
-import '../../core/services/app_toast.dart';
-import '../../core/services/credentials_service.dart';
 import '../../core/services/preferences_service.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -16,139 +13,15 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final _urlController = TextEditingController();
-  final _tokenController = TextEditingController();
-  bool _tokenVisible = false;
-  bool _loaded = false;
-  bool _testing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCredentials();
-  }
-
-  @override
-  void dispose() {
-    _urlController.dispose();
-    _tokenController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadCredentials() async {
-    final creds = CredentialsService.instance;
-    final url = await creds.getBaseUrl();
-    final token = await creds.getApiToken();
-    if (!mounted) return;
-    _urlController.text = url ?? '';
-    _tokenController.text = token ?? '';
-    setState(() => _loaded = true);
-  }
-
-  Future<void> _save() async {
-    final url = normalizeBaseUrl(_urlController.text);
-    final token = normalizeApiToken(_tokenController.text);
-    if (url == null || token == null) return;
-
-    await CredentialsService.instance.setCredentials(
-      baseUrl: url,
-      apiToken: token,
-    );
-
-    if (!mounted) return;
-    AppToast.success(context, 'Settings saved.');
-  }
-
-  Future<void> _testConnection() async {
-    final url = normalizeBaseUrl(_urlController.text);
-    final token = normalizeApiToken(_tokenController.text);
-    if (url == null || token == null) return;
-
-    setState(() => _testing = true);
-
-    try {
-      final api = CoolifyApi(baseUrl: url, apiToken: token);
-      final isUp = await api.isHealthy();
-
-      if (!mounted) return;
-      if (isUp) {
-        AppToast.success(context, 'Instance is reachable.');
-      } else {
-        AppToast.error(context, 'Instance did not respond.');
-      }
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, error.toString(), title: 'Connection failed');
-    } finally {
-      if (mounted) setState(() => _testing = false);
-    }
-  }
-
   ThemeMode get _themeMode => PreferencesService.instance.getThemeMode();
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
     final theme = ShadTheme.of(context);
 
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('Connection', style: theme.textTheme.h4),
-        const SizedBox(height: 16),
-        ShadInputFormField(
-          id: 'base_url',
-          controller: _urlController,
-          label: const Text('Instance URL'),
-          placeholder: const Text('https://coolify.example.com'),
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-        ),
-        const SizedBox(height: 12),
-        ShadInputFormField(
-          id: 'api_token',
-          controller: _tokenController,
-          label: const Text('API Token'),
-          obscureText: !_tokenVisible,
-          trailing: ShadButton.ghost(
-            size: ShadButtonSize.sm,
-            onPressed: () => setState(() => _tokenVisible = !_tokenVisible),
-            child: Icon(
-              _tokenVisible ? LucideIcons.eyeOff : LucideIcons.eye,
-              size: 16,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            ShadButton.outline(
-              onPressed: _testing ? null : _testConnection,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_testing)
-                    const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else
-                    const Icon(LucideIcons.plugZap, size: 14),
-                  const SizedBox(width: 8),
-                  const Text('Test Connection'),
-                ],
-              ),
-            ),
-            ShadButton(onPressed: _save, child: const Text('Save')),
-          ],
-        ),
-        const SizedBox(height: 32),
         Text('Appearance', style: theme.textTheme.h4),
         const SizedBox(height: 16),
         _LabeledSelect<ThemeMode>(

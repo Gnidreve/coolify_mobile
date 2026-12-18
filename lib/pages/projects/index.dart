@@ -21,8 +21,10 @@ class ProjectsPage extends StatefulWidget {
 }
 
 enum ProjectSort {
-  nameAsc('Name (A-Z)'),
-  nameDesc('Name (Z-A)');
+  nameAsc('Name A–Z'),
+  nameDesc('Name Z–A'),
+  mostResources('Most resources'),
+  mostEnvironments('Most environments');
 
   const ProjectSort(this.label);
 
@@ -133,12 +135,31 @@ class ProjectsPageState extends State<ProjectsPage> {
       return summary.project.displayName.toLowerCase().contains(query) ||
           summary.project.descriptionOrEmpty.toLowerCase().contains(query);
     }).toList();
-    list.sort((a, b) {
-      final result = a.project.displayName.toLowerCase().compareTo(
-        b.project.displayName.toLowerCase(),
-      );
-      return _sort == ProjectSort.nameAsc ? result : -result;
-    });
+    int byName(ProjectSummary a, ProjectSummary b) => a.project.displayName
+        .toLowerCase()
+        .compareTo(b.project.displayName.toLowerCase());
+    int byCount(int? a, int? b) => (b ?? 0).compareTo(a ?? 0);
+
+    list.sort(
+      (a, b) => switch (_sort) {
+        ProjectSort.nameAsc => byName(a, b),
+        ProjectSort.nameDesc => byName(b, a),
+        ProjectSort.mostResources => switch (byCount(
+          a.resourceCount,
+          b.resourceCount,
+        )) {
+          0 => byName(a, b),
+          final result => result,
+        },
+        ProjectSort.mostEnvironments => switch (byCount(
+          a.environments?.length,
+          b.environments?.length,
+        )) {
+          0 => byName(a, b),
+          final result => result,
+        },
+      },
+    );
     return list;
   }
 
