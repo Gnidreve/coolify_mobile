@@ -4,8 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract final class PreferencesKeys {
   static const String themeMode = 'theme_mode';
   static const String envSeeded = 'env_seeded';
-  static const String acknowledgedNotificationToken =
-      'acknowledged_notification_token';
 }
 
 class PreferencesService {
@@ -41,10 +39,4 @@ class PreferencesService {
 
   Future<void> markEnvSeeded() =>
       _prefs.setBool(PreferencesKeys.envSeeded, true);
-
-  String? getAcknowledgedNotificationToken() =>
-      _prefs.getString(PreferencesKeys.acknowledgedNotificationToken);
-
-  Future<void> setAcknowledgedNotificationToken(String token) =>
-      _prefs.setString(PreferencesKeys.acknowledgedNotificationToken, token);
 }

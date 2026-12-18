@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/credentials_service.dart';
-import '../../core/services/notification_service.dart';
 import '../../core/services/preferences_service.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -23,7 +21,6 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _tokenVisible = false;
   bool _loaded = false;
   bool _testing = false;
-  bool _notificationsBusy = false;
 
   @override
   void initState() {
@@ -88,101 +85,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   ThemeMode get _themeMode => PreferencesService.instance.getThemeMode();
-
-  Future<void> _allowNotifications() async {
-    if (_notificationsBusy) return;
-
-    setState(() => _notificationsBusy = true);
-
-    try {
-      final supported = await NotificationService.instance.isSupported();
-      if (!supported) {
-        if (!mounted) return;
-        AppToast.error(
-          context,
-          'Firebase notifications are not configured correctly yet.',
-          title: 'Notifications unavailable',
-        );
-        return;
-      }
-
-      final result = await NotificationService.instance
-          .requestPermissionAndGetDeviceId();
-
-      if (!mounted) return;
-
-      if (!result.isAuthorized) {
-        AppToast.error(
-          context,
-          'Notification permission was not granted.',
-          title: 'Permission denied',
-        );
-        return;
-      }
-
-      if (result.deviceId == null || result.deviceId!.isEmpty) {
-        AppToast.error(
-          context,
-          'No device ID was returned by Firebase Messaging.',
-          title: 'Missing device ID',
-        );
-        return;
-      }
-
-      if (result.shouldShowDeviceIdDialog) {
-        await _showDeviceIdDialog(result.deviceId!);
-      } else {
-        AppToast.success(context, 'Notifications are already enabled.');
-      }
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, error.toString(), title: 'Notifications failed');
-    } finally {
-      if (mounted) setState(() => _notificationsBusy = false);
-    }
-  }
-
-  Future<void> _showDeviceIdDialog(String deviceId) async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Device ID'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Copy this device ID into your server-side notification trigger.',
-              ),
-              const SizedBox(height: 12),
-              SelectableText(deviceId),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: deviceId));
-                if (!mounted) return;
-                AppToast.success(context, 'Device ID copied.');
-              },
-              child: const Text('Copy'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                await NotificationService.instance.acknowledgeDeviceId(
-                  deviceId,
-                );
-                if (!dialogContext.mounted) return;
-                Navigator.of(dialogContext).pop();
-              },
-              child: const Text('Confirm'),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,19 +170,6 @@ class _SettingsPageState extends State<SettingsPage> {
             ThemeMode.dark => 'Dark',
             ThemeMode.system => 'System',
           }),
-        ),
-        const SizedBox(height: 32),
-        Text('Notifications', style: theme.textTheme.h4),
-        const SizedBox(height: 16),
-        ShadButton(
-          onPressed: _notificationsBusy ? null : _allowNotifications,
-          child: _notificationsBusy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Allow Notifications'),
         ),
       ],
     );
