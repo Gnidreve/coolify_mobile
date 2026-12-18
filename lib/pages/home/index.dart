@@ -32,7 +32,6 @@ class _HomePageState extends State<HomePage> {
   late AppSidebarItem _active = AppShellService.instance.activeItem;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _keysTokensKey = GlobalKey<KeysTokensPageState>();
-  final _projectsKey = GlobalKey<ProjectsPageState>();
 
   @override
   void initState() {
@@ -60,7 +59,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildBody() => switch (_active) {
     AppSidebarItem.dashboard => const DashboardPage(),
-    AppSidebarItem.projects => ProjectsPage(key: _projectsKey),
+    AppSidebarItem.projects => const ProjectsPage(),
     AppSidebarItem.servers => const ServersPage(),
     AppSidebarItem.keysTokens => KeysTokensPage(key: _keysTokensKey),
     AppSidebarItem.team => const TeamsPage(),
@@ -91,13 +90,6 @@ class _HomePageState extends State<HomePage> {
               icon: const Icon(LucideIcons.plus),
               tooltip: 'Add private key',
               onPressed: () => _keysTokensKey.currentState?.openAdd(),
-            ),
-          ],
-          AppSidebarItem.projects => [
-            IconButton(
-              icon: const Icon(LucideIcons.plus),
-              tooltip: 'Add project',
-              onPressed: () => _projectsKey.currentState?.openAdd(),
             ),
           ],
           AppSidebarItem.dashboard => const [TeamBadge()],

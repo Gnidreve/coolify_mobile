@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
+import '../../components/coolify_primary_button.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
@@ -112,7 +113,7 @@ class ServersPageState extends State<ServersPage> {
                 ),
               ),
             ),
-            _NewServerButton(onPressed: _openCreate),
+            CoolifyPrimaryButton(label: 'New Server', onPressed: _openCreate),
           ],
         ),
         const SizedBox(height: 24),
@@ -143,27 +144,6 @@ class ServersPageState extends State<ServersPage> {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// Coolify's primary action color, as in the web UI's "New Server" button.
-const _coolifyPurple = Color(0xFF6B16ED);
-
-class _NewServerButton extends StatelessWidget {
-  const _NewServerButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return ShadButton(
-      onPressed: onPressed,
-      backgroundColor: _coolifyPurple,
-      hoverBackgroundColor: _coolifyPurple.withValues(alpha: 0.9),
-      foregroundColor: Colors.white,
-      leading: const Icon(LucideIcons.plus, size: 18),
-      child: const Text('New Server'),
     );
   }
 }
