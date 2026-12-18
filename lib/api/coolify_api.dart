@@ -6,11 +6,13 @@ import 'package:http/http.dart' as http;
 
 import 'api_support.dart';
 import 'app_models.dart';
+import 'notification_settings.dart';
 
 export 'package:coolify_api/api.dart';
 
 export 'api_support.dart';
 export 'app_models.dart';
+export 'notification_settings.dart';
 
 const _requestTimeout = Duration(seconds: 15);
 
@@ -40,6 +42,7 @@ class CoolifyApi {
     giteaApps = GiteaAppsApi(client);
     githubApps = GitHubAppsApi(client);
     privateKeys = PrivateKeysApi(client);
+    notifications = NotificationsApi(client);
     projects = ProjectsApi(client);
     resources = ResourcesApi(client);
     servers = ServersApi(client);
@@ -58,6 +61,7 @@ class CoolifyApi {
   late final GiteaAppsApi giteaApps;
   late final GitHubAppsApi githubApps;
   late final PrivateKeysApi privateKeys;
+  late final NotificationsApi notifications;
   late final ProjectsApi projects;
   late final ResourcesApi resources;
   late final ServersApi servers;
@@ -104,6 +108,43 @@ class CoolifyApi {
       ),
     );
     return getApplicationDetails(uuid);
+  }
+
+  /// `GET /notifications/<channel>`. The spec describes no response, so the
+  /// settings come back as raw JSON. Secrets are not included.
+  Future<JsonMap> getNotificationSettings(NotificationChannel channel) async {
+    final response = await client.invokeAPI(
+      '/notifications/${channel.id}',
+      'GET',
+      <QueryParam>[],
+      null,
+      <String, String>{},
+      <String, String>{},
+      null,
+    );
+    final json = decodeJsonObject(response);
+    final data = json['data'];
+    return data is Map ? JsonMap.from(data) : json;
+  }
+
+  /// `PATCH /notifications/<channel>` with only the changed fields. The
+  /// generated method takes no body, so the request is sent directly.
+  Future<void> updateNotificationSettings(
+    NotificationChannel channel,
+    JsonMap changes,
+  ) async {
+    final response = await client.invokeAPI(
+      '/notifications/${channel.id}',
+      'PATCH',
+      <QueryParam>[],
+      changes,
+      <String, String>{},
+      <String, String>{},
+      'application/json',
+    );
+    if (response.statusCode >= 400) {
+      throw ApiException(response.statusCode, utf8.decode(response.bodyBytes));
+    }
   }
 
   /// `GET /servers/{uuid}` as raw JSON: the form needs `private_key_uuid`,
