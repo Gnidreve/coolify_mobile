@@ -3,10 +3,19 @@
         android:name="android.permission.INTERNET"/>
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission
+        android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Coolify Mobile"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Nothing registers for push messages before the user switches it on. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false"/>
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -26,6 +26,8 @@ dependencies:
   url_launcher: ^6.3.3
   ota_update: ^7.1.0
   package_info_plus: ^9.0.1
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
 
 dev_dependencies:
   flutter_test:

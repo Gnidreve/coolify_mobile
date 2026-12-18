@@ -267,5 +267,49 @@ void main() {
       expect(find.text('Deployment failed'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
     });
+
+    testWidgets('Firebase has a device half and a server half', (tester) async {
+      final paths = <String>[];
+      FlutterSecureStorage.setMockInitialValues({
+        'coolify_base_url': 'https://coolify.test',
+        'coolify_api_token': 'token',
+      });
+      final api = MockClient((request) async {
+        paths.add('${request.method} ${request.url.path}');
+        return http.Response(
+          jsonEncode({
+            'id': 1,
+            'fcm_enabled': false,
+            'fcm_target_type': 'token',
+            'fcm_target': '',
+            'deployment_failure_fcm_notifications': true,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          ShadApp(
+            theme: buildLightTheme(),
+            home: const Scaffold(body: NotificationsPage()),
+          ),
+        );
+        await tester.ensureVisible(find.text('Firebase'));
+        await tester.pump();
+        await tester.tap(find.text('Firebase'));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+      }, () => api);
+
+      expect(paths, ['GET /api/v1/notifications/fcm']);
+      expect(find.text('This device'), findsOneWidget);
+      expect(find.text('Coolify server'), findsOneWidget);
+      expect(find.text('Device token'), findsWidgets);
+      expect(find.textContaining('Delete'), findsNothing);
+    });
   });
 }

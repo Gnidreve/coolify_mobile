@@ -8,7 +8,8 @@ enum NotificationChannel {
   telegram('Telegram', 'telegram'),
   slack('Slack', 'slack'),
   pushover('Pushover', 'pushover'),
-  webhook('Webhook', 'webhook');
+  webhook('Webhook', 'webhook'),
+  fcm('Firebase', 'fcm');
 
   const NotificationChannel(this.label, this.id);
 
@@ -25,18 +26,23 @@ enum NotificationChannel {
 }
 
 /// How a form field is drawn.
-enum NotificationFieldKind { text, secret, number, encryption }
+enum NotificationFieldKind { text, secret, number, choice }
 
 class NotificationField {
   const NotificationField(
     this.key,
     this.label, {
     this.kind = NotificationFieldKind.text,
+    this.options = const {},
   });
 
   final String key;
   final String label;
   final NotificationFieldKind kind;
+
+  /// For a [NotificationFieldKind.choice]: value to label, the first value
+  /// stands for "not set".
+  final Map<String, String> options;
 }
 
 class NotificationToggle {
@@ -78,7 +84,8 @@ ChannelForm channelForm(NotificationChannel channel) => switch (channel) {
       NotificationField(
         'smtp_encryption',
         'Encryption',
-        kind: NotificationFieldKind.encryption,
+        kind: NotificationFieldKind.choice,
+        options: {'none': 'None', 'starttls': 'STARTTLS', 'tls': 'TLS'},
       ),
       NotificationField('smtp_username', 'SMTP username', kind: _secret),
       NotificationField('smtp_password', 'SMTP password', kind: _secret),
@@ -119,6 +126,17 @@ ChannelForm channelForm(NotificationChannel channel) => switch (channel) {
   ),
   NotificationChannel.webhook => const ChannelForm(
     fields: [NotificationField('webhook_url', 'Webhook URL', kind: _secret)],
+  ),
+  NotificationChannel.fcm => const ChannelForm(
+    fields: [
+      NotificationField(
+        'fcm_target_type',
+        'Send to',
+        kind: NotificationFieldKind.choice,
+        options: {'token': 'Device token', 'topic': 'Topic'},
+      ),
+      NotificationField('fcm_target', 'Device token or topic'),
+    ],
   ),
 };
 

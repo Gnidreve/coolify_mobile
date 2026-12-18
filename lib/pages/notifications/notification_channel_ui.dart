@@ -13,5 +13,6 @@ extension NotificationChannelUi on NotificationChannel {
     NotificationChannel.slack => LucideIcons.hash,
     NotificationChannel.pushover => LucideIcons.bellRing,
     NotificationChannel.webhook => LucideIcons.webhook,
+    NotificationChannel.fcm => LucideIcons.smartphone,
   };
 }

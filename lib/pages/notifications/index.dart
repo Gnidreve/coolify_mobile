@@ -9,6 +9,8 @@ import '../../components/state_views.dart';
 import '../../core/services/app_shell_service.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
+import '../../core/services/fcm_client_service.dart';
+import 'fcm_device_section.dart';
 import 'notification_channel_ui.dart';
 
 /// The notification channels of the team. Each opens its own page; nothing is
@@ -70,7 +72,53 @@ class NotificationChannelPage extends StatelessWidget {
       appBar: AppPageHeader(crumbs: ['Notifications', channel.label]),
       body: SafeArea(
         top: false,
-        child: NotificationChannelEditor(channel: channel),
+        child: channel == NotificationChannel.fcm
+            ? const _FcmChannelBody()
+            : NotificationChannelEditor(channel: channel),
+      ),
+    );
+  }
+}
+
+/// Firebase has two halves: this device receives the messages, the Coolify
+/// server sends them. They are configured separately, the device first, since
+/// its token goes into the server settings.
+class _FcmChannelBody extends StatelessWidget {
+  const _FcmChannelBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+
+    // A plain column, so the server form below loads at once and keeps its
+    // state, a lazy list would only build it once scrolled to.
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('This device', style: theme.textTheme.h3),
+          const SizedBox(height: 4),
+          Text(
+            'Receive Coolify\'s messages here. Set this up first, the token '
+            'below goes into the server settings.',
+            style: theme.textTheme.muted,
+          ),
+          const SizedBox(height: 12),
+          FcmDeviceSection(service: FcmClientService.instance),
+          const SizedBox(height: 28),
+          Text('Coolify server', style: theme.textTheme.h3),
+          const SizedBox(height: 4),
+          Text(
+            'What the server sends and where. Needs a Coolify version with '
+            'Firebase support.',
+            style: theme.textTheme.muted,
+          ),
+          const NotificationChannelEditor(
+            channel: NotificationChannel.fcm,
+            embedded: true,
+          ),
+        ],
       ),
     );
   }
@@ -79,9 +127,16 @@ class NotificationChannelPage extends StatelessWidget {
 /// Edit form for one channel. Only fields that changed are sent, and a secret
 /// the API never returns is sent only when something was typed.
 class NotificationChannelEditor extends StatefulWidget {
-  const NotificationChannelEditor({super.key, required this.channel});
+  const NotificationChannelEditor({
+    super.key,
+    required this.channel,
+    this.embedded = false,
+  });
 
   final NotificationChannel channel;
+
+  /// Inside another scroll view: no scrolling of its own.
+  final bool embedded;
 
   @override
   State<NotificationChannelEditor> createState() =>
@@ -218,9 +273,14 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingStateView();
+    if (_loading) {
+      return widget.embedded
+          ? const SizedBox(height: 160, child: LoadingStateView())
+          : const LoadingStateView();
+    }
     if (_error != null) {
-      return ErrorStateView(message: _error!, onRetry: _load);
+      final view = ErrorStateView(message: _error!, onRetry: _load);
+      return widget.embedded ? SizedBox(height: 220, child: view) : view;
     }
 
     final theme = ShadTheme.of(context);
@@ -233,7 +293,11 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      shrinkWrap: widget.embedded,
+      physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
+      padding: widget.embedded
+          ? const EdgeInsets.only(top: 8)
+          : const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         for (final toggle in masterToggles) _toggleRow(toggle),
         if (_form.fields.isNotEmpty) ...[
@@ -285,10 +349,12 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
     final controller = _controllers[field.key]!;
     final hidden = !_original.containsKey(field.key);
 
-    if (field.kind == NotificationFieldKind.encryption) {
+    if (field.kind == NotificationFieldKind.choice) {
+      final first = field.options.keys.first;
       final current = _changes.containsKey(field.key)
           ? _changes[field.key]
           : _original[field.key];
+      final value = field.options.containsKey('$current') ? '$current' : first;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -297,29 +363,29 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
           SizedBox(
             width: double.infinity,
             child: ShadSelect<String>(
-              initialValue: '$current' == 'null' ? 'none' : '$current',
+              initialValue: value,
               onChanged: _saving
                   ? null
-                  : (value) {
-                      if (value == null) return;
+                  : (selected) {
+                      if (selected == null) return;
                       setState(() {
-                        if (_original[field.key] == value) {
+                        final original = _original[field.key];
+                        final unchanged = original == null
+                            ? selected == first
+                            : original == selected;
+                        if (unchanged) {
                           _changes.remove(field.key);
                         } else {
-                          _changes[field.key] = value;
+                          _changes[field.key] = selected;
                         }
                       });
                     },
-              options: const [
-                ShadOption(value: 'none', child: Text('None')),
-                ShadOption(value: 'starttls', child: Text('STARTTLS')),
-                ShadOption(value: 'tls', child: Text('TLS')),
+              options: [
+                for (final option in field.options.entries)
+                  ShadOption(value: option.key, child: Text(option.value)),
               ],
-              selectedOptionBuilder: (context, value) => Text(switch (value) {
-                'starttls' => 'STARTTLS',
-                'tls' => 'TLS',
-                _ => 'None',
-              }),
+              selectedOptionBuilder: (context, selected) =>
+                  Text(field.options[selected] ?? selected),
             ),
           ),
         ],

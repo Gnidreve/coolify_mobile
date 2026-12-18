@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'dart:async';
+
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_shell_service.dart';
+import '../core/services/app_toast.dart';
+import '../core/services/fcm_client_service.dart';
 import '../core/services/credentials_service.dart';
 import '../core/services/preferences_service.dart';
 import '../core/services/update_service.dart';
@@ -160,10 +165,48 @@ class _RootGateState extends State<_RootGate> {
   String _healthErrorMessage =
       'The Coolify instance did not respond. Check your network or instance URL.';
 
+  final List<StreamSubscription<Object?>> _pushSubscriptions = [];
+
   @override
   void initState() {
     super.initState();
     _checkForUpdate();
+    _listenForPush();
+  }
+
+  @override
+  void dispose() {
+    for (final subscription in _pushSubscriptions) {
+      subscription.cancel();
+    }
+    super.dispose();
+  }
+
+  /// The system shows push messages itself while the app is closed. Open, it
+  /// has to show them; a tap on one opens the page it links to.
+  void _listenForPush() {
+    final push = FcmClientService.instance;
+    _pushSubscriptions.add(
+      push.foregroundMessages.listen((message) {
+        if (!mounted) return;
+        final title = message.title;
+        final body = message.body;
+        if (title == null && body == null) return;
+        final text = (body ?? title)!;
+        if (message.level == 'error') {
+          AppToast.error(context, text, title: title);
+        } else if (message.level == 'success') {
+          AppToast.success(context, text, title: title);
+        } else {
+          AppToast.info(context, text, title: title);
+        }
+      }),
+    );
+    _pushSubscriptions.add(
+      push.openedUrls.listen((url) {
+        launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+      }),
+    );
   }
 
   /// Runs once at app start. A newer release blocks the app until installed;
