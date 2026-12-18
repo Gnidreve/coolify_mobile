@@ -50,6 +50,17 @@ void main() {
     }
   });
 
+  testWidgets('header shows the logo to the left of the Coolify title', (
+    tester,
+  ) async {
+    await pumpDrawer(tester);
+
+    final logo = find.bySemanticsLabel('Coolify logo');
+    expect(logo, findsOneWidget);
+    final title = find.text('Coolify').first;
+    expect(tester.getTopLeft(logo).dx, lessThan(tester.getTopLeft(title).dx));
+  });
+
   testWidgets('user menu opens with all entries', (tester) async {
     await pumpDrawer(tester);
 

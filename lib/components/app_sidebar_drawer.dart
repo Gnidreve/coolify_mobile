@@ -80,26 +80,39 @@ class _SidebarHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 16, 16),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(
-            'Coolify',
-            style: theme.textTheme.h4.copyWith(fontWeight: FontWeight.w700),
+          // Transparent SVG, so it sits on the drawer in light and dark mode.
+          SvgPicture.asset(
+            'lib/assets/coolify-logo.svg',
+            width: 26,
+            height: 26,
+            semanticsLabel: 'Coolify logo',
           ),
-          const SizedBox(width: 8),
-          ValueListenableBuilder<InstanceInfo>(
-            valueListenable: AppShellService.instance.instanceInfoListenable,
-            builder: (context, info, _) {
-              final version = info.version;
-              if (version == null) return const SizedBox.shrink();
-              return Text(
-                version.startsWith('v') ? version : 'v$version',
-                style: theme.textTheme.small.copyWith(
-                  color: theme.colorScheme.mutedForeground,
-                ),
-              );
-            },
+          const SizedBox(width: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                'Coolify',
+                style: theme.textTheme.h4.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 8),
+              ValueListenableBuilder<InstanceInfo>(
+                valueListenable:
+                    AppShellService.instance.instanceInfoListenable,
+                builder: (context, info, _) {
+                  final version = info.version;
+                  if (version == null) return const SizedBox.shrink();
+                  return Text(
+                    version.startsWith('v') ? version : 'v$version',
+                    style: theme.textTheme.small.copyWith(
+                      color: theme.colorScheme.mutedForeground,
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),
