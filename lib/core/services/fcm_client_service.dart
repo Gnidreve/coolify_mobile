@@ -8,18 +8,96 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fcm_client_config.dart';
 
+/// A button of a Coolify message, e.g. "Open deployment".
+@immutable
+class FcmButton {
+  const FcmButton({required this.text, required this.url});
+
+  final String text;
+  final String url;
+}
+
 /// A push message as the app needs it.
+@immutable
 class FcmMessage {
-  const FcmMessage({this.title, this.body, this.url, this.level});
+  const FcmMessage({
+    this.title,
+    this.body,
+    this.url,
+    this.level,
+    this.event,
+    this.buttons = const [],
+    this.payload = const {},
+  });
+
+  /// Coolify's `data`: every value is a string, `buttons` and `payload` are
+  /// JSON. Either may be missing, Coolify drops them from messages that would
+  /// be too large; a broken one is ignored.
+  factory FcmMessage.fromData({
+    String? title,
+    String? body,
+    required Map<String, dynamic> data,
+  }) {
+    String? text(String key) {
+      final value = data[key]?.toString().trim();
+      return value == null || value.isEmpty ? null : value;
+    }
+
+    Object? decoded(String key) {
+      final raw = text(key);
+      if (raw == null) return null;
+      try {
+        return jsonDecode(raw);
+      } on FormatException {
+        return null;
+      }
+    }
+
+    final buttons = <FcmButton>[];
+    final rawButtons = decoded('buttons');
+    if (rawButtons is List) {
+      for (final item in rawButtons) {
+        if (item is! Map) continue;
+        final label = item['text'];
+        final link = item['url'];
+        if (label is String && link is String && label.trim().isNotEmpty) {
+          buttons.add(FcmButton(text: label.trim(), url: link));
+        }
+      }
+    }
+    final rawPayload = decoded('payload');
+
+    return FcmMessage(
+      title: title,
+      body: body,
+      url: text('url'),
+      level: text('level'),
+      event: text('event'),
+      buttons: List.unmodifiable(buttons),
+      payload: rawPayload is Map
+          ? Map<String, dynamic>.unmodifiable(
+              Map<String, dynamic>.from(rawPayload),
+            )
+          : const {},
+    );
+  }
 
   final String? title;
   final String? body;
 
-  /// `data.url` of Coolify's message, the page to open on tap.
+  /// `data.url`, the web page of the first button.
   final String? url;
 
   /// `info`, `success`, `warning` or `error`.
   final String? level;
+
+  /// Coolify's event name, e.g. `deployment_failed`.
+  final String? event;
+
+  final List<FcmButton> buttons;
+
+  /// The webhook payload of the event: names and uuids to open a page with.
+  final Map<String, dynamic> payload;
 }
 
 /// The Firebase calls, behind an interface so the service can be tested
@@ -37,11 +115,10 @@ abstract class FcmPlatform {
 }
 
 class FirebaseFcmPlatform implements FcmPlatform {
-  FcmMessage _map(RemoteMessage message) => FcmMessage(
+  FcmMessage _map(RemoteMessage message) => FcmMessage.fromData(
     title: message.notification?.title,
     body: message.notification?.body,
-    url: message.data['url']?.toString(),
-    level: message.data['level']?.toString(),
+    data: message.data,
   );
 
   @override
@@ -160,16 +237,17 @@ class FcmClientService {
     const FcmClientState(),
   );
   final StreamController<FcmMessage> _foreground = StreamController.broadcast();
-  final StreamController<String> _opened = StreamController.broadcast();
+
+  /// The message whose notification was tapped, until the app has opened it.
+  /// Kept, not streamed: the tap that starts the app arrives before any page
+  /// listens.
+  final ValueNotifier<FcmMessage?> openRequest = ValueNotifier(null);
 
   bool _initialized = false;
   bool _listening = false;
 
   /// Messages that arrive while the app is open: the system shows nothing then.
   Stream<FcmMessage> get foregroundMessages => _foreground.stream;
-
-  /// Pages to open after a tap on a notification.
-  Stream<String> get openedUrls => _opened.stream;
 
   /// Loads what was saved and, with a saved configuration, starts Firebase.
   /// Never throws: a broken Firebase must not keep the app from starting.
@@ -220,9 +298,13 @@ class FcmClientService {
     if (initial != null) _open(initial);
   }
 
-  void _open(FcmMessage message) {
-    final url = message.url;
-    if (url != null && isOpenableUrl(url)) _opened.add(url);
+  void _open(FcmMessage message) => openRequest.value = message;
+
+  /// Hands the tapped message to whoever opens it, once.
+  FcmMessage? takeOpenRequest() {
+    final message = openRequest.value;
+    openRequest.value = null;
+    return message;
   }
 
   /// Only web pages are opened; whatever else a message carries is ignored.

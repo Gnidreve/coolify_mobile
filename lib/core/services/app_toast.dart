@@ -6,16 +6,55 @@ enum AppToastType { info, success, error }
 class AppToast {
   const AppToast._();
 
-  static void info(BuildContext context, String message, {String? title}) {
-    _show(context, type: AppToastType.info, message: message, title: title);
+  static void info(
+    BuildContext context,
+    String message, {
+    String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    _show(
+      context,
+      type: AppToastType.info,
+      message: message,
+      title: title,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
   }
 
-  static void success(BuildContext context, String message, {String? title}) {
-    _show(context, type: AppToastType.success, message: message, title: title);
+  static void success(
+    BuildContext context,
+    String message, {
+    String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    _show(
+      context,
+      type: AppToastType.success,
+      message: message,
+      title: title,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
   }
 
-  static void error(BuildContext context, String message, {String? title}) {
-    _show(context, type: AppToastType.error, message: message, title: title);
+  static void error(
+    BuildContext context,
+    String message, {
+    String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    _show(
+      context,
+      type: AppToastType.error,
+      message: message,
+      title: title,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
   }
 
   static void _show(
@@ -23,6 +62,8 @@ class AppToast {
     required AppToastType type,
     required String message,
     String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     final theme = ShadTheme.of(context);
     final sonner = ShadSonner.of(context);
@@ -37,8 +78,22 @@ class AppToast {
       AppToastType.error => LucideIcons.circleAlert,
     };
 
+    final id = UniqueKey();
     sonner.show(
       ShadToast(
+        id: id,
+        // With a button the toast stays a little longer, to reach it.
+        duration: onAction == null ? null : const Duration(seconds: 8),
+        action: onAction == null
+            ? null
+            : ShadButton.outline(
+                size: ShadButtonSize.sm,
+                onPressed: () {
+                  sonner.hide(id);
+                  onAction();
+                },
+                child: Text(actionLabel ?? 'Open'),
+              ),
         title: Row(
           children: [
             Icon(icon, size: 16, color: color),

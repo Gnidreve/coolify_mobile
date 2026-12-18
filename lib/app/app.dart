@@ -4,12 +4,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'dart:async';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/fcm_client_service.dart';
+import '../core/services/push_target.dart';
 import '../core/services/credentials_service.dart';
 import '../core/services/preferences_service.dart';
 import '../core/services/update_service.dart';
@@ -17,6 +17,7 @@ import '../pages/home/index.dart';
 import '../pages/login/index.dart';
 import '../pages/update/update_required_page.dart';
 import '../theme.dart';
+import 'push_navigation.dart';
 
 class CoolifyApp extends StatefulWidget {
   const CoolifyApp({super.key});
@@ -179,11 +180,12 @@ class _RootGateState extends State<_RootGate> {
     for (final subscription in _pushSubscriptions) {
       subscription.cancel();
     }
+    FcmClientService.instance.openRequest.removeListener(_openTappedMessage);
     super.dispose();
   }
 
   /// The system shows push messages itself while the app is closed. Open, it
-  /// has to show them; a tap on one opens the page it links to.
+  /// has to show them; a tap on one opens the page it is about.
   void _listenForPush() {
     final push = FcmClientService.instance;
     _pushSubscriptions.add(
@@ -193,20 +195,34 @@ class _RootGateState extends State<_RootGate> {
         final body = message.body;
         if (title == null && body == null) return;
         final text = (body ?? title)!;
+        final target = PushTarget.fromMessage(message);
+        final onOpen = target == null || _state != _GateState.home
+            ? null
+            : () => openPushTarget(context, target);
         if (message.level == 'error') {
-          AppToast.error(context, text, title: title);
+          AppToast.error(context, text, title: title, onAction: onOpen);
         } else if (message.level == 'success') {
-          AppToast.success(context, text, title: title);
+          AppToast.success(context, text, title: title, onAction: onOpen);
         } else {
-          AppToast.info(context, text, title: title);
+          AppToast.info(context, text, title: title, onAction: onOpen);
         }
       }),
     );
-    _pushSubscriptions.add(
-      push.openedUrls.listen((url) {
-        launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
-      }),
-    );
+    push.openRequest.addListener(_openTappedMessage);
+  }
+
+  /// Opens the page of a tapped notification once the app is past login and
+  /// update check; a tap that started the app waits here until then.
+  void _openTappedMessage() {
+    if (!mounted || _state != _GateState.home) return;
+    final push = FcmClientService.instance;
+    if (push.openRequest.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _state != _GateState.home) return;
+      final message = push.takeOpenRequest();
+      final target = message == null ? null : PushTarget.fromMessage(message);
+      if (target != null) openPushTarget(context, target);
+    });
   }
 
   /// Runs once at app start. A newer release blocks the app until installed;
@@ -263,6 +279,7 @@ class _RootGateState extends State<_RootGate> {
       final isUp = await api.isHealthy();
       if (!mounted) return;
       setState(() => _state = isUp ? _GateState.home : _GateState.healthError);
+      _openTappedMessage();
     } catch (error) {
       if (mounted) {
         setState(() {

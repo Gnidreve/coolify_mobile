@@ -74,7 +74,7 @@ class ServersPageState extends State<ServersPage> {
 
   Future<void> _openServer(String uuid) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => _ServerEditorPage(uuid: uuid)),
+      MaterialPageRoute(builder: (_) => ServerEditorPage(uuid: uuid)),
     );
     if (changed == true) {
       _load();
@@ -84,7 +84,7 @@ class ServersPageState extends State<ServersPage> {
   Future<void> _openCreate() async {
     final changed = await Navigator.of(
       context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => const _ServerEditorPage()));
+    ).push<bool>(MaterialPageRoute(builder: (_) => const ServerEditorPage()));
     if (changed == true) {
       _load();
     }
@@ -220,18 +220,19 @@ class _ServerCard extends StatelessWidget {
 
 enum _ServerSection { general, advanced, privateKey, proxy }
 
-class _ServerEditorPage extends StatefulWidget {
-  const _ServerEditorPage({this.uuid});
+/// One server: its settings, opened from the list or from a push message.
+class ServerEditorPage extends StatefulWidget {
+  const ServerEditorPage({super.key, this.uuid});
 
   final String? uuid;
 
   bool get isEditing => uuid != null;
 
   @override
-  State<_ServerEditorPage> createState() => _ServerEditorPageState();
+  State<ServerEditorPage> createState() => _ServerEditorPageState();
 }
 
-class _ServerEditorPageState extends State<_ServerEditorPage> {
+class _ServerEditorPageState extends State<ServerEditorPage> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _ipController = TextEditingController();

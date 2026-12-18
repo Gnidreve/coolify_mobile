@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:coolify_mobile/core/services/fcm_client_config.dart';
+import 'package:coolify_mobile/app/push_navigation.dart';
 import 'package:coolify_mobile/core/services/fcm_client_service.dart';
+import 'package:coolify_mobile/core/services/push_target.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -233,21 +235,27 @@ void main() {
       expect(service.state.value.error, contains('Restart'));
     });
 
-    test('only web links are opened from a tap', () async {
-      final urls = <String>[];
-      service.openedUrls.listen(urls.add);
-      await service.saveConfig(_config);
-      await service.enable();
+    test(
+      'a tap is kept until the app opens it, also one that started it',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'fcm.config': jsonEncode(_config.toJson()),
+          'fcm.enabled': true,
+        });
+        final cold = _FakePlatform()
+          ..initial = const FcmMessage(event: 'deployment_failed');
+        final started = FcmClientService(platform: cold);
+        await started.startup();
 
-      platform.opened
-        ..add(const FcmMessage(url: 'https://coolify.test/p/1'))
-        ..add(const FcmMessage(url: 'intent://evil'))
-        ..add(const FcmMessage(url: 'javascript:alert(1)'))
-        ..add(const FcmMessage());
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(started.openRequest.value?.event, 'deployment_failed');
+        expect(started.takeOpenRequest()?.event, 'deployment_failed');
+        expect(started.takeOpenRequest(), isNull);
 
-      expect(urls, ['https://coolify.test/p/1']);
-    });
+        cold.opened.add(const FcmMessage(event: 'test'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(started.openRequest.value?.event, 'test');
+      },
+    );
 
     test('messages in the foreground are passed on', () async {
       final seen = <FcmMessage>[];
@@ -261,85 +269,256 @@ void main() {
     });
   });
 
-  group('device section', () {
-    testWidgets('fill from file, save, switch on and show the token', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      final platform = _FakePlatform();
-      final service = FcmClientService(platform: platform);
-      await tester.runAsync(service.startup);
+  group('message data', () {
+    test('reads event, buttons and payload from the JSON strings', () {
+      final message = FcmMessage.fromData(
+        title: 'Deployment failed',
+        body: 'api in production',
+        data: {
+          'level': 'error',
+          'event': 'deployment_failed',
+          'url': 'https://coolify.test/d/1',
+          'buttons': jsonEncode([
+            {'text': 'Open deployment', 'url': 'https://coolify.test/d/1'},
+            {'text': '', 'url': 'https://x'},
+            'junk',
+          ]),
+          'payload': jsonEncode({
+            'event': 'deployment_failed',
+            'deployment_uuid': 'd1',
+            'application_uuid': 'a1',
+          }),
+        },
+      );
 
+      expect(message.level, 'error');
+      expect(message.event, 'deployment_failed');
+      expect(message.buttons.single.text, 'Open deployment');
+      expect(message.payload['deployment_uuid'], 'd1');
+    });
+
+    test('missing or broken JSON leaves them empty, not a crash', () {
+      final message = FcmMessage.fromData(
+        data: {'buttons': '[oops', 'payload': '"text"', 'event': ' '},
+      );
+      expect(message.buttons, isEmpty);
+      expect(message.payload, isEmpty);
+      expect(message.event, isNull);
+    });
+  });
+
+  group('tap target', () {
+    PushTarget? target(
+      String event,
+      Map<String, dynamic> payload, {
+      String? url,
+    }) => PushTarget.fromMessage(
+      FcmMessage(event: event, payload: {'event': event, ...payload}, url: url),
+    );
+
+    test('a deployment opens the deployment, not the dashboard', () {
+      final result = target('deployment_success', {
+        'deployment_uuid': 'd1',
+        'application_uuid': 'a1',
+        'application_name': 'api',
+      });
+      expect(
+        result,
+        isA<DeploymentTarget>()
+            .having((t) => t.deploymentUuid, 'uuid', 'd1')
+            .having((t) => t.applicationName, 'name', 'api'),
+      );
+    });
+
+    test('application events open the application', () {
+      for (final event in ['status_changed', 'restart_limit_reached']) {
+        expect(
+          target(event, {'application_uuid': 'a1', 'resource_name': 'api'}),
+          isA<ApplicationTarget>().having(
+            (t) => t.applicationUuid,
+            'uuid',
+            'a1',
+          ),
+        );
+      }
+    });
+
+    test('server events open the server', () {
+      for (final event in [
+        'server_unreachable',
+        'high_disk_usage',
+        'container_restarted',
+      ]) {
+        expect(
+          target(event, {'server_uuid': 's1', 'server_name': 'main'}),
+          isA<ServerTarget>().having((t) => t.serverUuid, 'uuid', 's1'),
+        );
+      }
+    });
+
+    test('a backup of a standalone database opens the database', () {
+      expect(
+        target('backup_failed', {
+          'database_uuid': 'db1',
+          'database_type': r'App\Models\StandalonePostgresql',
+        }),
+        isA<DatabaseTarget>()
+            .having((t) => t.databaseUuid, 'uuid', 'db1')
+            .having((t) => t.engine, 'engine', 'postgresql'),
+      );
+      // a service database has no page of its own: the web link
+      expect(
+        target('backup_failed', {
+          'database_uuid': 'db1',
+          'database_type': r'App\Models\ServiceDatabase',
+        }, url: 'https://coolify.test/b'),
+        isA<WebTarget>(),
+      );
+    });
+
+    test('the test message opens the Firebase settings', () {
+      expect(target('test', {}), isA<NotificationsTarget>());
+    });
+
+    test('anything else opens the web link, only http(s), or nothing', () {
+      expect(
+        target('ssl_certificate_renewal', {}, url: 'https://coolify.test/x'),
+        isA<WebTarget>(),
+      );
+      expect(target('general', {}, url: 'intent://evil'), isNull);
+      expect(target('general', {}), isNull);
+    });
+
+    test('every in-app target has a page', () {
+      for (final t in const <PushTarget>[
+        DeploymentTarget(deploymentUuid: 'd'),
+        ApplicationTarget(applicationUuid: 'a'),
+        DatabaseTarget(databaseUuid: 'db', engine: 'postgresql'),
+        ServerTarget(serverUuid: 's'),
+        NotificationsTarget(),
+      ]) {
+        expect(pushTargetPage(t), isNotNull, reason: '$t');
+      }
+      expect(pushTargetPage(const WebTarget('https://x.test')), isNull);
+    });
+  });
+
+  group('device section', () {
+    Future<FcmClientService> pump(
+      WidgetTester tester, {
+      FcmFilePicker? pick,
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      final service = FcmClientService(platform: _FakePlatform());
+      await tester.runAsync(service.startup);
       await tester.pumpWidget(
         ShadApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: FcmDeviceSection(service: service, onRestart: () {}),
+              child: FcmDeviceSection(
+                service: service,
+                onRestart: () {},
+                pickFile: pick ?? () async => null,
+              ),
             ),
           ),
         ),
       );
+      return service;
+    }
 
-      // the switch is locked until a configuration is saved
-      expect(find.text('Save the configuration first.'), findsOneWidget);
-
-      await tester.enterText(
-        find.descendant(
-          of: find.byKey(const Key('fcm-json')),
-          matching: find.byType(EditableText),
-        ),
-        _googleServices(),
-      );
-      await tester.pump();
-      await tester.tap(find.text('Fill from file'));
-      await tester.pump();
-      expect(find.text('my-project'), findsWidgets);
-
-      await tester.tap(find.text('Save configuration'));
+    Future<void> settle(WidgetTester tester) async {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pump();
+      // the button's press animation still runs on a timer
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('import the file, switch on and show the token', (
+      tester,
+    ) async {
+      final service = await pump(tester, pick: () async => _googleServices());
+
+      // the switch is locked until a project is set
+      expect(find.text('Set up the Firebase project first.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
       expect(service.state.value.config, _config);
+      expect(find.text('my-project'), findsOneWidget);
+      expect(find.text('Replace file'), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('fcm-enabled')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('fcm-enabled')));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
+      await settle(tester);
 
       expect(find.byKey(const Key('fcm-token')), findsOneWidget);
       expect(find.text('token-1'), findsOneWidget);
-      expect(find.text('Copy'), findsOneWidget);
+      expect(find.text('Copy token'), findsOneWidget);
     });
 
-    testWidgets('a wrong App ID is reported and not saved', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final service = FcmClientService(platform: _FakePlatform());
-      await tester.runAsync(service.startup);
-
-      await tester.pumpWidget(
-        ShadApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: FcmDeviceSection(service: service, onRestart: () {}),
-            ),
-          ),
-        ),
+    testWidgets('a file of another app says so and saves nothing', (
+      tester,
+    ) async {
+      final service = await pump(
+        tester,
+        pick: () async => _googleServices(package: 'com.else'),
       );
-      final inputs = find.byType(EditableText);
-      await tester.enterText(inputs.at(1), 'p');
-      await tester.enterText(inputs.at(2), 'web:1');
-      await tester.enterText(inputs.at(3), 'k');
-      await tester.enterText(inputs.at(4), '1');
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
+
+      expect(find.byKey(const Key('fcm-form-error')), findsOneWidget);
+      expect(find.textContaining(_package), findsWidgets);
+      expect(service.state.value.config, isNull);
+    });
+
+    testWidgets('cancelling the picker changes nothing', (tester) async {
+      final service = await pump(tester);
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
+
+      expect(find.byKey(const Key('fcm-form-error')), findsNothing);
+      expect(service.state.value.config, isNull);
+    });
+
+    testWidgets('by hand: a wrong App ID is reported and not saved', (
+      tester,
+    ) async {
+      final service = await pump(tester);
+      await tester.tap(find.text('Enter the values by hand'));
       await tester.pump();
-      await tester.tap(find.text('Save configuration'));
+
+      final inputs = find.byType(EditableText);
+      await tester.enterText(inputs.at(0), 'p');
+      await tester.enterText(inputs.at(1), 'web:1');
+      await tester.enterText(inputs.at(2), 'k');
+      await tester.enterText(inputs.at(3), '1');
+      await tester.pump();
+      await tester.tap(find.text('Save'));
       await tester.pump();
 
       expect(find.textContaining('App ID must look like'), findsOneWidget);
       expect(service.state.value.config, isNull);
+    });
+
+    testWidgets('by hand: valid values are saved', (tester) async {
+      final service = await pump(tester);
+      await tester.tap(find.text('Enter the values by hand'));
+      await tester.pump();
+
+      final inputs = find.byType(EditableText);
+      await tester.enterText(inputs.at(0), _config.projectId);
+      await tester.enterText(inputs.at(1), _config.appId);
+      await tester.enterText(inputs.at(2), _config.apiKey);
+      await tester.enterText(inputs.at(3), _config.senderId);
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+
+      expect(service.state.value.config, _config);
+      expect(find.text('Edit'), findsOneWidget);
     });
   });
 }

@@ -478,8 +478,10 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       appBar: AppPageHeader(
         crumbs: [
           'Projects',
-          widget.context.projectName,
-          widget.context.environmentName,
+          // Opened from a push message, the project is not known.
+          if (widget.context.projectName.isNotEmpty) widget.context.projectName,
+          if (widget.context.environmentName.isNotEmpty)
+            widget.context.environmentName,
           widget.isEditing
               ? 'Edit ${widget.serviceType.title}'
               : 'Add ${widget.serviceType.title}',
