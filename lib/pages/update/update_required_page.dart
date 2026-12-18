@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ota_update/ota_update.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -13,11 +14,24 @@ class UpdateRequiredPage extends StatefulWidget {
     required this.update,
     required this.currentVersion,
     required this.service,
+    this.onHandedToInstaller = removeAppTask,
   });
 
   final AppUpdate update;
   final String currentVersion;
   final UpdateService service;
+
+  /// Runs once the APK is with the Android installer. Replaceable for tests.
+  final VoidCallback onHandedToInstaller;
+
+  static const _task = MethodChannel('coolify_mobile/task');
+
+  /// The installer replaces the app and ends this process; without this the
+  /// old screen stays behind in the recent apps next to the updated app. A
+  /// cancelled installation just means opening the app again.
+  static void removeAppTask() {
+    _task.invokeMethod<void>('removeTask').catchError((Object _) {});
+  }
 
   @override
   State<UpdateRequiredPage> createState() => _UpdateRequiredPageState();
@@ -29,10 +43,12 @@ class _UpdateRequiredPageState extends State<UpdateRequiredPage> {
   double? _progress;
   String? _error;
   String? _hint;
+  Timer? _handOff;
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _handOff?.cancel();
     super.dispose();
   }
 
@@ -60,6 +76,11 @@ class _UpdateRequiredPageState extends State<UpdateRequiredPage> {
           _progress = 1;
           _hint = 'Confirm the installation in the Android dialog.';
         });
+        // A moment for the installer dialog to come up first.
+        _handOff ??= Timer(
+          const Duration(seconds: 1),
+          widget.onHandedToInstaller,
+        );
       case OtaStatus.INSTALLATION_DONE:
         setState(() => _busy = false);
       case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
@@ -119,7 +140,7 @@ class _UpdateRequiredPageState extends State<UpdateRequiredPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${widget.currentVersion}  →  ${update.version}',
+                      _versionLine(widget.currentVersion, update),
                       style: theme.textTheme.muted,
                       textAlign: TextAlign.center,
                     ),
@@ -180,4 +201,11 @@ class _UpdateRequiredPageState extends State<UpdateRequiredPage> {
       ),
     );
   }
+}
+
+/// `v1.0.0  →  v1.1.0`; with the same version name the build is what is new.
+String _versionLine(String current, AppUpdate update) {
+  final target = 'v${update.version}';
+  if (current.isEmpty) return target;
+  return current == target ? '$current  ·  new build' : '$current  →  $target';
 }
