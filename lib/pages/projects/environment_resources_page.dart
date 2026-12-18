@@ -152,6 +152,10 @@ class _ProjectEnvironmentResourcesPageState
         context: databaseContext,
         databaseUuid: database.uuid,
       ),
+      DatabaseServiceType.sqlite => SqliteDatabaseEditPage(
+        context: databaseContext,
+        databaseUuid: database.uuid,
+      ),
       _ => null,
     };
 

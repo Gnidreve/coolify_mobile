@@ -133,6 +133,7 @@ String _detectServiceType(JsonMap json) {
       json.containsKey('mongo_initdb_root_username')) {
     return 'mongodb';
   }
+  if (json.containsKey('sqlite_databases')) return 'sqlite';
 
   return 'database';
 }

@@ -11,20 +11,44 @@ import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
 
 enum ApplicationCreateType {
-  privateGithubApp,
+  publicGit,
   privateDeployKey,
-  publicGithubApp,
+  privateGithubApp,
+  privateGiteaApp,
   dockerfile,
-  dockerImage,
-  dockerCompose;
+  dockerCompose,
+  dockerImage;
 
+  /// Name as in the Coolify web UI's "Add Resource" page.
   String get title => switch (this) {
-    ApplicationCreateType.privateGithubApp => 'Private Github App',
-    ApplicationCreateType.privateDeployKey => 'Private Deploy Key',
-    ApplicationCreateType.publicGithubApp => 'Public Github App',
+    ApplicationCreateType.publicGit => 'Public Git Repository',
+    ApplicationCreateType.privateDeployKey =>
+      'Private Git Repository (with Deploy Key)',
+    ApplicationCreateType.privateGithubApp =>
+      'Git Repository (with GitHub App)',
+    ApplicationCreateType.privateGiteaApp =>
+      'Git Repository (with Gitea / Forgejo App)',
     ApplicationCreateType.dockerfile => 'Dockerfile',
-    ApplicationCreateType.dockerImage => 'Docker Image',
     ApplicationCreateType.dockerCompose => 'Docker Compose',
+    ApplicationCreateType.dockerImage => 'Docker Image',
+  };
+
+  /// Kind of source shown under the title.
+  String get sourceLabel => switch (this) {
+    ApplicationCreateType.publicGit ||
+    ApplicationCreateType.privateDeployKey ||
+    ApplicationCreateType.privateGithubApp ||
+    ApplicationCreateType.privateGiteaApp => 'Git source',
+    ApplicationCreateType.dockerfile ||
+    ApplicationCreateType.dockerCompose ||
+    ApplicationCreateType.dockerImage => 'Docker source',
+  };
+
+  /// Documentation page of this resource type; null until a link is set.
+  String? get docsUrl => switch (this) {
+    ApplicationCreateType.privateDeployKey =>
+      'https://coolify.io/docs/applications/sources/deploy-keys',
+    _ => null,
   };
 }
 
@@ -71,7 +95,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   ];
 
   /// Flags of the shared advanced section that the Dockerfile and Docker
-  /// image endpoints do not accept (see docs/openapi.json).
+  /// image endpoints do not accept (see openapi.yaml).
   Set<String> get _unsupportedFlags => switch (widget.type) {
     ApplicationCreateType.dockerfile ||
     ApplicationCreateType.dockerImage => const {'is_static', 'is_spa'},
@@ -91,6 +115,11 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
   static const _privateGithubFields = <_ApplicationFieldDefinition>[
     _ApplicationFieldDefinition('github_app_uuid', _ApplicationFieldType.text),
+    ..._gitFields,
+  ];
+
+  static const _privateGiteaFields = <_ApplicationFieldDefinition>[
+    _ApplicationFieldDefinition('gitea_app_uuid', _ApplicationFieldType.text),
     ..._gitFields,
   ];
 
@@ -160,11 +189,13 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
   List<PrivateKey> _privateKeys = const [];
   List<ListGithubApps200ResponseInner> _githubApps = const [];
+  List<ListGiteaApps200ResponseInner> _giteaApps = const [];
 
   List<_ApplicationFieldDefinition> get _sourceFields => switch (widget.type) {
     ApplicationCreateType.privateGithubApp => _privateGithubFields,
+    ApplicationCreateType.privateGiteaApp => _privateGiteaFields,
     ApplicationCreateType.privateDeployKey => _privateDeployFields,
-    ApplicationCreateType.publicGithubApp => _gitFields,
+    ApplicationCreateType.publicGit => _gitFields,
     ApplicationCreateType.dockerfile => _dockerfileFields,
     ApplicationCreateType.dockerImage => _dockerImageFields,
     ApplicationCreateType.dockerCompose => _dockerComposeFields,
@@ -188,6 +219,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     final allFields = [
       ..._generalFields,
       ..._privateGithubFields,
+      ..._privateGiteaFields,
       ..._privateDeployFields,
       ..._dockerfileFields,
       ..._dockerImageFields,
@@ -229,7 +261,8 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
         widget.type == ApplicationCreateType.privateDeployKey;
     final needsGithubApps =
         widget.type == ApplicationCreateType.privateGithubApp;
-    if (!needsPrivateKeys && !needsGithubApps) return;
+    final needsGiteaApps = widget.type == ApplicationCreateType.privateGiteaApp;
+    if (!needsPrivateKeys && !needsGithubApps && !needsGiteaApps) return;
 
     setState(() {
       _loading = true;
@@ -241,6 +274,11 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       if (needsPrivateKeys) {
         _privateKeys =
             await api.privateKeys.listPrivateKeys() ?? const <PrivateKey>[];
+      }
+      if (needsGiteaApps) {
+        _giteaApps =
+            await api.giteaApps.listGiteaApps() ??
+            const <ListGiteaApps200ResponseInner>[];
       }
       if (needsGithubApps) {
         _githubApps =
@@ -254,11 +292,26 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     }
   }
 
-  String _githubAppLabel(ListGithubApps200ResponseInner app) {
-    final name = app.name ?? '';
-    final organization = app.organization ?? '';
-    return organization.isEmpty ? name : '$name ($organization)';
+  static String _appLabel(String? name, String? organization) {
+    final label = name ?? '';
+    final org = organization ?? '';
+    return org.isEmpty ? label : '$label ($org)';
   }
+
+  /// Configured git apps (GitHub or Gitea) to pick from for [fieldKey].
+  List<({String uuid, String label})> _gitAppOptions(
+    String fieldKey,
+  ) => switch (fieldKey) {
+    'github_app_uuid' => [
+      for (final app in _githubApps)
+        (uuid: app.uuid ?? '', label: _appLabel(app.name, app.organization)),
+    ],
+    'gitea_app_uuid' => [
+      for (final app in _giteaApps)
+        (uuid: app.uuid ?? '', label: _appLabel(app.name, app.organization)),
+    ],
+    _ => const [],
+  };
 
   /// Fields `POST /services` accepts; the shared application form also has
   /// domain and port fields that do not apply to a compose service.
@@ -309,13 +362,19 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
             : _controllers['git_repository']!.text.trim().isEmpty
             ? 'Git Repository'
             : null,
+      ApplicationCreateType.privateGiteaApp =>
+        _controllers['gitea_app_uuid']!.text.trim().isEmpty
+            ? 'Gitea / Forgejo App UUID'
+            : _controllers['git_repository']!.text.trim().isEmpty
+            ? 'Git Repository'
+            : null,
       ApplicationCreateType.privateDeployKey =>
         _controllers['private_key_uuid']!.text.trim().isEmpty
             ? 'Private Key UUID'
             : _controllers['git_repository']!.text.trim().isEmpty
             ? 'Git Repository'
             : null,
-      ApplicationCreateType.publicGithubApp =>
+      ApplicationCreateType.publicGit =>
         _controllers['git_repository']!.text.trim().isEmpty
             ? 'Git Repository'
             : null,
@@ -366,6 +425,14 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
               (request) => request.toJson(),
             ),
           ),
+        ApplicationCreateType.privateGiteaApp =>
+          applications.createPrivateGiteaAppApplication(
+            requestFromMap(
+              body,
+              CreatePrivateGiteaAppApplicationRequest.fromJson,
+              (request) => request.toJson(),
+            ),
+          ),
         ApplicationCreateType.privateDeployKey =>
           applications.createPrivateDeployKeyApplication(
             requestFromMap(
@@ -374,14 +441,13 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
               (request) => request.toJson(),
             ),
           ),
-        ApplicationCreateType.publicGithubApp =>
-          applications.createPublicApplication(
-            requestFromMap(
-              body,
-              CreatePublicApplicationRequest.fromJson,
-              (request) => request.toJson(),
-            ),
+        ApplicationCreateType.publicGit => applications.createPublicApplication(
+          requestFromMap(
+            body,
+            CreatePublicApplicationRequest.fromJson,
+            (request) => request.toJson(),
           ),
+        ),
         ApplicationCreateType.dockerfile =>
           applications.createDockerfileApplication(
             requestFromMap(
@@ -520,7 +586,8 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       );
     }
 
-    if (field.key == 'github_app_uuid' && _githubApps.isNotEmpty) {
+    final gitApps = _gitAppOptions(field.key);
+    if (gitApps.isNotEmpty) {
       final currentValue = _controllers[field.key]!.text.trim().isEmpty
           ? null
           : _controllers[field.key]!.text.trim();
@@ -530,23 +597,22 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
           width: double.infinity,
           child: ShadSelect<String>(
             initialValue: currentValue,
-            placeholder: const Text('Select GitHub app'),
+            placeholder: Text(
+              field.key == 'gitea_app_uuid'
+                  ? 'Select Gitea / Forgejo app'
+                  : 'Select GitHub app',
+            ),
             onChanged: (value) {
               _controllers[field.key]!.text = value ?? '';
               setState(() {});
             },
-            options: _githubApps
+            options: gitApps
                 .map(
-                  (app) => ShadOption(
-                    value: app.uuid ?? '',
-                    child: Text(_githubAppLabel(app)),
-                  ),
+                  (app) => ShadOption(value: app.uuid, child: Text(app.label)),
                 )
                 .toList(),
-            selectedOptionBuilder: (context, value) {
-              final match = _githubApps.where((app) => app.uuid == value).first;
-              return Text(_githubAppLabel(match));
-            },
+            selectedOptionBuilder: (context, value) =>
+                Text(gitApps.firstWhere((app) => app.uuid == value).label),
           ),
         ),
       );

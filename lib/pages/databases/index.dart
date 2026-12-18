@@ -15,3 +15,5 @@ export 'postgresql_database_edit_page.dart';
 export 'postgresql_database_page.dart';
 export 'redis_database_edit_page.dart';
 export 'redis_database_page.dart';
+export 'sqlite_database_edit_page.dart';
+export 'sqlite_database_page.dart';

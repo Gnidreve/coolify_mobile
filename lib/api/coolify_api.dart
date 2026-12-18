@@ -37,6 +37,7 @@ class CoolifyApi {
     databases = DatabasesApi(client);
     defaultApi = DefaultApi(client);
     deployments = DeploymentsApi(client);
+    giteaApps = GiteaAppsApi(client);
     githubApps = GitHubAppsApi(client);
     privateKeys = PrivateKeysApi(client);
     projects = ProjectsApi(client);
@@ -53,6 +54,7 @@ class CoolifyApi {
   late final DatabasesApi databases;
   late final DefaultApi defaultApi;
   late final DeploymentsApi deployments;
+  late final GiteaAppsApi giteaApps;
   late final GitHubAppsApi githubApps;
   late final PrivateKeysApi privateKeys;
   late final ProjectsApi projects;

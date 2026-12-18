@@ -30,7 +30,8 @@ enum DatabaseServiceType {
   keydb,
   mariadb,
   mysql,
-  mongodb;
+  mongodb,
+  sqlite;
 
   String get apiKey => switch (this) {
     DatabaseServiceType.postgresql => 'postgresql',
@@ -41,6 +42,7 @@ enum DatabaseServiceType {
     DatabaseServiceType.mariadb => 'mariadb',
     DatabaseServiceType.mysql => 'mysql',
     DatabaseServiceType.mongodb => 'mongodb',
+    DatabaseServiceType.sqlite => 'sqlite',
   };
 
   String get title => switch (this) {
@@ -52,6 +54,7 @@ enum DatabaseServiceType {
     DatabaseServiceType.mariadb => 'MariaDB',
     DatabaseServiceType.mysql => 'MySQL',
     DatabaseServiceType.mongodb => 'MongoDB',
+    DatabaseServiceType.sqlite => 'SQLite',
   };
 
   static DatabaseServiceType? fromApiValue(String value) {
@@ -65,6 +68,7 @@ enum DatabaseServiceType {
       'mariadb' => DatabaseServiceType.mariadb,
       'mysql' => DatabaseServiceType.mysql,
       'mongodb' || 'mongo' => DatabaseServiceType.mongodb,
+      'sqlite' => DatabaseServiceType.sqlite,
       _ => null,
     };
   }
@@ -221,11 +225,21 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       ),
       _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
     ],
+    DatabaseServiceType.sqlite: [
+      _DatabaseFieldDefinition('sqlite_databases', _DatabaseFieldType.text),
+      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+    ],
   };
 
   /// Fields the create endpoint of an engine does not accept (it generates
-  /// them); they can only be edited afterwards. See docs/openapi.json.
+  /// them); they can only be edited afterwards. See openapi.yaml.
   static const _createUnsupportedKeys = <DatabaseServiceType, Set<String>>{
+    // A SQLite database is a file, not a network service: no public port.
+    DatabaseServiceType.sqlite: {
+      'is_public',
+      'public_port',
+      'public_port_timeout',
+    },
     DatabaseServiceType.mongodb: {
       'mongo_initdb_root_password',
       'mongo_initdb_database',
@@ -425,6 +439,13 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
             requestFromMap(
               body,
               CreateDatabaseMongodbRequest.fromJson,
+              (request) => request.toJson(),
+            ),
+          ),
+          DatabaseServiceType.sqlite => databases.createDatabaseSqlite(
+            requestFromMap(
+              body,
+              CreateDatabaseSqliteRequest.fromJson,
               (request) => request.toJson(),
             ),
           ),
