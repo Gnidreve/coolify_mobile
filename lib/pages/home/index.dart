@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../components/app_page_header.dart';
+import '../../components/team_badge.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_shell_service.dart';
 import '../dashboard/index.dart';
@@ -99,6 +100,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: () => _projectsKey.currentState?.openAdd(),
             ),
           ],
+          AppSidebarItem.dashboard => const [TeamBadge()],
           _ => null,
         },
       ),
