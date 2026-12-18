@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:coolify_api/api.dart';
 import 'package:http/http.dart' as http;
@@ -68,6 +69,36 @@ List<JsonMap> decodeJsonList(http.Response response, {String? wrapperKey}) {
     _ => throw ApiException(response.statusCode, 'Unexpected API response.'),
   };
   return list.whereType<Map>().map((e) => JsonMap.from(e)).toList();
+}
+
+/// Bodies above this size are decoded in a background isolate; below it,
+/// starting one costs more than it saves.
+const _backgroundDecodeBytes = 64 * 1024;
+
+/// [decodeJsonList] off the UI thread for large bodies, leaving out
+/// [dropKeys] of each item so they never reach the UI isolate.
+Future<List<JsonMap>> decodeJsonListInBackground(
+  http.Response response, {
+  String? wrapperKey,
+  Set<String> dropKeys = const {},
+}) async {
+  _throwIfFailed(response);
+  final bytes = response.bodyBytes;
+  final status = response.statusCode;
+
+  List<JsonMap> decode() {
+    final list = decodeJsonList(
+      http.Response.bytes(bytes, status),
+      wrapperKey: wrapperKey,
+    );
+    for (final item in list) {
+      dropKeys.forEach(item.remove);
+    }
+    return list;
+  }
+
+  if (bytes.length < _backgroundDecodeBytes) return decode();
+  return Isolate.run(decode);
 }
 
 JsonMap decodeJsonObject(http.Response response) {

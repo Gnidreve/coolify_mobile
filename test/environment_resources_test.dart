@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:coolify_api/api.dart';
@@ -299,6 +300,35 @@ void main() {
       expect(find.text('supabase-stack'), findsOneWidget);
       expect(find.text('Supabase Stack'), findsNothing);
       expect(find.textContaining('72.60'), findsNothing);
+    });
+
+    testWidgets('the four lists are requested at once, not one by one', (
+      tester,
+    ) async {
+      // Every answer waits until all four requests have arrived: loaded one
+      // after the other, the page would never get past the first.
+      final arrived = <String>{};
+      final allThere = Completer<void>();
+      final inner = fakeApi();
+      final api = MockClient((request) async {
+        arrived.add(request.url.path.split('/').last);
+        if (arrived.containsAll({
+          'applications',
+          'databases',
+          'resources',
+          'services',
+        })) {
+          if (!allThere.isCompleted) allThere.complete();
+        }
+        await allThere.future;
+        return http.Response.fromStream(
+          await inner.send(http.Request(request.method, request.url)),
+        );
+      });
+
+      await http.runWithClient(() => pumpPage(tester), () => api);
+
+      expect(find.text('gesetzimnetz-web'), findsOneWidget);
     });
 
     testWidgets('a service asks for the logo of its template', (tester) async {

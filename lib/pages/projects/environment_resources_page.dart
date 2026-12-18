@@ -70,29 +70,39 @@ class _ProjectEnvironmentResourcesPageState
 
     try {
       final api = await CoolifyClientService.createClient();
-      final applications =
-          await api.applications.listApplications() ?? const <Application>[];
-      final databases = await api.listDatabases();
+      // Four independent lists: one round trip instead of four in a row.
+      final applicationsCall = api.applications.listApplications();
+      final databasesCall = api.listDatabases();
+      final resourcesCall = api.resources.listResources();
+      // The template name is only in /services; without it the logo is missing.
+      final servicesCall = api.services
+          .listServices()
+          .then<List<Service>?>((services) => services)
+          .catchError((Object _) => null);
+      // Fails with the first error and keeps the others from going unhandled.
+      await Future.wait<Object?>([
+        applicationsCall,
+        databasesCall,
+        resourcesCall,
+        servicesCall,
+      ]);
+      final applications = await applicationsCall ?? const <Application>[];
+      final databases = await databasesCall;
       final resources =
-          await api.resources.listResources() ??
-          const <ListResources200ResponseInner>[];
+          await resourcesCall ?? const <ListResources200ResponseInner>[];
       final filtered = applications
           .where((item) => item.environmentId == widget.environment.id)
           .toList();
       final filteredDatabases = databases
           .where((item) => item.environmentId == widget.environment.id)
           .toList();
-      // The template name is only in /services; without it the logo is missing.
       final serviceTypes = <String, String>{};
-      try {
-        for (final service
-            in await api.services.listServices() ?? const <Service>[]) {
-          final type = service.serviceType;
-          if (service.uuid != null && type != null && type.isNotEmpty) {
-            serviceTypes[service.uuid!] = type;
-          }
+      for (final service in await servicesCall ?? const <Service>[]) {
+        final type = service.serviceType;
+        if (service.uuid != null && type != null && type.isNotEmpty) {
+          serviceTypes[service.uuid!] = type;
         }
-      } catch (_) {}
+      }
       final services = resources
           .where(
             (item) =>

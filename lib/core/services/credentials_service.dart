@@ -14,25 +14,60 @@ class CredentialsService {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
 
+  // Reading the encrypted storage takes a noticeable moment on Android, and
+  // every page needs both values: they are read once and kept.
+  Future<({String? baseUrl, String? apiToken})>? _cached;
+
+  Future<({String? baseUrl, String? apiToken})> _read() =>
+      _cached ??= () async {
+        final values = await Future.wait([
+          _storage.read(key: CredentialsKeys.baseUrl),
+          _storage.read(key: CredentialsKeys.apiToken),
+        ]);
+        return (
+          baseUrl: normalizeBaseUrl(values[0]),
+          apiToken: normalizeApiToken(values[1]),
+        );
+      }();
+
+  /// Forgets the kept values, e.g. when tests change the storage directly.
+  void resetCache() => _cached = null;
+
   Future<String?> getBaseUrl() async {
-    final value = await _storage.read(key: CredentialsKeys.baseUrl);
-    return normalizeBaseUrl(value);
+    try {
+      return (await _read()).baseUrl;
+    } catch (_) {
+      _cached = null;
+      rethrow;
+    }
   }
 
   Future<String?> getApiToken() async {
-    final value = await _storage.read(key: CredentialsKeys.apiToken);
-    return normalizeApiToken(value);
+    try {
+      return (await _read()).apiToken;
+    } catch (_) {
+      _cached = null;
+      rethrow;
+    }
   }
 
-  Future<void> setBaseUrl(String value) => _storage.write(
-    key: CredentialsKeys.baseUrl,
-    value: normalizeBaseUrl(value),
-  );
+  Future<void> setBaseUrl(String value) async {
+    _cached = null;
+    await _storage.write(
+      key: CredentialsKeys.baseUrl,
+      value: normalizeBaseUrl(value),
+    );
+    _cached = null;
+  }
 
-  Future<void> setApiToken(String value) => _storage.write(
-    key: CredentialsKeys.apiToken,
-    value: normalizeApiToken(value),
-  );
+  Future<void> setApiToken(String value) async {
+    _cached = null;
+    await _storage.write(
+      key: CredentialsKeys.apiToken,
+      value: normalizeApiToken(value),
+    );
+    _cached = null;
+  }
 
   Future<void> setCredentials({
     required String baseUrl,
@@ -47,7 +82,11 @@ class CredentialsService {
     return url != null && url.isNotEmpty && token != null && token.isNotEmpty;
   }
 
-  Future<void> clear() => _storage.deleteAll();
+  Future<void> clear() async {
+    _cached = null;
+    await _storage.deleteAll();
+    _cached = null;
+  }
 }
 
 String? normalizeBaseUrl(String? value) {

@@ -25,13 +25,16 @@ const _requestTimeout = Duration(seconds: 15);
 ///   final coolify = CoolifyApi(baseUrl: '...', apiToken: '...');
 ///   final applications = await coolify.applications.listApplications();
 class CoolifyApi {
-  CoolifyApi({required this.baseUrl, required this.apiToken})
-    : client = _CoolifyApiClient(
-        basePath: '$baseUrl/api/v1',
-        authentication: HttpBearerAuth()..accessToken = apiToken,
-      ) {
+  CoolifyApi({
+    required this.baseUrl,
+    required this.apiToken,
+    http.Client? httpClient,
+  }) : client = _CoolifyApiClient(
+         basePath: '$baseUrl/api/v1',
+         authentication: HttpBearerAuth()..accessToken = apiToken,
+       ) {
     client
-      ..client = _TimeoutClient(client.client)
+      ..client = _TimeoutClient(httpClient ?? client.client)
       // Without it Laravel answers validation errors with a redirect/HTML.
       ..addDefaultHeader('Accept', 'application/json');
 
@@ -166,7 +169,15 @@ class CoolifyApi {
       skip: skip,
       take: take,
     );
-    return decodeJsonList(response, wrapperKey: 'deployments')
+    // With `read:sensitive` every deployment carries its full log, which can
+    // make the list megabytes large. The lists do not show logs: decode off
+    // the UI thread and drop them.
+    final decoded = await decodeJsonListInBackground(
+      response,
+      wrapperKey: 'deployments',
+      dropKeys: const {'logs'},
+    );
+    return decoded
         .map(ApplicationDeploymentQueue.fromJson)
         .whereType<ApplicationDeploymentQueue>()
         .toList();

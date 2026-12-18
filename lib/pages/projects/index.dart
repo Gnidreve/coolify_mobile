@@ -73,15 +73,14 @@ class ProjectsPageState extends State<ProjectsPage> {
 
     try {
       final api = await CoolifyClientService.createClient();
-      final projects = await api.projects.listProjects() ?? const <Project>[];
-
       // Counts are a nicety: if they fail the list still shows the projects.
-      List<ListResources200ResponseInner>? resources;
-      try {
-        resources = await api.resources.listResources();
-      } catch (_) {
-        resources = null;
-      }
+      // Requested alongside the projects, not after them.
+      final resourcesCall = api.resources
+          .listResources()
+          .then<List<ListResources200ResponseInner>?>((list) => list)
+          .catchError((Object _) => null);
+      final projects = await api.projects.listProjects() ?? const <Project>[];
+      final resources = await resourcesCall;
       final environments = await Future.wait(
         projects.map((project) async {
           try {

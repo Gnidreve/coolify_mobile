@@ -10,6 +10,7 @@ import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/fcm_client_service.dart';
 import '../core/services/push_target.dart';
+import '../core/services/coolify_client_service.dart';
 import '../core/services/credentials_service.dart';
 import '../core/services/preferences_service.dart';
 import '../core/services/update_service.dart';
@@ -226,13 +227,16 @@ class _RootGateState extends State<_RootGate> {
   }
 
   /// Runs once at app start. A newer release blocks the app until installed;
-  /// if the check fails the app starts normally.
+  /// if the check fails the app starts normally. The instance is checked at
+  /// the same time instead of after it, both are network round trips.
   Future<void> _checkForUpdate() async {
+    final instanceCheck = _probeInstance();
     final update = await _updateService.checkForUpdate();
     if (!mounted) return;
 
     if (update == null) {
-      await _check();
+      setState(() => _state = _GateState.loading);
+      _applyProbe(await instanceCheck);
       return;
     }
 
@@ -252,42 +256,43 @@ class _RootGateState extends State<_RootGate> {
 
   Future<void> _check() async {
     setState(() => _state = _GateState.loading);
+    _applyProbe(await _probeInstance());
+  }
 
+  /// Where the gate goes next: login, the instance or its error. Never throws.
+  Future<({_GateState state, String? error})> _probeInstance() async {
     final creds = CredentialsService.instance;
-
-    final String? baseUrl;
-    final String? apiToken;
-
     try {
-      final hasCredentials = await creds.hasCredentials();
-      if (!hasCredentials) {
-        if (mounted) setState(() => _state = _GateState.login);
-        return;
+      if (!await creds.hasCredentials()) {
+        return (state: _GateState.login, error: null);
       }
-      baseUrl = await creds.getBaseUrl();
-      apiToken = await creds.getApiToken();
     } catch (_) {
       // Corrupt or unreadable secure storage (e.g. after keystore invalidation).
       // Clear and fall back to login so the user can re-enter credentials.
       await creds.clear();
-      if (mounted) setState(() => _state = _GateState.login);
-      return;
+      return (state: _GateState.login, error: null);
     }
 
     try {
-      final api = CoolifyApi(baseUrl: baseUrl!, apiToken: apiToken!);
+      // The shared client: the connection opened here serves the first page.
+      final api = await CoolifyClientService.createClient();
       final isUp = await api.isHealthy();
-      if (!mounted) return;
-      setState(() => _state = isUp ? _GateState.home : _GateState.healthError);
-      _openTappedMessage();
+      return (
+        state: isUp ? _GateState.home : _GateState.healthError,
+        error: null,
+      );
     } catch (error) {
-      if (mounted) {
-        setState(() {
-          _healthErrorMessage = apiErrorMessage(error);
-          _state = _GateState.healthError;
-        });
-      }
+      return (state: _GateState.healthError, error: apiErrorMessage(error));
     }
+  }
+
+  void _applyProbe(({_GateState state, String? error}) result) {
+    if (!mounted) return;
+    setState(() {
+      if (result.error != null) _healthErrorMessage = result.error!;
+      _state = result.state;
+    });
+    _openTappedMessage();
   }
 
   @override
