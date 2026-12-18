@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
-import '../../components/resource_card.dart';
+import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../core/utils/relative_time.dart';
-import '../../core/utils/resource_status.dart';
 import '../projects/application_deployment_details_page.dart';
 
 /// Number of deployments listed on the dashboard (matches the Coolify web UI).
@@ -117,37 +116,46 @@ class _DashboardPageState extends State<DashboardPage> {
       return ErrorStateView(message: _error!, onRetry: _load);
     }
 
-    final theme = ShadTheme.of(context);
-
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Deployments', style: theme.textTheme.h3),
-          const SizedBox(height: 4),
-          Text('Most recent deployments', style: theme.textTheme.muted),
-          const SizedBox(height: 12),
+          const CoolPageTitle(
+            title: 'Deployments',
+            summary: 'Most recent deployments',
+          ),
+          const SizedBox(height: 16),
           if (_recent.isEmpty)
-            const EmptyStateView(label: 'No deployments yet.')
-          else
-            for (final item in _recent)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: ResourceCard(
-                  title: item.applicationName,
-                  subtitle: item.deployment.commitMessageOrEmpty.isEmpty
-                      ? 'No commit message'
-                      : item.deployment.commitMessageOrEmpty,
-                  tertiary: relativeTime(item.deployment.createdAtOrEmpty),
-                  trailing: DeploymentStatusBadge(
-                    status: item.deployment.statusOrEmpty,
-                  ),
-                  showChevron: false,
-                  onTap: () => _openDeployment(item),
-                ),
+            const CoolCard(
+              child: CoolEmptyState(
+                icon: LucideIcons.rocket,
+                title: 'No deployments yet',
+                description: 'Deployments of your applications show up here.',
               ),
+            )
+          else
+            CoolCard(
+              flush: true,
+              child: Column(
+                children: [
+                  for (final (index, item) in _recent.indexed)
+                    CoolListRow(
+                      title: item.applicationName,
+                      subtitle: item.deployment.commitMessageOrEmpty.isEmpty
+                          ? 'No commit message'
+                          : item.deployment.commitMessageOrEmpty,
+                      meta: relativeTime(item.deployment.createdAtOrEmpty),
+                      trailing: DeploymentStatusBadge(
+                        status: item.deployment.statusOrEmpty,
+                      ),
+                      showDivider: index < _recent.length - 1,
+                      onTap: () => _openDeployment(item),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -160,22 +168,5 @@ class DeploymentStatusBadge extends StatelessWidget {
   final String status;
 
   @override
-  Widget build(BuildContext context) {
-    final color = resourceStatusColor(status);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        resourceStatusLabel(status),
-        style: ShadTheme.of(
-          context,
-        ).textTheme.small.copyWith(color: color, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CoolStatus.of(status);
 }

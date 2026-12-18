@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/coolify_primary_button.dart';
@@ -100,23 +102,16 @@ class ServersPageState extends State<ServersPage> {
     final servers = _filtered;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Servers',
-                style: ShadTheme.of(context).textTheme.h1Large.copyWith(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            CoolifyPrimaryButton(label: 'New Server', onPressed: _openCreate),
-          ],
+        CoolPageTitle(
+          title: 'Servers',
+          trailing: CoolifyPrimaryButton(
+            label: 'New Server',
+            onPressed: _openCreate,
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         ShadInput(
           controller: _searchController,
           placeholder: const Text('Search servers'),
@@ -156,63 +151,26 @@ class _ServerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
     final description = server.description ?? '';
 
-    return ShadCard(
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.card,
-      child: InkWell(
-        borderRadius: theme.radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.background,
-                  border: Border.all(color: theme.colorScheme.border),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  LucideIcons.server,
-                  size: 24,
-                  color: theme.colorScheme.foreground,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      server.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.p.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.foreground,
-                      ),
-                    ),
-                    if (description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.muted.copyWith(fontSize: 15),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+    return CoolBox(
+      onTap: onTap,
+      child: Row(
+        children: [
+          const CoolNavTile(icon: LucideIcons.server, size: 20),
+          const SizedBox(width: 14),
+          Expanded(
+            child: CoolTitleBlock(
+              title: server.displayName,
+              subtitle: description,
+            ),
           ),
-        ),
+          Icon(
+            LucideIcons.chevronRight,
+            size: 16,
+            color: CoolifyTokens.of(context).fgFaint,
+          ),
+        ],
       ),
     );
   }
@@ -673,7 +631,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
                           Text(
                             fingerprint,
                             style: theme.textTheme.muted.copyWith(
-                              fontFamily: 'monospace',
+                              fontFamily: CoolifyTokens.fontMono,
                               fontSize: 11,
                             ),
                             maxLines: 1,

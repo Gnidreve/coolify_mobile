@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -382,26 +384,16 @@ class ProjectsPageState extends State<ProjectsPage> {
     final projects = _visible;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Projects',
-                style: ShadTheme.of(context).textTheme.h1Large.copyWith(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            CoolifyPrimaryButton(
-              label: 'New Project',
-              onPressed: _openCreateProject,
-            ),
-          ],
+        CoolPageTitle(
+          title: 'Projects',
+          trailing: CoolifyPrimaryButton(
+            label: 'New Project',
+            onPressed: _openCreateProject,
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         Row(
           children: [
             Expanded(
@@ -483,106 +475,58 @@ class _ProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
     final description = summary.project.descriptionOrEmpty;
 
-    return ShadCard(
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.card,
-      child: InkWell(
-        borderRadius: theme.radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final t = CoolifyTokens.of(context);
+    return CoolBox(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(14, 14, 6, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(
+              children: [
+                const CoolNavTile(icon: LucideIcons.layoutGrid, size: 20),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: CoolTitleBlock(
+                    title: summary.project.displayName,
+                    subtitle: description,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Divider(height: 1, color: t.divider),
+          ),
+          Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.muted,
-                        border: Border.all(color: theme.colorScheme.border),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        LucideIcons.layoutGrid,
-                        size: 22,
-                        color: theme.colorScheme.mutedForeground,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            summary.project.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.p.copyWith(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 17,
-                              color: theme.colorScheme.foreground,
-                            ),
-                          ),
-                          if (description.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              description,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.muted,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+              Expanded(
+                child: Text(
+                  _counts,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: t.fgFaint),
                 ),
               ),
-              const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Divider(height: 1, color: theme.colorScheme.border),
+              IconButton(
+                tooltip: 'Add resource',
+                onPressed: onAdd,
+                icon: Icon(LucideIcons.plus, size: 18, color: t.fgDim),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _counts,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.small,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Add resource',
-                    onPressed: onAdd,
-                    icon: Icon(
-                      LucideIcons.plus,
-                      size: 20,
-                      color: theme.colorScheme.mutedForeground,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Edit project',
-                    onPressed: onEdit,
-                    icon: Icon(
-                      LucideIcons.settings,
-                      size: 20,
-                      color: theme.colorScheme.mutedForeground,
-                    ),
-                  ),
-                ],
+              IconButton(
+                tooltip: 'Edit project',
+                onPressed: onEdit,
+                icon: Icon(LucideIcons.settings, size: 18, color: t.fgDim),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../design/coolify_tokens.dart';
 import 'app_card.dart';
 
 class LabeledValueCard extends StatelessWidget {
@@ -29,7 +30,7 @@ class LabeledValueCard extends StatelessWidget {
             value.trim().isEmpty ? '-' : value,
             style: theme.textTheme.muted.copyWith(
               color: theme.colorScheme.foreground,
-              fontFamily: monospace ? 'monospace' : null,
+              fontFamily: monospace ? CoolifyTokens.fontMono : null,
             ),
           ),
         ],

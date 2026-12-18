@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../core/services/favicon_service.dart';
+import '../design/coolify_tokens.dart';
 
 /// Rounded square that holds a resource icon: an SVG asset, a Lucide
 /// placeholder or a favicon fetched from the application's domain, with the
@@ -15,7 +16,7 @@ class ResourceIconTile extends StatelessWidget {
     this.tintAsset = false,
     this.logo,
     this.faviconService,
-    this.size = 44,
+    this.size = 36,
   });
 
   final String? asset;
@@ -36,6 +37,7 @@ class ResourceIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
+    final t = CoolifyTokens.of(context);
     final fallback = _fallback(theme);
 
     Widget content = fallback;
@@ -64,12 +66,14 @@ class ResourceIconTile extends StatelessWidget {
     return Container(
       width: size,
       height: size,
+      // The same raised tile as the sidebar icons.
       decoration: BoxDecoration(
-        color: theme.colorScheme.muted,
-        border: Border.all(color: theme.colorScheme.border),
-        borderRadius: BorderRadius.circular(8),
+        color: t.navTileBg,
+        border: Border.all(color: t.navTileBorder),
+        borderRadius: CoolifyTokens.radiusControl,
+        boxShadow: [BoxShadow(color: t.depthColor, offset: const Offset(0, 2))],
       ),
-      padding: const EdgeInsets.all(9),
+      padding: EdgeInsets.all(size * 0.19),
       child: content,
     );
   }

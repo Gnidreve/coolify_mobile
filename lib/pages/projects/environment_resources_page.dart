@@ -9,7 +9,8 @@ import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../core/services/favicon_service.dart';
 import '../../core/services/service_logo_service.dart';
-import '../../core/utils/resource_status.dart';
+import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import '../databases/index.dart';
 import 'application_details_page.dart';
@@ -452,71 +453,34 @@ class _EnvironmentResourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
+    final t = CoolifyTokens.of(context);
 
-    return ShadCard(
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.background,
-      child: InkWell(
-        borderRadius: theme.radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return CoolBox(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  icon,
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.p.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.foreground,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(typeLabel, style: theme.textTheme.muted),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: resourceStatusColor(status),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    resourceStatusLabel(status),
-                    style: theme.textTheme.small.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+              icon,
+              const SizedBox(width: 12),
+              Expanded(
+                child: CoolTitleBlock(title: title, subtitle: typeLabel),
               ),
-              for (final detail in details) ...[
-                const SizedBox(height: 8),
-                Text(
-                  detail,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.muted.copyWith(fontSize: 13),
-                ),
-              ],
+              const SizedBox(width: 8),
+              CoolStatus.of(status),
             ],
           ),
-        ),
+          for (final detail in details) ...[
+            const SizedBox(height: 6),
+            Text(
+              detail,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: t.fgFaint),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -529,11 +493,15 @@ class _EnvironmentSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
     return Text(
       title,
-      style: ShadTheme.of(
-        context,
-      ).textTheme.h3.copyWith(fontWeight: FontWeight.w700),
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+        color: t.fg,
+      ),
     );
   }
 }
@@ -547,7 +515,13 @@ class _EmptyResourceHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(label, style: ShadTheme.of(context).textTheme.muted),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13,
+          color: CoolifyTokens.of(context).fgFaint,
+        ),
+      ),
     );
   }
 }

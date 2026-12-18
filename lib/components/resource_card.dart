@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../design/coolify_tokens.dart';
+
 class ResourceCard extends StatelessWidget {
   const ResourceCard({
     super.key,
@@ -26,19 +28,25 @@ class ResourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
+    final t = CoolifyTokens.of(context);
     final shouldShowChevron = showChevron ?? (statusColor == null);
 
-    return ShadCard(
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.background,
+    // A tile of a collection: a card without a well, the panel colour.
+    return Material(
+      color: t.panel,
+      shape: RoundedRectangleBorder(
+        borderRadius: CoolifyTokens.radiusCard,
+        side: BorderSide(color: t.cardBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: theme.radius,
         onTap: onTap,
+        splashColor: Colors.transparent,
+        highlightColor: t.hover.withValues(alpha: 0.5),
         child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -54,20 +62,22 @@ class ResourceCard extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.p.copyWith(
+                          style: TextStyle(
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.foreground,
+                            color: t.fg,
                           ),
                         ),
                         if (subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 3),
                           Text(
                             subtitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.muted.copyWith(
+                            style: TextStyle(
                               fontSize: 13,
                               height: 1.3,
+                              color: t.fgFaint,
                             ),
                           ),
                         ],
@@ -77,10 +87,10 @@ class ResourceCard extends StatelessWidget {
                             tertiary,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.muted.copyWith(
+                            style: TextStyle(
                               fontSize: 12,
                               height: 1.3,
-                              color: theme.colorScheme.mutedForeground,
+                              color: t.fgFaint,
                             ),
                           ),
                         ],
@@ -92,8 +102,8 @@ class ResourceCard extends StatelessWidget {
                     trailing ??
                         Icon(
                           LucideIcons.chevronRight,
-                          size: 16,
-                          color: theme.colorScheme.mutedForeground,
+                          size: 14,
+                          color: t.fgFaint,
                         ),
                   ],
                 ],
@@ -101,11 +111,11 @@ class ResourceCard extends StatelessWidget {
             ),
             if (statusColor != null)
               Positioned(
-                top: 10,
-                right: 10,
+                top: 12,
+                right: 12,
                 child: Container(
-                  width: 8,
-                  height: 8,
+                  width: 6,
+                  height: 6,
                   decoration: BoxDecoration(
                     color: statusColor,
                     shape: BoxShape.circle,

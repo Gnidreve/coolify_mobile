@@ -67,3 +67,6 @@ android/key.properties
 
 # Generator cache
 tool/.cache/
+
+# Screens rendered for design review
+test_screens/goldens/

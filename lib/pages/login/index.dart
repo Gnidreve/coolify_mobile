@@ -6,6 +6,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../api/coolify_api.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/credentials_service.dart';
+import '../../design/coolify_tokens.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.onLoginSuccess});
@@ -28,7 +29,9 @@ class _LoginPageState extends State<LoginPage> {
     final envUrl = normalizeBaseUrl(dotenv.env['COOLIFY_BASE_URL']);
     final envToken = normalizeApiToken(dotenv.env['COOLIFY_AUTH_TOKEN']);
     if (envUrl != null && envUrl.isNotEmpty) _urlController.text = envUrl;
-    if (envToken != null && envToken.isNotEmpty) _tokenController.text = envToken;
+    if (envToken != null && envToken.isNotEmpty) {
+      _tokenController.text = envToken;
+    }
   }
 
   @override
@@ -118,19 +121,26 @@ class _LoginPageState extends State<LoginPage> {
                         height: 48,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     Text(
                       'Coolify Mobile',
-                      style: theme.textTheme.h2,
+                      style: theme.textTheme.h2.copyWith(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.4,
+                      ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       'Enter your Coolify instance URL and API token.',
-                      style: theme.textTheme.muted,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: CoolifyTokens.of(context).fgFaint,
+                      ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 28),
                     ShadInputFormField(
                       id: 'base_url',
                       controller: _urlController,
@@ -164,7 +174,10 @@ class _LoginPageState extends State<LoginPage> {
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Text('Connect'),
                     ),

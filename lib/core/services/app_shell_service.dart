@@ -110,6 +110,9 @@ class AppShellService {
 
   ValueListenable<InstanceInfo> get instanceInfoListenable => _instanceInfo;
 
+  @visibleForTesting
+  set instanceInfo(InstanceInfo info) => _instanceInfo.value = info;
+
   AppSidebarItem get activeItem => _activeItem.value;
 
   void setActiveItem(AppSidebarItem item) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../design/coolify_tokens.dart';
 import '../../api/coolify_api.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
@@ -78,7 +79,7 @@ class _ApplicationLogsPageState extends State<ApplicationLogsPage> {
           minHeight: 420,
           maxHeight: 560,
           style: theme.textTheme.small.copyWith(
-            fontFamily: 'monospace',
+            fontFamily: CoolifyTokens.fontMono,
             color: theme.colorScheme.foreground,
             height: 1.45,
           ),

@@ -51,6 +51,23 @@ String resourceStatusLabel(String status) {
       .join(' ');
 }
 
+/// Work that is still running (a build, a queued deployment, a restart).
+/// Coolify shows it in yellow and pulses the dot.
+bool resourceStatusInProgress(String status) {
+  if (resourceStatusKind(status) != ResourceStatusKind.warning) return false;
+  return _statusTokens(status).any(
+    (token) => const {
+      'queued',
+      'progress',
+      'processing',
+      'starting',
+      'restarting',
+      'stopping',
+      'building',
+    }.contains(token),
+  );
+}
+
 Iterable<String> _statusTokens(String status) {
   return status
       .trim()

@@ -10,7 +10,8 @@ import '../core/services/credentials_service.dart';
 import '../core/services/preferences_service.dart';
 import '../pages/notifications/index.dart';
 import '../pages/notifications/notification_channel_ui.dart';
-import 'coolify_primary_button.dart';
+import '../design/coolify_tokens.dart';
+import '../design/coolify_widgets.dart';
 
 const _docsUrl = 'https://coolify.io/docs';
 const _releasesUrl = 'https://github.com/coollabsio/coolify/releases';
@@ -40,8 +41,17 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
 
+    final tokens = CoolifyTokens.of(context);
     return Drawer(
       width: 288,
+      backgroundColor: tokens.sidebar,
+      shape: Border(
+        left: BorderSide(
+          color: tokens.isDark
+              ? CoolifyTokens.accentLight.withValues(alpha: 0.10)
+              : tokens.chromeBorder,
+        ),
+      ),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,7 +87,7 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
                 ),
               ),
             ),
-            Divider(height: 1, color: theme.colorScheme.border),
+            Divider(height: 1, color: CoolifyTokens.of(context).divider),
             const Padding(padding: EdgeInsets.all(12), child: _UserMenu()),
           ],
         ),
@@ -128,7 +138,11 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
               IconButton(
                 tooltip: 'Back',
                 onPressed: () => setState(() => _section = null),
-                icon: Icon(LucideIcons.chevronLeft, color: coolifyPurple),
+                icon: const Icon(
+                  LucideIcons.chevronLeft,
+                  size: 18,
+                  color: CoolifyTokens.accentLight,
+                ),
               ),
               Expanded(
                 child: Text(
@@ -136,7 +150,7 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.p.copyWith(
                     fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                    fontSize: 14,
                   ),
                 ),
               ),
@@ -191,7 +205,7 @@ class _SidebarHeader extends StatelessWidget {
     final theme = ShadTheme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Row(
         children: [
           // Transparent SVG, so it sits on the drawer in light and dark mode.
@@ -208,9 +222,13 @@ class _SidebarHeader extends StatelessWidget {
             children: [
               Text(
                 'Coolify',
-                style: theme.textTheme.h4.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.h4.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               ValueListenableBuilder<InstanceInfo>(
                 valueListenable:
                     AppShellService.instance.instanceInfoListenable,
@@ -240,15 +258,16 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-
+    final t = CoolifyTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 4),
       child: Text(
-        label,
-        style: theme.textTheme.small.copyWith(
-          color: theme.colorScheme.mutedForeground,
+        t.isDark ? label.toUpperCase() : label,
+        style: TextStyle(
+          fontSize: t.isDark ? 10.5 : 11,
+          letterSpacing: t.isDark ? 0.6 : 0,
           fontWeight: FontWeight.w500,
+          color: t.fgFaint,
         ),
       ),
     );
@@ -274,12 +293,11 @@ class _SidebarTile extends StatelessWidget {
       icon: item.icon,
       label: item.label,
       onTap: onTap,
-      background: isActive ? theme.colorScheme.accent : null,
-      fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+      active: isActive,
       trailing: item.hasChildren
           ? Icon(
               LucideIcons.chevronRight,
-              size: 18,
+              size: 14,
               color: theme.colorScheme.mutedForeground,
             )
           : null,
@@ -287,51 +305,50 @@ class _SidebarTile extends StatelessWidget {
   }
 }
 
+/// A navigation row: the icon sits in a tile with a bottom edge, the row
+/// itself never fills (Coolify's sidebar). The current row's tile is purple.
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.background,
-    this.fontWeight = FontWeight.w500,
-    this.color,
+    this.active = false,
     this.trailing,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color? background;
-  final FontWeight fontWeight;
-  final Color? color;
+  final bool active;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-    final foreground = color ?? theme.colorScheme.foreground;
+    final t = CoolifyTokens.of(context);
+    final foreground = active ? t.fg : t.fgDim;
 
     return Material(
-      color: background ?? Colors.transparent,
-      borderRadius: theme.radius,
+      type: MaterialType.transparency,
       child: InkWell(
-        borderRadius: theme.radius,
+        borderRadius: CoolifyTokens.radiusControl,
         onTap: onTap,
+        splashColor: Colors.transparent,
+        highlightColor: t.hover.withValues(alpha: 0.4),
         child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 46,
+          padding: const EdgeInsets.only(left: 4, right: 10),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: color ?? foreground),
+              CoolNavTile(icon: icon, active: active),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.p.copyWith(
-                    fontSize: 15,
-                    fontWeight: fontWeight,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     color: foreground,
                   ),
                 ),
@@ -441,13 +458,13 @@ class _UserMenuState extends State<_UserMenu> {
                         ],
                       ),
                     ),
-                    Divider(height: 9, color: theme.colorScheme.border),
-                    _MenuRow(
+                    Divider(height: 9, color: CoolifyTokens.of(context).divider),
+                    _MenuOption(
                       icon: LucideIcons.user,
                       label: 'Profile',
                       onTap: _openProfile,
                     ),
-                    _MenuRow(
+                    _MenuOption(
                       icon: LucideIcons.settings,
                       label: 'Appearance',
                       onTap: () => setPopoverState(
@@ -457,7 +474,7 @@ class _UserMenuState extends State<_UserMenu> {
                         _appearanceOpen
                             ? LucideIcons.chevronUp
                             : LucideIcons.chevronDown,
-                        size: 18,
+                        size: 14,
                         color: theme.colorScheme.mutedForeground,
                       ),
                     ),
@@ -469,42 +486,40 @@ class _UserMenuState extends State<_UserMenu> {
                       ])
                         Padding(
                           padding: const EdgeInsets.only(left: 16),
-                          child: _MenuRow(
+                          child: _MenuOption(
                             icon: option.$3,
                             label: option.$2,
-                            fontWeight: mode == option.$1
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                            selected: mode == option.$1,
                             onTap: () {
                               _setTheme(option.$1);
                               setPopoverState(() {});
                             },
                           ),
                         ),
-                    Divider(height: 9, color: theme.colorScheme.border),
-                    _MenuRow(
+                    Divider(height: 9, color: CoolifyTokens.of(context).divider),
+                    _MenuOption(
                       icon: LucideIcons.sparkles,
                       label: "What's New",
                       onTap: () => _open(_releasesUrl),
                     ),
-                    _MenuRow(
+                    _MenuOption(
                       icon: LucideIcons.fileText,
                       label: 'Documentation',
                       onTap: () => _open(_docsUrl),
                     ),
-                    _MenuRow(
+                    _MenuOption(
                       icon: LucideIcons.lifeBuoy,
                       label: 'Feedback',
                       onTap: () => _open(_feedbackUrl),
                     ),
-                    _MenuRow(
+                    _MenuOption(
                       icon: LucideIcons.heart,
                       label: 'Sponsor us',
                       color: const Color(0xFFEC4899),
                       onTap: () => _open(_sponsorUrl),
                     ),
-                    Divider(height: 9, color: theme.colorScheme.border),
-                    _MenuRow(
+                    Divider(height: 9, color: CoolifyTokens.of(context).divider),
+                    _MenuOption(
                       icon: LucideIcons.logOut,
                       label: 'Log out',
                       onTap: _logout,
@@ -557,6 +572,64 @@ class _UserMenuState extends State<_UserMenu> {
           ),
         );
       },
+    );
+  }
+}
+
+/// An option of a menu: icon and text, a hover fill, a check mark on the
+/// right for the selected one (DESIGN.md: menus mark with a check, not a fill).
+class _MenuOption extends StatelessWidget {
+  const _MenuOption({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+    this.color,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+  final Color? color;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    final foreground = color ?? t.fg;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: CoolifyTokens.radiusOption,
+        onTap: onTap,
+        splashColor: Colors.transparent,
+        highlightColor: t.hover,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: color ?? t.fgDim),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 14, color: foreground),
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  LucideIcons.check,
+                  size: 16,
+                  color: CoolifyTokens.accentLight,
+                ),
+              ?trailing,
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,12 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../design/coolify_tokens.dart';
+import '../design/coolify_widgets.dart';
+
 class LoadingStateView extends StatelessWidget {
   const LoadingStateView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    return const Center(
+      child: SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: CoolifyTokens.accentLight,
+        ),
+      ),
+    );
   }
 }
 
@@ -22,24 +34,17 @@ class ErrorStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-
+    final t = CoolifyTokens.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.circleAlert, color: theme.colorScheme.destructive),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              style: theme.textTheme.muted,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ShadButton.outline(onPressed: onRetry, child: const Text('Retry')),
-          ],
+      child: CoolEmptyState(
+        title: 'Something went wrong',
+        description: message,
+        icon: LucideIcons.circleAlert,
+        iconColor: t.error,
+        action: ShadButton.outline(
+          onPressed: onRetry,
+          leading: const Icon(LucideIcons.rotateCw, size: 14),
+          child: const Text('Retry'),
         ),
       ),
     );
@@ -47,14 +52,13 @@ class ErrorStateView extends StatelessWidget {
 }
 
 class EmptyStateView extends StatelessWidget {
-  const EmptyStateView({super.key, required this.label});
+  const EmptyStateView({super.key, required this.label, this.icon});
 
   final String label;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text(label, style: ShadTheme.of(context).textTheme.muted),
-    );
+    return Center(child: CoolEmptyState(title: label, icon: icon));
   }
 }

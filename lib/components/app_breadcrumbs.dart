@@ -23,7 +23,7 @@ class AppBreadcrumbs extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Icon(
                 LucideIcons.chevronRight,
-                size: 13,
+                size: 12,
                 color: theme.colorScheme.mutedForeground,
               ),
             ),
@@ -34,6 +34,7 @@ class AppBreadcrumbs extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.p.copyWith(
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: theme.colorScheme.foreground,
                     ),
@@ -50,8 +51,9 @@ class AppBreadcrumbs extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.p.copyWith(
+                        fontSize: 14,
                         color: theme.colorScheme.mutedForeground,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),

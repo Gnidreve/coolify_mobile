@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
+
 enum AppToastType { info, success, error }
 
 class AppToast {
@@ -65,12 +68,12 @@ class AppToast {
     String? actionLabel,
     VoidCallback? onAction,
   }) {
-    final theme = ShadTheme.of(context);
+    final t = CoolifyTokens.of(context);
     final sonner = ShadSonner.of(context);
     final color = switch (type) {
-      AppToastType.info => theme.colorScheme.cardForeground,
-      AppToastType.success => const Color(0xFF22C55E),
-      AppToastType.error => theme.colorScheme.destructive,
+      AppToastType.info => CoolifyTokens.accentLight,
+      AppToastType.success => t.success,
+      AppToastType.error => t.error,
     };
     final icon = switch (type) {
       AppToastType.info => LucideIcons.info,
@@ -94,16 +97,18 @@ class AppToast {
                 },
                 child: Text(actionLabel ?? 'Open'),
               ),
+        // Coolify's toast: a compact card with a 3D status tile.
         title: Row(
           children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 8),
+            CoolStatusTile(icon: icon, color: color),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 title ?? message,
-                style: theme.textTheme.small.copyWith(
-                  color: color,
+                style: TextStyle(
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
+                  color: t.fg,
                 ),
               ),
             ),
@@ -111,11 +116,18 @@ class AppToast {
         ),
         description: title == null
             ? null
-            : Text(
-                message,
-                style: theme.textTheme.small.copyWith(color: color),
+            : Padding(
+                padding: const EdgeInsets.only(left: 36),
+                child: Text(
+                  message,
+                  style: TextStyle(fontSize: 13, color: t.fgFaint),
+                ),
               ),
-        backgroundColor: theme.colorScheme.card,
+        backgroundColor: t.panel,
+        radius: CoolifyTokens.radiusCard,
+        border: Border.all(
+          color: t.isDark ? const Color(0x0DFFFFFF) : t.cardBorder,
+        ),
       ),
     );
   }

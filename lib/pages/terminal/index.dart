@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../design/coolify_tokens.dart';
+
 class TerminalPage extends StatefulWidget {
   const TerminalPage({super.key});
 
@@ -64,7 +66,7 @@ class _TerminalPageState extends State<TerminalPage> {
                   padding: const EdgeInsets.all(12),
                   child: Text(
                     r'$ _',
-                    style: theme.textTheme.p.copyWith(fontFamily: 'monospace'),
+                    style: theme.textTheme.p.copyWith(fontFamily: CoolifyTokens.fontMono),
                   ),
                 ),
               ),

@@ -1,0 +1,590 @@
+import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../core/utils/resource_status.dart';
+import 'coolify_tokens.dart';
+
+/// Coolify's card (DESIGN.md P4): a soft outer box with a small title row and
+/// the content in an inset well.
+class CoolCard extends StatelessWidget {
+  const CoolCard({
+    super.key,
+    this.title,
+    this.description,
+    this.actions = const [],
+    required this.child,
+    this.flush = false,
+    this.wellPadding = const EdgeInsets.all(16),
+  });
+
+  final String? title;
+  final String? description;
+
+  /// Buttons, badges or a filter on the right of the title row.
+  final List<Widget> actions;
+  final Widget child;
+
+  /// Lists and tables that touch the well's edge.
+  final bool flush;
+  final EdgeInsets wellPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    final theme = ShadTheme.of(context);
+    final hasHeader = title != null || actions.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: t.cardBg,
+        border: Border.all(color: t.cardBorder),
+        borderRadius: CoolifyTokens.radiusCard,
+        boxShadow: t.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (hasHeader)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (title != null)
+                          Text(
+                            title!,
+                            style: theme.textTheme.small.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: t.fgDim,
+                              height: 20 / 13,
+                            ),
+                          ),
+                        if (description != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            description!,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 16 / 12,
+                              color: t.fgFaint,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  for (final action in actions) ...[
+                    const SizedBox(width: 8),
+                    action,
+                  ],
+                ],
+              ),
+            ),
+          CoolWell(
+            padding: flush ? EdgeInsets.zero : wellPadding,
+            child: child,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The inset panel of a card.
+class CoolWell extends StatelessWidget {
+  const CoolWell({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Container(
+      padding: padding,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: t.wellBg,
+        border: Border.all(color: t.wellBorder),
+        borderRadius: CoolifyTokens.radiusControl,
+        boxShadow: t.wellShadow,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// A row of a list inside a flush well: 48px or taller, divider below, the
+/// action at the far right.
+class CoolListRow extends StatelessWidget {
+  const CoolListRow({
+    super.key,
+    this.leading,
+    required this.title,
+    this.subtitle,
+    this.meta,
+    this.trailing,
+    this.onTap,
+    this.showDivider = true,
+  });
+
+  final Widget? leading;
+  final String title;
+  final String? subtitle;
+  final String? meta;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        highlightColor: t.hover.withValues(alpha: 0.5),
+        splashColor: Colors.transparent,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            border: showDivider
+                ? Border(bottom: BorderSide(color: t.divider))
+                : null,
+          ),
+          child: Row(
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: t.fg,
+                      ),
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.3,
+                          color: t.fgFaint,
+                        ),
+                      ),
+                    ],
+                    if (meta != null && meta!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        meta!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: t.fgFaint),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum CoolTone { success, warning, error, neutral, progress }
+
+/// The bare status badge: a 6px dot in the status colour and plain text, no
+/// pill. In progress pulses.
+class CoolStatus extends StatefulWidget {
+  const CoolStatus({super.key, required this.label, required this.tone});
+
+  /// A Coolify status string such as `running:healthy` or `in_progress`.
+  factory CoolStatus.of(String status, {Key? key}) {
+    final tone = switch (resourceStatusKind(status)) {
+      ResourceStatusKind.healthy => CoolTone.success,
+      ResourceStatusKind.error => CoolTone.error,
+      ResourceStatusKind.warning =>
+        resourceStatusInProgress(status) ? CoolTone.progress : CoolTone.warning,
+      ResourceStatusKind.unknown => CoolTone.neutral,
+    };
+    return CoolStatus(key: key, label: resourceStatusLabel(status), tone: tone);
+  }
+
+  final String label;
+  final CoolTone tone;
+
+  /// Off in widget tests, where an endless pulse never lets the tree settle.
+  static bool animate = true;
+
+  @override
+  State<CoolStatus> createState() => _CoolStatusState();
+}
+
+class _CoolStatusState extends State<CoolStatus>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse();
+  }
+
+  @override
+  void didUpdateWidget(CoolStatus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncPulse();
+  }
+
+  void _syncPulse() {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (widget.tone == CoolTone.progress &&
+        CoolStatus.animate &&
+        !reduceMotion) {
+      _pulse ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1200),
+      )..repeat(reverse: true);
+    } else {
+      _pulse?.dispose();
+      _pulse = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    final color = switch (widget.tone) {
+      CoolTone.success => t.success,
+      CoolTone.warning => t.warning,
+      CoolTone.error => t.error,
+      CoolTone.progress => t.warning,
+      CoolTone.neutral => t.fgFaint,
+    };
+    Widget dot = Container(
+      width: 6,
+      height: 6,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+    final pulse = _pulse;
+    if (pulse != null) {
+      dot = FadeTransition(
+        opacity: Tween<double>(begin: 0.35, end: 1).animate(pulse),
+        child: dot,
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        dot,
+        const SizedBox(width: 6),
+        Text(
+          widget.label,
+          style: TextStyle(
+            fontSize: 13,
+            height: 1,
+            color: t.isDark ? t.fg : t.fgDim,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A 30px icon tile with a 2px bottom edge, as in Coolify's navigation;
+/// purple when active.
+class CoolNavTile extends StatelessWidget {
+  const CoolNavTile({
+    super.key,
+    required this.icon,
+    this.active = false,
+    this.size = 16,
+  });
+
+  final IconData icon;
+  final bool active;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: active ? null : t.navTileBg,
+        gradient: active
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [CoolifyTokens.accentTop, CoolifyTokens.accentBottom],
+              )
+            : null,
+        border: Border.all(
+          color: active ? CoolifyTokens.accentBorder : t.navTileBorder,
+        ),
+        borderRadius: CoolifyTokens.radiusControl,
+        boxShadow: [
+          BoxShadow(
+            color: active ? CoolifyTokens.accentEdge : t.depthColor,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Icon(icon, size: size, color: active ? Colors.white : t.navTileFg),
+    );
+  }
+}
+
+/// A tile in a status colour with its own 3D edge (toasts, alerts).
+class CoolStatusTile extends StatelessWidget {
+  const CoolStatusTile({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.size = 14,
+  });
+
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(size < 18 ? 5 : 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
+        borderRadius: CoolifyTokens.radiusOption,
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.30),
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Icon(icon, size: size, color: color),
+    );
+  }
+}
+
+/// Centered text with an optional 44px icon tile and action; no dashed
+/// border. Inside a card the card is the frame.
+class CoolEmptyState extends StatelessWidget {
+  const CoolEmptyState({
+    super.key,
+    required this.title,
+    this.description,
+    this.icon,
+    this.iconColor,
+    this.action,
+  });
+
+  final String title;
+  final String? description;
+  final IconData? icon;
+
+  /// A status colour turns the tile into a status tile.
+  final Color? iconColor;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 160),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                if (iconColor != null)
+                  CoolStatusTile(icon: icon!, color: iconColor!, size: 20)
+                else
+                  CoolNavTile(icon: icon!, size: 20),
+                const SizedBox(height: 14),
+              ],
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: t.fg,
+                ),
+              ),
+              if (description != null) ...[
+                const SizedBox(height: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 448),
+                  child: Text(
+                    description!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: t.fgFaint),
+                  ),
+                ),
+              ],
+              if (action != null) ...[const SizedBox(height: 16), action!],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Page title (24px semibold) with a 13px faint summary below.
+class CoolPageTitle extends StatelessWidget {
+  const CoolPageTitle({
+    super.key,
+    required this.title,
+    this.summary,
+    this.trailing,
+  });
+
+  final String title;
+  final String? summary;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 24,
+                  height: 32 / 24,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                  color: t.fg,
+                ),
+              ),
+              if (summary != null && summary!.trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  summary!,
+                  style: TextStyle(fontSize: 13, color: t.fgFaint),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+      ],
+    );
+  }
+}
+
+/// A tile of a collection (a project, a server): the panel colour, a soft
+/// border, no well. Tapping lights it up like Coolify's hover state.
+class CoolBox extends StatelessWidget {
+  const CoolBox({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(14),
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Material(
+      color: t.panel,
+      shape: RoundedRectangleBorder(
+        borderRadius: CoolifyTokens.radiusCard,
+        side: BorderSide(color: t.cardBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        splashColor: Colors.transparent,
+        highlightColor: t.hover.withValues(alpha: 0.5),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Title and one muted line, as every list tile and box uses them.
+class CoolTitleBlock extends StatelessWidget {
+  const CoolTitleBlock({super.key, required this.title, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: t.fg,
+          ),
+        ),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: t.fgFaint),
+          ),
+        ],
+      ],
+    );
+  }
+}

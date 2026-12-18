@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../design/coolify_tokens.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/fcm_client_config.dart';
 import '../../core/services/fcm_client_service.dart';
@@ -375,7 +376,7 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
               token,
               key: const Key('fcm-token'),
               maxLines: 4,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              style: const TextStyle(fontFamily: CoolifyTokens.fontMono, fontSize: 12),
             ),
           ),
           const SizedBox(height: 8),
@@ -503,7 +504,7 @@ class _ValueRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: theme.textTheme.small.copyWith(fontFamily: 'monospace'),
+              style: theme.textTheme.small.copyWith(fontFamily: CoolifyTokens.fontMono),
             ),
           ),
         ],

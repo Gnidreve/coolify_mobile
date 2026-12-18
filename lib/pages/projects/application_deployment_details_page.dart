@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../design/coolify_tokens.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -180,7 +181,7 @@ class _ApplicationDeploymentDetailsPageState
                           ? 'No logs available.'
                           : (deployment.logs ?? ''),
                       style: theme.textTheme.small.copyWith(
-                        fontFamily: 'monospace',
+                        fontFamily: CoolifyTokens.fontMono,
                       ),
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../design/coolify_tokens.dart';
 import 'app_breadcrumbs.dart';
 
 class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
@@ -21,17 +22,16 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
+    final t = CoolifyTokens.of(context);
 
+    // Coolify's top bar: the canvas colour with only a faint chrome edge.
     return AppBar(
       automaticallyImplyLeading: false,
       titleSpacing: 16,
-      shape: Border(
-        bottom: BorderSide(
-          color: theme.colorScheme.border,
-          width: 1,
-        ),
-      ),
+      backgroundColor: t.canvas,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      shape: Border(bottom: BorderSide(color: t.chromeBorder, width: 1)),
       title: Align(
         alignment: Alignment.centerLeft,
         child: AppBreadcrumbs(crumbs: crumbs),
@@ -42,7 +42,7 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
         Builder(
           builder: (ctx) => IconButton(
             tooltip: 'Menu',
-            icon: const Icon(LucideIcons.panelRight),
+            icon: Icon(LucideIcons.panelRight, size: 20, color: t.fgDim),
             onPressed: () {
               if (onSidebarPressed != null) {
                 onSidebarPressed!();

@@ -1,0 +1,302 @@
+// Renders screens with the real fonts, for looking at the design.
+// Not part of `flutter test`: run with
+//   flutter test test_screens --update-goldens
+// The PNGs land in test_screens/goldens/ (ignored by git).
+import 'dart:convert';
+
+import 'package:coolify_mobile/components/app_page_header.dart';
+import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
+import 'package:coolify_mobile/core/services/app_shell_service.dart';
+import 'package:coolify_mobile/core/services/coolify_client_service.dart';
+import 'package:coolify_mobile/core/services/fcm_client_service.dart';
+import 'package:coolify_mobile/core/services/preferences_service.dart';
+import 'package:coolify_mobile/design/coolify_widgets.dart';
+import 'package:coolify_mobile/pages/dashboard/index.dart';
+import 'package:coolify_mobile/pages/login/index.dart';
+import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
+import 'package:coolify_mobile/pages/notifications/index.dart';
+import 'package:coolify_mobile/pages/projects/index.dart';
+import 'package:coolify_mobile/pages/servers/index.dart';
+import 'package:coolify_mobile/pages/settings/index.dart';
+import 'package:coolify_mobile/theme.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _loadFonts() async {
+  Future<void> family(String name, List<String> assets) async {
+    final loader = FontLoader(name);
+    for (final asset in assets) {
+      loader.addFont(rootBundle.load(asset));
+    }
+    await loader.load();
+  }
+
+  await family('Geist Sans', [
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
+      'lib/assets/fonts/Geist-$w.ttf',
+  ]);
+  const shad = 'packages/shadcn_ui';
+  for (final name in ['Geist', 'GeistMono']) {
+    await family('$shad/$name', [
+      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
+        '$shad/fonts/$name-$w.otf',
+    ]);
+  }
+  const lucide = 'packages/lucide_icons_flutter';
+  await family('$lucide/Lucide', ['$lucide/assets/lucide.ttf']);
+  for (final w in [100, 200, 300, 400, 500, 600]) {
+    await family('$lucide/Lucide$w', [
+      '$lucide/assets/build_font/LucideVariable-w$w.ttf',
+    ]);
+  }
+  await family('Roboto', ['lib/assets/fonts/Geist-Regular.ttf']);
+}
+
+Map<String, dynamic> _deployment(String uuid, String status, Duration ago, String message) => {
+  'deployment_uuid': uuid,
+  'status': status,
+  'created_at': DateTime.now().subtract(ago).toUtc().toIso8601String(),
+  'commit_message': message,
+};
+
+http.Client _fakeApi() => MockClient((request) async {
+  final path = request.url.path;
+  Object body;
+  if (path.endsWith('/applications')) {
+    body = [
+      {'uuid': 'a1', 'name': 'dormed24.de'},
+      {'uuid': 'a2', 'name': 'timing-lab'},
+    ];
+  } else if (path.endsWith('/deployments/applications/a1')) {
+    body = {
+      'deployments': [
+        _deployment('d1', 'finished', const Duration(hours: 2), 'Merge pull request #89 from claude/admin-panel'),
+        _deployment('d2', 'failed', const Duration(hours: 6), 'Merge pull request #88 from claude/contact-form'),
+      ],
+    };
+  } else if (path.endsWith('/deployments/applications/a2')) {
+    body = {
+      'deployments': [
+        _deployment('d3', 'in_progress', const Duration(minutes: 3), 'Tune the scheduler'),
+        _deployment('d4', 'finished', const Duration(hours: 7), ''),
+      ],
+    };
+  } else if (path.endsWith('/projects')) {
+    body = [
+      {'uuid': 'p1', 'name': 'dormed24', 'description': 'Shop and admin'},
+      {'uuid': 'p2', 'name': 'timing-lab', 'description': ''},
+    ];
+  } else if (path.endsWith('/environments')) {
+    body = [
+      {'id': 1, 'name': 'production'},
+      {'id': 2, 'name': 'staging'},
+    ];
+  } else if (path.endsWith('/resources')) {
+    body = [
+      {'uuid': 'r1', 'environment_id': 1, 'type': 'application'},
+      {'uuid': 'r2', 'environment_id': 1, 'type': 'application'},
+      {'uuid': 'r3', 'environment_id': 2, 'type': 'application'},
+    ];
+  } else if (path.endsWith('/servers')) {
+    body = [
+      {'uuid': 's1', 'name': 'localhost', 'description': 'This machine', 'ip': 'host.docker.internal'},
+      {'uuid': 's2', 'name': 'hetzner-fsn1', 'description': 'Build server', 'ip': '10.0.0.2'},
+    ];
+  } else {
+    return http.Response('[]', 200);
+  }
+  return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+});
+
+Future<void> _shoot(
+  WidgetTester tester,
+  String name,
+  Widget Function() screen, {
+  bool dark = true,
+}) async {
+  tester.view.physicalSize = const Size(412 * 2, 860 * 2);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ShadApp(
+      debugShowCheckedModeBanner: false,
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      home: Builder(
+        builder: (context) {
+          final bg = ShadTheme.of(context).colorScheme.background;
+          return Theme(
+            data: Theme.of(context).copyWith(scaffoldBackgroundColor: bg),
+            child: screen(),
+          );
+        },
+      ),
+    ),
+  );
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+  await tester.pump(const Duration(seconds: 1));
+  await expectLater(find.byType(ShadApp), matchesGoldenFile('goldens/$name.png'));
+}
+
+Widget _gallery() => Scaffold(
+  appBar: const AppPageHeader(crumbs: ['Projects', 'dormed24', 'production']),
+  body: ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      const CoolPageTitle(title: 'Resources', summary: '3 applications, 1 database'),
+      const SizedBox(height: 20),
+      CoolCard(
+        title: 'Applications',
+        description: 'Deployed from GitHub',
+        actions: [
+          ShadButton(
+            size: ShadButtonSize.sm,
+            onPressed: () {},
+            leading: const Icon(LucideIcons.plus, size: 14),
+            child: const Text('New'),
+          ),
+        ],
+        flush: true,
+        child: const Column(
+          children: [
+            CoolListRow(
+              leading: CoolNavTile(icon: LucideIcons.globe),
+              title: 'dormed24.de',
+              subtitle: 'Gnidreve/dormed24 · main',
+              trailing: CoolStatus(label: 'Running', tone: CoolTone.success),
+            ),
+            CoolListRow(
+              leading: CoolNavTile(icon: LucideIcons.box),
+              title: 'timing-lab',
+              subtitle: 'Dockerfile',
+              trailing: CoolStatus(label: 'Deploying', tone: CoolTone.progress),
+            ),
+            CoolListRow(
+              leading: CoolNavTile(icon: LucideIcons.database),
+              title: 'postgres-main',
+              subtitle: 'PostgreSQL 16',
+              trailing: CoolStatus(label: 'Exited', tone: CoolTone.error),
+              showDivider: false,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 24),
+      CoolCard(
+        title: 'General',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ShadInputFormField(label: Text('Name'), initialValue: 'dormed24.de'),
+            const SizedBox(height: 12),
+            ShadInputFormField(label: Text('Domains'), placeholder: Text('https://example.com')),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                ShadButton.outline(onPressed: () {}, child: const Text('Cancel')),
+                const SizedBox(width: 8),
+                ShadButton(onPressed: () {}, child: const Text('Save')),
+                const Spacer(),
+                ShadButton.destructive(onPressed: () {}, child: const Text('Stop')),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 24),
+      const CoolCard(
+        child: CoolEmptyState(
+          icon: LucideIcons.serverOff,
+          title: 'No servers yet',
+          description: 'Add a server to deploy your first application.',
+        ),
+      ),
+    ],
+  ),
+);
+
+void main() {
+  setUpAll(_loadFonts);
+  setUp(() {
+    CoolifyClientService.reset();
+    FlutterSecureStorage.setMockInitialValues({
+      'coolify_base_url': 'https://coolify.test',
+      'coolify_api_token': 'token',
+    });
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('gallery dark', (tester) => _shoot(tester, 'gallery_dark', _gallery));
+  testWidgets('gallery light', (tester) => _shoot(tester, 'gallery_light', _gallery, dark: false));
+
+  testWidgets('sidebar dark', (tester) async {
+    await tester.runAsync(PreferencesService.instance.init);
+    AppShellService.instance.instanceInfo = const InstanceInfo(version: '4.7.12', teamName: 'Root Team');
+    await _shoot(tester, 'sidebar_dark', () => const Scaffold(body: AppSidebarDrawer()));
+  });
+
+  Widget page(String crumb, Widget body) => Scaffold(
+    appBar: AppPageHeader(crumbs: [crumb]),
+    body: body,
+  );
+
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    testWidgets('dashboard $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(tester, 'dashboard_$mode', () => page('Dashboard', const DashboardPage()), dark: dark),
+        _fakeApi,
+      );
+    });
+    testWidgets('projects $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(tester, 'projects_$mode', () => page('Projects', const ProjectsPage()), dark: dark),
+        _fakeApi,
+      );
+    });
+  }
+  testWidgets('servers dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(tester, 'servers_dark', () => page('Servers', const ServersPage())),
+      _fakeApi,
+    );
+  });
+  testWidgets('notifications dark', (tester) async {
+    await _shoot(tester, 'notifications_dark', () => page('Notifications', const NotificationsPage()));
+  });
+  testWidgets('settings dark', (tester) async {
+    await tester.runAsync(PreferencesService.instance.init);
+    await _shoot(tester, 'settings_dark', () => page('Settings', SettingsPage(onThemeModeChanged: (_) {})));
+  });
+  testWidgets('login dark', (tester) async {
+    dotenv.testLoad(fileInput: '');
+    await _shoot(tester, 'login_dark', () => LoginPage(onLoginSuccess: () {}));
+  });
+
+  testWidgets('firebase setup dark', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final service = FcmClientService();
+    await tester.runAsync(service.startup);
+    await _shoot(
+      tester,
+      'firebase_dark',
+      () => Scaffold(
+        appBar: const AppPageHeader(crumbs: ['Notifications', 'Firebase']),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: FcmDeviceSection(service: service, onRestart: () {}),
+        ),
+      ),
+    );
+    debugDefaultTargetPlatformOverride = null;
+  });
+}

@@ -4,7 +4,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
-import '../../components/resource_card.dart';
+import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import '../../core/services/app_shell_service.dart';
 import '../../core/services/app_toast.dart';
@@ -20,37 +21,40 @@ class NotificationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
+    final channels = NotificationChannel.values;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Notifications',
-          style: theme.textTheme.h1Large.copyWith(
-            fontSize: 30,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Choose where Coolify sends its messages.',
-          style: theme.textTheme.muted,
+        const CoolPageTitle(
+          title: 'Notifications',
+          summary: 'Choose where Coolify sends its messages.',
         ),
         const SizedBox(height: 20),
-        for (final channel in NotificationChannel.values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: ResourceCard(
-              title: channel.label,
-              leading: Icon(channel.icon, size: 24),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => NotificationChannelPage(channel: channel),
+        CoolCard(
+          title: 'Channels',
+          flush: true,
+          child: Column(
+            children: [
+              for (final (index, channel) in channels.indexed)
+                CoolListRow(
+                  leading: CoolNavTile(icon: channel.icon),
+                  title: channel.label,
+                  trailing: Icon(
+                    LucideIcons.chevronRight,
+                    size: 16,
+                    color: CoolifyTokens.of(context).fgFaint,
+                  ),
+                  showDivider: index < channels.length - 1,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => NotificationChannelPage(channel: channel),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -88,8 +92,6 @@ class _FcmChannelBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-
     // A plain column, so the server form below loads at once and keeps its
     // state, a lazy list would only build it once scrolled to.
     return SingleChildScrollView(
@@ -97,22 +99,20 @@ class _FcmChannelBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('This device', style: theme.textTheme.h3),
-          const SizedBox(height: 4),
-          Text(
-            'Receive Coolify\'s messages here. Set this up first, the token '
-            'below goes into the server settings.',
-            style: theme.textTheme.muted,
+          const CoolPageTitle(
+            title: 'This device',
+            summary:
+                'Receive Coolify\'s messages here. Set this up first, the '
+                'token below goes into the server settings.',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           FcmDeviceSection(service: FcmClientService.instance),
           const SizedBox(height: 28),
-          Text('Coolify server', style: theme.textTheme.h3),
-          const SizedBox(height: 4),
-          Text(
-            'What the server sends and where. Needs a Coolify version with '
-            'Firebase support.',
-            style: theme.textTheme.muted,
+          const CoolPageTitle(
+            title: 'Coolify server',
+            summary:
+                'What the server sends and where. Needs a Coolify version '
+                'with Firebase support.',
           ),
           const NotificationChannelEditor(
             channel: NotificationChannel.fcm,
@@ -283,7 +283,6 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
       return widget.embedded ? SizedBox(height: 220, child: view) : view;
     }
 
-    final theme = ShadTheme.of(context);
     final channel = widget.channel;
     final events = eventToggles(channel, _original);
     final masterToggles = <NotificationToggle>[
@@ -292,39 +291,81 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
       ..._form.toggles.where((toggle) => _original.containsKey(toggle.key)),
     ];
 
-    return ListView(
+    final save = ShadButton(
+      onPressed: _changes.isEmpty || _saving ? null : _save,
+      child: Text(_saving ? 'Saving...' : 'Save'),
+    );
+
+    final list = ListView(
       shrinkWrap: widget.embedded,
       physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
       padding: widget.embedded
           ? const EdgeInsets.only(top: 8)
           : const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        for (final toggle in masterToggles) _toggleRow(toggle),
-        if (_form.fields.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('Connection', style: theme.textTheme.h4),
-          const SizedBox(height: 4),
-          Text(
-            'Coolify does not send secrets back. Leave a field empty to keep '
-            'its current value.',
-            style: theme.textTheme.muted,
+        if (masterToggles.isNotEmpty) ...[
+          CoolCard(
+            title: 'General',
+            wellPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 6,
+            ),
+            child: Column(
+              children: [for (final t in masterToggles) _toggleRow(t)],
+            ),
           ),
-          const SizedBox(height: 12),
-          for (final field in _form.fields) ...[
-            _fieldRow(field),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 16),
+        ],
+        if (_form.fields.isNotEmpty) ...[
+          CoolCard(
+            title: 'Connection',
+            description:
+                'Coolify does not send secrets back. Leave a field empty to '
+                'keep its current value.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, field) in _form.fields.indexed) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  _fieldRow(field),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
         if (events.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Notify me about', style: theme.textTheme.h4),
-          const SizedBox(height: 8),
-          for (final event in events) _toggleRow(event),
+          CoolCard(
+            title: 'Notify me about',
+            wellPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 6,
+            ),
+            child: Column(
+              children: [for (final event in events) _toggleRow(event)],
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
-        const SizedBox(height: 20),
-        ShadButton(
-          onPressed: _changes.isEmpty || _saving ? null : _save,
-          child: Text(_saving ? 'Saving...' : 'Save'),
+        if (widget.embedded)
+          Align(alignment: Alignment.centerRight, child: save),
+      ],
+    );
+    if (widget.embedded) return list;
+
+    // On its own page the button stays in reach at the bottom.
+    final t = CoolifyTokens.of(context);
+    return Column(
+      children: [
+        Expanded(child: list),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          decoration: BoxDecoration(
+            color: t.canvas,
+            border: Border(top: BorderSide(color: t.chromeBorder)),
+          ),
+          child: Align(alignment: Alignment.centerRight, child: save),
         ),
       ],
     );
@@ -335,7 +376,15 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Expanded(child: Text(toggle.label)),
+          Expanded(
+            child: Text(
+              toggle.label,
+              style: TextStyle(
+                fontSize: 14,
+                color: CoolifyTokens.of(context).fg,
+              ),
+            ),
+          ),
           ShadSwitch(
             value: _flag(toggle.key),
             onChanged: _saving ? null : (value) => _setFlag(toggle.key, value),
