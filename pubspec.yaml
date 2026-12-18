@@ -20,8 +20,6 @@ dependencies:
   shadcn_ui: ^0.26.0
   lucide_icons_flutter: ">=3.0.0 <4.0.0"
   http: ^1.2.2
-  firebase_core: ^3.15.2
-  firebase_messaging: ^15.2.10
   flutter_native_splash: ^2.4.3
   coolify_api:
     path: packages/coolify_api

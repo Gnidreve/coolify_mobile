@@ -58,8 +58,7 @@ lib/
 ├── core/
 │   ├── services/
 │   │   ├── credentials_service.dart   # Secure storage for URL + API token
-│   │   ├── notification_service.dart  # Firebase Messaging permission + device id
-│   │   └── preferences_service.dart   # SharedPreferences for theme, env seeding, notification ack
+│   │   └── preferences_service.dart   # SharedPreferences for theme, env seeding
 │   └── utils/
 │       ├── resource_status.dart
 │       └── url_resolver.dart
@@ -184,5 +183,4 @@ key cannot be updated in place.
 | HTTP            | [`http`](https://pub.dev/packages/http)                                                                                        |
 | SVG rendering   | [`flutter_svg`](https://pub.dev/packages/flutter_svg)                                                                          |
 | Environment     | [`flutter_dotenv`](https://pub.dev/packages/flutter_dotenv)                                                                    |
-| Push / Firebase | [`firebase_core`](https://pub.dev/packages/firebase_core), [`firebase_messaging`](https://pub.dev/packages/firebase_messaging) |
 | Typography      | Local bundled `Geist Sans`                                                                                                     |
