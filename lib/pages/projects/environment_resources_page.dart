@@ -4,9 +4,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
-import '../../components/resource_card.dart';
+import '../../components/resource_icon_tile.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
+import '../../core/services/favicon_service.dart';
 import '../../core/utils/resource_status.dart';
 import '../../components/state_views.dart';
 import '../databases/index.dart';
@@ -19,8 +20,11 @@ class ProjectEnvironmentResourcesPage extends StatefulWidget {
     required this.projectName,
     required this.projectUuid,
     required this.environment,
+    this.faviconService,
   });
 
+  /// Injected by tests, the app uses [FaviconService.instance].
+  final FaviconService? faviconService;
   final String projectName;
   final String projectUuid;
   final Environment environment;
@@ -36,11 +40,20 @@ class _ProjectEnvironmentResourcesPageState
   String? _error;
   List<Application> _applications = const [];
   List<DatabaseResource> _databases = const [];
+  List<ListResources200ResponseInner> _services = const [];
+  final _searchController = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -54,16 +67,27 @@ class _ProjectEnvironmentResourcesPageState
       final applications =
           await api.applications.listApplications() ?? const <Application>[];
       final databases = await api.listDatabases();
+      final resources =
+          await api.resources.listResources() ??
+          const <ListResources200ResponseInner>[];
       final filtered = applications
           .where((item) => item.environmentId == widget.environment.id)
           .toList();
       final filteredDatabases = databases
           .where((item) => item.environmentId == widget.environment.id)
           .toList();
+      final services = resources
+          .where(
+            (item) =>
+                item.type == 'service' &&
+                item.environmentId == widget.environment.id,
+          )
+          .toList();
       if (!mounted) return;
       setState(() {
         _applications = filtered;
         _databases = filteredDatabases;
+        _services = services;
       });
     } catch (error) {
       if (!mounted) return;
@@ -201,68 +225,259 @@ class _ProjectEnvironmentResourcesPageState
             ? const LoadingStateView()
             : _error != null
             ? ErrorStateView(message: _error!, onRetry: _load)
-            : ListView(
-                padding: const EdgeInsets.all(16),
+            : _buildList(theme),
+      ),
+    );
+  }
+
+  Widget _buildList(ShadThemeData theme) {
+    final applications = _applications
+        .where(
+          (item) => _matches([
+            item.displayName,
+            item.fqdnOrEmpty,
+            item.gitRepository ?? '',
+            'application',
+            item.statusOrEmpty,
+          ]),
+        )
+        .toList();
+    final databases = _databases
+        .where(
+          (item) => _matches([
+            item.name,
+            item.description,
+            item.serviceType,
+            'database',
+            item.status,
+          ]),
+        )
+        .toList();
+    final services = _services
+        .where(
+          (item) => _matches([item.name ?? '', 'service', item.status ?? '']),
+        )
+        .toList();
+    final searching = _query.trim().isNotEmpty;
+    final nothingFound =
+        searching &&
+        applications.isEmpty &&
+        databases.isEmpty &&
+        services.isEmpty;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(widget.projectName, style: theme.textTheme.muted),
+        const SizedBox(height: 16),
+        ShadInput(
+          controller: _searchController,
+          placeholder: const Text('Search resources'),
+          leading: const Icon(LucideIcons.search, size: 18),
+          onChanged: (value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: 20),
+        if (nothingFound)
+          const EmptyStateView(label: 'No resources match your search.')
+        else ...[
+          if (!searching || applications.isNotEmpty) ...[
+            const _EnvironmentSectionHeader(title: 'Applications'),
+            const SizedBox(height: 12),
+            if (applications.isEmpty)
+              const _EmptyResourceHint(label: 'No applications found.')
+            else
+              for (final application in applications)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _EnvironmentResourceCard(
+                    title: application.displayName,
+                    typeLabel: 'Application',
+                    status: application.statusOrEmpty,
+                    details: [
+                      if (application.gitRepository?.isNotEmpty ?? false)
+                        application.gitRepository!,
+                      if (application.fqdnOrEmpty.isNotEmpty)
+                        application.fqdnOrEmpty,
+                    ],
+                    icon: _applicationIcon(application),
+                    onTap: () => _openApplication(application),
+                  ),
+                ),
+            const SizedBox(height: 16),
+          ],
+          if (!searching || databases.isNotEmpty) ...[
+            const _EnvironmentSectionHeader(title: 'Databases'),
+            const SizedBox(height: 12),
+            if (databases.isEmpty)
+              const _EmptyResourceHint(label: 'No databases found.')
+            else
+              for (final database in databases)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _EnvironmentResourceCard(
+                    title: database.name,
+                    typeLabel: 'Database',
+                    status: database.status,
+                    details: [
+                      if (database.description.isNotEmpty) database.description,
+                    ],
+                    icon: _databaseIcon(database),
+                    onTap: () => _openDatabase(database),
+                  ),
+                ),
+            const SizedBox(height: 16),
+          ],
+          // Compose stacks are services in the API. There is no detail page
+          // for them yet, so the cards only show name and status.
+          if (services.isNotEmpty) ...[
+            const _EnvironmentSectionHeader(title: 'Services'),
+            const SizedBox(height: 12),
+            for (final service in services)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _EnvironmentResourceCard(
+                  title: service.name ?? 'Unnamed service',
+                  typeLabel: 'Service',
+                  status: service.status ?? '',
+                  details: const [],
+                  icon: const ResourceIconTile(
+                    asset: 'lib/assets/applications/docker_compose.svg',
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  bool _matches(List<String> fields) {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    return fields.any((field) => field.toLowerCase().contains(query));
+  }
+
+  Widget _applicationIcon(Application application) {
+    final repository = application.gitRepository ?? '';
+    final buildPack = application.buildPackName;
+    final asset = switch (buildPack) {
+      'dockerfile' => 'lib/assets/applications/dockerfile.svg',
+      'dockerimage' => 'lib/assets/applications/docker_image.svg',
+      'dockercompose' => 'lib/assets/applications/docker_compose.svg',
+      _ when repository.contains('github.com') =>
+        'lib/assets/applications/github.svg',
+      _ => 'lib/assets/applications/public_github_app.svg',
+    };
+    return ResourceIconTile(
+      asset: asset,
+      tintAsset: asset.endsWith('github.svg'),
+      fqdn: application.fqdnOrEmpty,
+      faviconService: widget.faviconService,
+    );
+  }
+
+  Widget _databaseIcon(DatabaseResource database) {
+    final type = DatabaseServiceType.fromApiValue(database.serviceType);
+    final asset = switch (type) {
+      DatabaseServiceType.postgresql => 'postgresql',
+      DatabaseServiceType.mariadb => 'mariadb',
+      DatabaseServiceType.redis => 'redis',
+      DatabaseServiceType.mongodb => 'mongodb',
+      DatabaseServiceType.clickhouse => 'clickhouse',
+      _ => null,
+    };
+    return asset == null
+        ? const ResourceIconTile(icon: LucideIcons.database)
+        : ResourceIconTile(asset: 'lib/assets/databases/$asset.svg');
+  }
+}
+
+/// A resource row as in the Coolify web UI: icon tile, name and type on the
+/// left, status with a dot on the right, repository and domain underneath.
+class _EnvironmentResourceCard extends StatelessWidget {
+  const _EnvironmentResourceCard({
+    required this.title,
+    required this.typeLabel,
+    required this.status,
+    required this.details,
+    required this.icon,
+    this.onTap,
+  });
+
+  final String title;
+  final String typeLabel;
+  final String status;
+  final List<String> details;
+  final Widget icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+
+    return ShadCard(
+      padding: EdgeInsets.zero,
+      backgroundColor: theme.colorScheme.background,
+      child: InkWell(
+        borderRadius: theme.radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(widget.projectName, style: theme.textTheme.muted),
-                  const SizedBox(height: 20),
-                  const _EnvironmentSectionHeader(title: 'Applications'),
-                  const SizedBox(height: 12),
-                  if (_applications.isEmpty)
-                    const _EmptyResourceHint(label: 'No applications found.')
-                  else
-                    ..._applications.map(
-                      (application) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: ResourceCard(
-                          title: application.displayName,
-                          subtitle: application.fqdnOrEmpty,
-                          statusColor: resourceStatusColor(
-                            application.statusOrEmpty,
+                  icon,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.p.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.foreground,
                           ),
-                          showChevron: false,
-                          leading: ResourceCardAssetIcon(
-                            assetDirectory: 'lib/assets/applications',
-                            assetName: application.iconAssetName,
-                          ),
-                          onTap: () => _openApplication(application),
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        Text(typeLabel, style: theme.textTheme.muted),
+                      ],
                     ),
-                  const SizedBox(height: 28),
-                  const _EnvironmentSectionHeader(title: 'Databases'),
-                  const SizedBox(height: 12),
-                  if (_databases.isEmpty)
-                    const _EmptyResourceHint(label: 'No databases found.')
-                  else
-                    ..._databases.map(
-                      (database) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: ResourceCard(
-                          title: database.name,
-                          subtitle: database.description,
-                          tertiary: database.serviceType,
-                          statusColor: resourceStatusColor(database.status),
-                          showChevron: false,
-                          leading: ResourceCardAssetIcon(
-                            assetDirectory: 'lib/assets/databases',
-                            assetName: database.serviceType,
-                          ),
-                          onTap: () => _openDatabase(database),
-                        ),
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: resourceStatusColor(status),
+                      shape: BoxShape.circle,
                     ),
-                  const SizedBox(height: 28),
-                  const _EnvironmentSectionHeader(title: 'Services'),
-                  const SizedBox(height: 12),
-                  const ResourceCard(
-                    title: 'Supabase Stack',
-                    tertiary: 'Server: 72.60.182.93 / 2a02:4780:41:b917::1',
-                    statusColor: Color(0xFFFACC15),
-                    showChevron: false,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    resourceStatusLabel(status),
+                    style: theme.textTheme.small.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
+              for (final detail in details) ...[
+                const SizedBox(height: 8),
+                Text(
+                  detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.muted.copyWith(fontSize: 13),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -27,8 +27,10 @@ Color resourceStatusColor(String status) {
   };
 }
 
+/// Coolify reports `running:healthy`; like its web UI this shows only the
+/// state before the colon ("Running"). The colour still uses the whole value.
 String resourceStatusLabel(String status) {
-  final normalized = status.trim();
+  final normalized = status.split(':').first.trim();
   if (normalized.isEmpty) {
     return '-';
   }

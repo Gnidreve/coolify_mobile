@@ -108,7 +108,8 @@ String _detectServiceType(JsonMap json) {
   for (final candidate in explicitCandidates) {
     final explicit = _stringValue(candidate);
     if (explicit.isNotEmpty) {
-      return explicit.toLowerCase();
+      // `standalone-postgresql` -> `postgresql`
+      return explicit.toLowerCase().replaceFirst('standalone-', '');
     }
   }
 

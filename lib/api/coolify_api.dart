@@ -41,6 +41,7 @@ class CoolifyApi {
     githubApps = GitHubAppsApi(client);
     privateKeys = PrivateKeysApi(client);
     projects = ProjectsApi(client);
+    resources = ResourcesApi(client);
     servers = ServersApi(client);
     services = ServicesApi(client);
     teams = TeamsApi(client);
@@ -58,6 +59,7 @@ class CoolifyApi {
   late final GitHubAppsApi githubApps;
   late final PrivateKeysApi privateKeys;
   late final ProjectsApi projects;
+  late final ResourcesApi resources;
   late final ServersApi servers;
   late final ServicesApi services;
   late final TeamsApi teams;

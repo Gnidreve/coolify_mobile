@@ -58,7 +58,12 @@ enum DatabaseServiceType {
   };
 
   static DatabaseServiceType? fromApiValue(String value) {
-    final normalized = value.trim().toLowerCase().replaceAll('_', '');
+    // `/databases` reports engines as `standalone-postgresql` and so on.
+    final normalized = value
+        .trim()
+        .toLowerCase()
+        .replaceFirst('standalone-', '')
+        .replaceAll('_', '');
     return switch (normalized) {
       'postgresql' || 'postgres' => DatabaseServiceType.postgresql,
       'clickhouse' => DatabaseServiceType.clickhouse,

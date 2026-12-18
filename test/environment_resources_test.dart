@@ -1,0 +1,246 @@
+import 'dart:convert';
+
+import 'package:coolify_api/api.dart';
+import 'package:coolify_mobile/core/services/favicon_service.dart';
+import 'package:coolify_mobile/pages/databases/database_form_page.dart';
+import 'package:coolify_mobile/pages/projects/environment_resources_page.dart';
+import 'package:coolify_mobile/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+void main() {
+  group('favicon parsing', () {
+    test('takes the first domain and adds a scheme', () {
+      expect(
+        pageUriFromFqdn('https://app.example.com, https://b.example.com'),
+        Uri.parse('https://app.example.com'),
+      );
+      expect(
+        pageUriFromFqdn('app.example.com'),
+        Uri.parse('https://app.example.com'),
+      );
+      expect(pageUriFromFqdn(''), isNull);
+      expect(pageUriFromFqdn('ftp://example.com'), isNull);
+    });
+
+    test('reads icon links in any attribute order and resolves them', () {
+      const html = '''
+<html><head>
+<link rel="stylesheet" href="/app.css">
+<link href="/apple.png" rel="apple-touch-icon">
+<link rel='shortcut icon' type="image/svg+xml" href='/logo.svg'>
+<link rel="icon" href="https://cdn.example.com/f.png">
+</head></html>''';
+      final icons = iconUrisFromHtml(html, Uri.parse('https://example.com'));
+      expect(icons.map((u) => u.toString()), [
+        'https://example.com/logo.svg',
+        'https://cdn.example.com/f.png',
+        'https://example.com/apple.png',
+      ]);
+    });
+
+    test('ignores javascript and data urls', () {
+      const html =
+          '<link rel="icon" href="data:image/png;base64,AAAA">'
+          '<link rel="icon" href="javascript:alert(1)">';
+      expect(iconUrisFromHtml(html, Uri.parse('https://example.com')), isEmpty);
+    });
+
+    test('falls back to /favicon.ico when the page has no icon link', () async {
+      final requested = <String>[];
+      final service = FaviconService(
+        client: MockClient((request) async {
+          requested.add(request.url.path);
+          if (request.url.path == '/favicon.ico') {
+            return http.Response.bytes(
+              [1, 2, 3],
+              200,
+              headers: {'content-type': 'image/x-icon'},
+            );
+          }
+          return http.Response(
+            '<html></html>',
+            200,
+            headers: {'content-type': 'text/html'},
+          );
+        }),
+      );
+      final icon = await service.fetch('app.example.com');
+      expect(icon, isNotNull);
+      expect(icon!.isSvg, isFalse);
+      expect(requested, ['', '/favicon.ico']);
+    });
+
+    test('a miss is cached and does not throw', () async {
+      var calls = 0;
+      final service = FaviconService(
+        client: MockClient((request) async {
+          calls++;
+          return http.Response('nope', 404);
+        }),
+      );
+      expect(await service.fetch('gone.example.com'), isNull);
+      final first = calls;
+      expect(await service.fetch('gone.example.com'), isNull);
+      expect(calls, first);
+    });
+  });
+
+  test('database engines are recognised with the standalone- prefix', () {
+    expect(
+      DatabaseServiceType.fromApiValue('standalone-postgresql'),
+      DatabaseServiceType.postgresql,
+    );
+    expect(
+      DatabaseServiceType.fromApiValue('standalone-sqlite'),
+      DatabaseServiceType.sqlite,
+    );
+    expect(
+      DatabaseServiceType.fromApiValue('postgresql'),
+      DatabaseServiceType.postgresql,
+    );
+  });
+
+  group('environment page', () {
+    http.Client fakeApi() => MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/applications')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'uuid': 'a1',
+              'name': 'gesetzimnetz-web',
+              'status': 'running:healthy',
+              'fqdn': 'https://gesetzimnetz.de',
+              'git_repository': 'Gnidreve/gesetzimnetz',
+              'build_pack': 'nixpacks',
+              'environment_id': 7,
+            },
+            {
+              'uuid': 'a2',
+              'name': 'other-env-app',
+              'status': 'running',
+              'environment_id': 99,
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (path.endsWith('/databases')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'uuid': 'd1',
+              'name': 'main-db',
+              'type': 'standalone-postgresql',
+              'status': 'exited:unhealthy',
+              'environment_id': 7,
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (path.endsWith('/resources')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'uuid': 's1',
+              'name': 'supabase-stack',
+              'type': 'service',
+              'status': 'running:healthy',
+              'environment_id': 7,
+            },
+            {
+              'uuid': 'a1',
+              'name': 'gesetzimnetz-web',
+              'type': 'application',
+              'status': 'running',
+              'environment_id': 7,
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('not found', 404);
+    });
+
+    Future<void> pumpPage(WidgetTester tester) async {
+      FlutterSecureStorage.setMockInitialValues({
+        'coolify_base_url': 'https://coolify.test',
+        'coolify_api_token': 'token',
+      });
+      await tester.pumpWidget(
+        ShadApp(
+          theme: buildLightTheme(),
+          home: ProjectEnvironmentResourcesPage(
+            projectName: 'Gesetz im Netz',
+            projectUuid: 'p1',
+            environment: Environment(id: 7, name: 'production', uuid: 'e1'),
+            faviconService: FaviconService(
+              client: MockClient((_) async => http.Response('', 404)),
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('groups resources, shows type, status and repo, no dummy', (
+      tester,
+    ) async {
+      await http.runWithClient(() => pumpPage(tester), fakeApi);
+
+      expect(find.text('Applications'), findsOneWidget);
+      expect(find.text('Databases'), findsOneWidget);
+      expect(find.text('Services'), findsOneWidget);
+      expect(find.text('gesetzimnetz-web'), findsOneWidget);
+      expect(find.text('other-env-app'), findsNothing);
+      expect(find.text('Gnidreve/gesetzimnetz'), findsOneWidget);
+      expect(find.text('https://gesetzimnetz.de'), findsOneWidget);
+      expect(find.text('Application'), findsOneWidget);
+      expect(find.text('Database'), findsOneWidget);
+      expect(find.text('Service'), findsOneWidget);
+      expect(find.text('Running'), findsNWidgets(2));
+      expect(find.text('Exited'), findsOneWidget);
+      expect(find.text('supabase-stack'), findsOneWidget);
+      expect(find.text('Supabase Stack'), findsNothing);
+      expect(find.textContaining('72.60'), findsNothing);
+    });
+
+    testWidgets('search filters across groups and hides empty ones', (
+      tester,
+    ) async {
+      await http.runWithClient(() => pumpPage(tester), fakeApi);
+
+      await tester.enterText(find.byType(EditableText), 'postgres');
+      await tester.pumpAndSettle();
+      expect(find.text('main-db'), findsOneWidget);
+      expect(find.text('gesetzimnetz-web'), findsNothing);
+      expect(find.text('Applications'), findsNothing);
+      expect(find.text('Services'), findsNothing);
+
+      await tester.enterText(find.byType(EditableText), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No resources match your search.'), findsOneWidget);
+    });
+
+    testWidgets('has a search field and no New Resource button in the body', (
+      tester,
+    ) async {
+      await http.runWithClient(() => pumpPage(tester), fakeApi);
+
+      expect(find.text('Search resources'), findsOneWidget);
+      expect(find.text('New Resource'), findsNothing);
+    });
+  });
+}
