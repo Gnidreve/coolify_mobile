@@ -2,6 +2,9 @@
 // Not part of `flutter test`: run with
 //   flutter test test_screens --update-goldens
 // The PNGs land in test_screens/goldens/ (ignored by git).
+//
+// Outside test/, so the analyzer does not know it is a test.
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:convert';
 
 import 'package:coolify_mobile/components/app_page_header.dart';

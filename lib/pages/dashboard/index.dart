@@ -136,8 +136,8 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             )
           else
-            CoolCard(
-              flush: true,
+            CoolWell(
+              padding: EdgeInsets.zero,
               child: Column(
                 children: [
                   for (final (index, item) in _recent.indexed)
