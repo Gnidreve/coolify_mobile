@@ -19,6 +19,7 @@ class VolumeBackupScheduleRequest {
     this.disableLocalBackup = false,
     this.stopDuringBackup = false,
     this.s3StorageUuid,
+    this.s3StorageUuids = const [],
     this.retentionAmountLocally = 7,
     this.retentionDaysLocally = 0,
     this.retentionMaxStorageLocally = 0,
@@ -40,7 +41,11 @@ class VolumeBackupScheduleRequest {
   /// Stop the resource containers during the backup. Needs a token with the deploy permission.
   bool stopDuringBackup;
 
+  /// Primary S3 storage UUID. Sent without s3_storage_uuids, it selects this storage as the only destination.
   Object? s3StorageUuid;
+
+  /// UUIDs of every S3 storage the backup is uploaded to. When s3_storage_uuid is also sent, it must be in this list and becomes the primary destination; otherwise the first entry is the primary destination. save_s3 requires at least one destination.
+  List<String> s3StorageUuids;
 
   /// Minimum value: 0
   /// Maximum value: 10000
@@ -84,6 +89,7 @@ class VolumeBackupScheduleRequest {
     other.disableLocalBackup == disableLocalBackup &&
     other.stopDuringBackup == stopDuringBackup &&
     other.s3StorageUuid == s3StorageUuid &&
+    _deepEquality.equals(other.s3StorageUuids, s3StorageUuids) &&
     other.retentionAmountLocally == retentionAmountLocally &&
     other.retentionDaysLocally == retentionDaysLocally &&
     other.retentionMaxStorageLocally == retentionMaxStorageLocally &&
@@ -102,6 +108,7 @@ class VolumeBackupScheduleRequest {
     (disableLocalBackup.hashCode) +
     (stopDuringBackup.hashCode) +
     (s3StorageUuid == null ? 0 : s3StorageUuid!.hashCode) +
+    (s3StorageUuids.hashCode) +
     (retentionAmountLocally.hashCode) +
     (retentionDaysLocally.hashCode) +
     (retentionMaxStorageLocally.hashCode) +
@@ -112,7 +119,7 @@ class VolumeBackupScheduleRequest {
     (missingBackupNotificationDays.hashCode);
 
   @override
-  String toString() => 'VolumeBackupScheduleRequest[frequency=$frequency, enabled=$enabled, saveS3=$saveS3, disableLocalBackup=$disableLocalBackup, stopDuringBackup=$stopDuringBackup, s3StorageUuid=$s3StorageUuid, retentionAmountLocally=$retentionAmountLocally, retentionDaysLocally=$retentionDaysLocally, retentionMaxStorageLocally=$retentionMaxStorageLocally, retentionAmountS3=$retentionAmountS3, retentionDaysS3=$retentionDaysS3, retentionMaxStorageS3=$retentionMaxStorageS3, timeout=$timeout, missingBackupNotificationDays=$missingBackupNotificationDays]';
+  String toString() => 'VolumeBackupScheduleRequest[frequency=$frequency, enabled=$enabled, saveS3=$saveS3, disableLocalBackup=$disableLocalBackup, stopDuringBackup=$stopDuringBackup, s3StorageUuid=$s3StorageUuid, s3StorageUuids=$s3StorageUuids, retentionAmountLocally=$retentionAmountLocally, retentionDaysLocally=$retentionDaysLocally, retentionMaxStorageLocally=$retentionMaxStorageLocally, retentionAmountS3=$retentionAmountS3, retentionDaysS3=$retentionDaysS3, retentionMaxStorageS3=$retentionMaxStorageS3, timeout=$timeout, missingBackupNotificationDays=$missingBackupNotificationDays]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -126,6 +133,7 @@ class VolumeBackupScheduleRequest {
     } else {
       json[r's3_storage_uuid'] = null;
     }
+      json[r's3_storage_uuids'] = this.s3StorageUuids;
       json[r'retention_amount_locally'] = this.retentionAmountLocally;
       json[r'retention_days_locally'] = this.retentionDaysLocally;
       json[r'retention_max_storage_locally'] = this.retentionMaxStorageLocally;
@@ -162,6 +170,9 @@ class VolumeBackupScheduleRequest {
         disableLocalBackup: mapValueOfType<bool>(json, r'disable_local_backup') ?? false,
         stopDuringBackup: mapValueOfType<bool>(json, r'stop_during_backup') ?? false,
         s3StorageUuid: mapValueOfType<Object>(json, r's3_storage_uuid'),
+        s3StorageUuids: json[r's3_storage_uuids'] is Iterable
+            ? (json[r's3_storage_uuids'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
         retentionAmountLocally: mapValueOfType<int>(json, r'retention_amount_locally') ?? 7,
         retentionDaysLocally: mapValueOfType<int>(json, r'retention_days_locally') ?? 0,
         retentionMaxStorageLocally: mapValueOfType<double>(json, r'retention_max_storage_locally') ?? 0,

@@ -15,8 +15,8 @@ class CreateDatabasePostgresqlRequest {
   CreateDatabasePostgresqlRequest({
     required this.serverUuid,
     required this.projectUuid,
-    required this.environmentName,
-    required this.environmentUuid,
+    this.environmentName,
+    this.environmentUuid,
     this.postgresUser,
     this.postgresPassword,
     this.postgresDb,
@@ -48,10 +48,22 @@ class CreateDatabasePostgresqlRequest {
   String projectUuid;
 
   /// Name of the environment. You need to provide at least one of environment_name or environment_uuid.
-  String environmentName;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? environmentName;
 
   /// UUID of the environment. You need to provide at least one of environment_name or environment_uuid.
-  String environmentUuid;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? environmentUuid;
 
   /// PostgreSQL user
   ///
@@ -279,8 +291,8 @@ class CreateDatabasePostgresqlRequest {
     // ignore: unnecessary_parenthesis
     (serverUuid.hashCode) +
     (projectUuid.hashCode) +
-    (environmentName.hashCode) +
-    (environmentUuid.hashCode) +
+    (environmentName == null ? 0 : environmentName!.hashCode) +
+    (environmentUuid == null ? 0 : environmentUuid!.hashCode) +
     (postgresUser == null ? 0 : postgresUser!.hashCode) +
     (postgresPassword == null ? 0 : postgresPassword!.hashCode) +
     (postgresDb == null ? 0 : postgresDb!.hashCode) +
@@ -311,8 +323,16 @@ class CreateDatabasePostgresqlRequest {
     final json = <String, dynamic>{};
       json[r'server_uuid'] = this.serverUuid;
       json[r'project_uuid'] = this.projectUuid;
+    if (this.environmentName != null) {
       json[r'environment_name'] = this.environmentName;
+    } else {
+      json[r'environment_name'] = null;
+    }
+    if (this.environmentUuid != null) {
       json[r'environment_uuid'] = this.environmentUuid;
+    } else {
+      json[r'environment_uuid'] = null;
+    }
     if (this.postgresUser != null) {
       json[r'postgres_user'] = this.postgresUser;
     } else {
@@ -443,8 +463,8 @@ class CreateDatabasePostgresqlRequest {
       return CreateDatabasePostgresqlRequest(
         serverUuid: mapValueOfType<String>(json, r'server_uuid')!,
         projectUuid: mapValueOfType<String>(json, r'project_uuid')!,
-        environmentName: mapValueOfType<String>(json, r'environment_name')!,
-        environmentUuid: mapValueOfType<String>(json, r'environment_uuid')!,
+        environmentName: mapValueOfType<String>(json, r'environment_name'),
+        environmentUuid: mapValueOfType<String>(json, r'environment_uuid'),
         postgresUser: mapValueOfType<String>(json, r'postgres_user'),
         postgresPassword: mapValueOfType<String>(json, r'postgres_password'),
         postgresDb: mapValueOfType<String>(json, r'postgres_db'),
@@ -518,8 +538,6 @@ class CreateDatabasePostgresqlRequest {
   static const requiredKeys = <String>{
     'server_uuid',
     'project_uuid',
-    'environment_name',
-    'environment_uuid',
   };
 }
 

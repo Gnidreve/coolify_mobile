@@ -13,27 +13,54 @@ part of openapi.api;
 class UpdateTokenTeamRequest {
   /// Returns a new [UpdateTokenTeamRequest] instance.
   UpdateTokenTeamRequest({
-    required this.isBuildServerFallbackEnabled,
+    this.isBuildServerFallbackEnabled,
+    this.scanImagesOnNewServers,
   });
 
   /// Whether deployments can fall back to the deployment server when no usable dedicated build server is available.
-  bool isBuildServerFallbackEnabled;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isBuildServerFallbackEnabled;
+
+  /// Whether image scanning is turned on for servers added to the team from now on.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? scanImagesOnNewServers;
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is UpdateTokenTeamRequest &&
-    other.isBuildServerFallbackEnabled == isBuildServerFallbackEnabled;
+    other.isBuildServerFallbackEnabled == isBuildServerFallbackEnabled &&
+    other.scanImagesOnNewServers == scanImagesOnNewServers;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
-    (isBuildServerFallbackEnabled.hashCode);
+    (isBuildServerFallbackEnabled == null ? 0 : isBuildServerFallbackEnabled!.hashCode) +
+    (scanImagesOnNewServers == null ? 0 : scanImagesOnNewServers!.hashCode);
 
   @override
-  String toString() => 'UpdateTokenTeamRequest[isBuildServerFallbackEnabled=$isBuildServerFallbackEnabled]';
+  String toString() => 'UpdateTokenTeamRequest[isBuildServerFallbackEnabled=$isBuildServerFallbackEnabled, scanImagesOnNewServers=$scanImagesOnNewServers]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.isBuildServerFallbackEnabled != null) {
       json[r'is_build_server_fallback_enabled'] = this.isBuildServerFallbackEnabled;
+    } else {
+      json[r'is_build_server_fallback_enabled'] = null;
+    }
+    if (this.scanImagesOnNewServers != null) {
+      json[r'scan_images_on_new_servers'] = this.scanImagesOnNewServers;
+    } else {
+      json[r'scan_images_on_new_servers'] = null;
+    }
     return json;
   }
 
@@ -56,7 +83,8 @@ class UpdateTokenTeamRequest {
       }());
 
       return UpdateTokenTeamRequest(
-        isBuildServerFallbackEnabled: mapValueOfType<bool>(json, r'is_build_server_fallback_enabled')!,
+        isBuildServerFallbackEnabled: mapValueOfType<bool>(json, r'is_build_server_fallback_enabled'),
+        scanImagesOnNewServers: mapValueOfType<bool>(json, r'scan_images_on_new_servers'),
       );
     }
     return null;
@@ -104,7 +132,6 @@ class UpdateTokenTeamRequest {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'is_build_server_fallback_enabled',
   };
 }
 

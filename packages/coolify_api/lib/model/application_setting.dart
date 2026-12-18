@@ -34,6 +34,7 @@ class ApplicationSetting {
     this.isGzipEnabled,
     this.traefikCertificateResolver,
     this.isStripprefixEnabled,
+    this.isPermanentRedirectEnabled,
     this.connectToDockerNetwork,
     this.customInternalName,
     this.customContainerNamePrefix,
@@ -47,10 +48,13 @@ class ApplicationSetting {
     this.isGitShallowCloneEnabled,
     this.isPrDeploymentsPublicEnabled,
     this.useBuildSecrets,
+    this.redactAllEnvValuesInLogs,
     this.injectBuildArgsToDockerfile,
     this.includeSourceCommitInBuild,
+    this.includeNetworkHostsInBuild,
     this.dockerImagesToKeep,
     this.stopGracePeriod,
+    this.rollingUpdateDrainSeconds,
   });
 
   ///
@@ -125,6 +129,12 @@ class ApplicationSetting {
   ///
   bool? isGpuEnabled;
 
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
   String? gpuDriver;
 
   String? gpuCount;
@@ -191,6 +201,15 @@ class ApplicationSetting {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   bool? isStripprefixEnabled;
+
+  /// Use permanent (301/308) instead of temporary (302/307) proxy redirects.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isPermanentRedirectEnabled;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -284,6 +303,15 @@ class ApplicationSetting {
   ///
   bool? useBuildSecrets;
 
+  /// Hide every environment variable value in logs. When false, only locked values are hidden.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? redactAllEnvValuesInLogs;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -300,6 +328,15 @@ class ApplicationSetting {
   ///
   bool? includeSourceCommitInBuild;
 
+  /// Add the containers of the destination network as build hosts (--add-host). Turn off to keep the build cache when resources on the network change.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? includeNetworkHostsInBuild;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -309,6 +346,15 @@ class ApplicationSetting {
   int? dockerImagesToKeep;
 
   int? stopGracePeriod;
+
+  /// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? rollingUpdateDrainSeconds;
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is ApplicationSetting &&
@@ -333,6 +379,7 @@ class ApplicationSetting {
     other.isGzipEnabled == isGzipEnabled &&
     other.traefikCertificateResolver == traefikCertificateResolver &&
     other.isStripprefixEnabled == isStripprefixEnabled &&
+    other.isPermanentRedirectEnabled == isPermanentRedirectEnabled &&
     other.connectToDockerNetwork == connectToDockerNetwork &&
     other.customInternalName == customInternalName &&
     other.customContainerNamePrefix == customContainerNamePrefix &&
@@ -346,10 +393,13 @@ class ApplicationSetting {
     other.isGitShallowCloneEnabled == isGitShallowCloneEnabled &&
     other.isPrDeploymentsPublicEnabled == isPrDeploymentsPublicEnabled &&
     other.useBuildSecrets == useBuildSecrets &&
+    other.redactAllEnvValuesInLogs == redactAllEnvValuesInLogs &&
     other.injectBuildArgsToDockerfile == injectBuildArgsToDockerfile &&
     other.includeSourceCommitInBuild == includeSourceCommitInBuild &&
+    other.includeNetworkHostsInBuild == includeNetworkHostsInBuild &&
     other.dockerImagesToKeep == dockerImagesToKeep &&
-    other.stopGracePeriod == stopGracePeriod;
+    other.stopGracePeriod == stopGracePeriod &&
+    other.rollingUpdateDrainSeconds == rollingUpdateDrainSeconds;
 
   @override
   int get hashCode =>
@@ -375,6 +425,7 @@ class ApplicationSetting {
     (isGzipEnabled == null ? 0 : isGzipEnabled!.hashCode) +
     (traefikCertificateResolver == null ? 0 : traefikCertificateResolver!.hashCode) +
     (isStripprefixEnabled == null ? 0 : isStripprefixEnabled!.hashCode) +
+    (isPermanentRedirectEnabled == null ? 0 : isPermanentRedirectEnabled!.hashCode) +
     (connectToDockerNetwork == null ? 0 : connectToDockerNetwork!.hashCode) +
     (customInternalName == null ? 0 : customInternalName!.hashCode) +
     (customContainerNamePrefix == null ? 0 : customContainerNamePrefix!.hashCode) +
@@ -388,13 +439,16 @@ class ApplicationSetting {
     (isGitShallowCloneEnabled == null ? 0 : isGitShallowCloneEnabled!.hashCode) +
     (isPrDeploymentsPublicEnabled == null ? 0 : isPrDeploymentsPublicEnabled!.hashCode) +
     (useBuildSecrets == null ? 0 : useBuildSecrets!.hashCode) +
+    (redactAllEnvValuesInLogs == null ? 0 : redactAllEnvValuesInLogs!.hashCode) +
     (injectBuildArgsToDockerfile == null ? 0 : injectBuildArgsToDockerfile!.hashCode) +
     (includeSourceCommitInBuild == null ? 0 : includeSourceCommitInBuild!.hashCode) +
+    (includeNetworkHostsInBuild == null ? 0 : includeNetworkHostsInBuild!.hashCode) +
     (dockerImagesToKeep == null ? 0 : dockerImagesToKeep!.hashCode) +
-    (stopGracePeriod == null ? 0 : stopGracePeriod!.hashCode);
+    (stopGracePeriod == null ? 0 : stopGracePeriod!.hashCode) +
+    (rollingUpdateDrainSeconds == null ? 0 : rollingUpdateDrainSeconds!.hashCode);
 
   @override
-  String toString() => 'ApplicationSetting[isStatic=$isStatic, isGitSubmodulesEnabled=$isGitSubmodulesEnabled, isGitLfsEnabled=$isGitLfsEnabled, isAutoDeployEnabled=$isAutoDeployEnabled, isForceHttpsEnabled=$isForceHttpsEnabled, isDebugEnabled=$isDebugEnabled, isPreviewDeploymentsEnabled=$isPreviewDeploymentsEnabled, isLogDrainEnabled=$isLogDrainEnabled, isGpuEnabled=$isGpuEnabled, gpuDriver=$gpuDriver, gpuCount=$gpuCount, gpuDeviceIds=$gpuDeviceIds, gpuOptions=$gpuOptions, isIncludeTimestamps=$isIncludeTimestamps, isSwarmOnlyWorkerNodes=$isSwarmOnlyWorkerNodes, isRawComposeDeploymentEnabled=$isRawComposeDeploymentEnabled, isBuildServerEnabled=$isBuildServerEnabled, isConsistentContainerNameEnabled=$isConsistentContainerNameEnabled, isGzipEnabled=$isGzipEnabled, traefikCertificateResolver=$traefikCertificateResolver, isStripprefixEnabled=$isStripprefixEnabled, connectToDockerNetwork=$connectToDockerNetwork, customInternalName=$customInternalName, customContainerNamePrefix=$customContainerNamePrefix, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, isEnvSortingEnabled=$isEnvSortingEnabled, includeCoolifyDefaultVariables=$includeCoolifyDefaultVariables, isContainerLabelReadonlyEnabled=$isContainerLabelReadonlyEnabled, isPreserveRepositoryEnabled=$isPreserveRepositoryEnabled, disableBuildCache=$disableBuildCache, isSpa=$isSpa, isGitShallowCloneEnabled=$isGitShallowCloneEnabled, isPrDeploymentsPublicEnabled=$isPrDeploymentsPublicEnabled, useBuildSecrets=$useBuildSecrets, injectBuildArgsToDockerfile=$injectBuildArgsToDockerfile, includeSourceCommitInBuild=$includeSourceCommitInBuild, dockerImagesToKeep=$dockerImagesToKeep, stopGracePeriod=$stopGracePeriod]';
+  String toString() => 'ApplicationSetting[isStatic=$isStatic, isGitSubmodulesEnabled=$isGitSubmodulesEnabled, isGitLfsEnabled=$isGitLfsEnabled, isAutoDeployEnabled=$isAutoDeployEnabled, isForceHttpsEnabled=$isForceHttpsEnabled, isDebugEnabled=$isDebugEnabled, isPreviewDeploymentsEnabled=$isPreviewDeploymentsEnabled, isLogDrainEnabled=$isLogDrainEnabled, isGpuEnabled=$isGpuEnabled, gpuDriver=$gpuDriver, gpuCount=$gpuCount, gpuDeviceIds=$gpuDeviceIds, gpuOptions=$gpuOptions, isIncludeTimestamps=$isIncludeTimestamps, isSwarmOnlyWorkerNodes=$isSwarmOnlyWorkerNodes, isRawComposeDeploymentEnabled=$isRawComposeDeploymentEnabled, isBuildServerEnabled=$isBuildServerEnabled, isConsistentContainerNameEnabled=$isConsistentContainerNameEnabled, isGzipEnabled=$isGzipEnabled, traefikCertificateResolver=$traefikCertificateResolver, isStripprefixEnabled=$isStripprefixEnabled, isPermanentRedirectEnabled=$isPermanentRedirectEnabled, connectToDockerNetwork=$connectToDockerNetwork, customInternalName=$customInternalName, customContainerNamePrefix=$customContainerNamePrefix, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, isEnvSortingEnabled=$isEnvSortingEnabled, includeCoolifyDefaultVariables=$includeCoolifyDefaultVariables, isContainerLabelReadonlyEnabled=$isContainerLabelReadonlyEnabled, isPreserveRepositoryEnabled=$isPreserveRepositoryEnabled, disableBuildCache=$disableBuildCache, isSpa=$isSpa, isGitShallowCloneEnabled=$isGitShallowCloneEnabled, isPrDeploymentsPublicEnabled=$isPrDeploymentsPublicEnabled, useBuildSecrets=$useBuildSecrets, redactAllEnvValuesInLogs=$redactAllEnvValuesInLogs, injectBuildArgsToDockerfile=$injectBuildArgsToDockerfile, includeSourceCommitInBuild=$includeSourceCommitInBuild, includeNetworkHostsInBuild=$includeNetworkHostsInBuild, dockerImagesToKeep=$dockerImagesToKeep, stopGracePeriod=$stopGracePeriod, rollingUpdateDrainSeconds=$rollingUpdateDrainSeconds]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -503,6 +557,11 @@ class ApplicationSetting {
     } else {
       json[r'is_stripprefix_enabled'] = null;
     }
+    if (this.isPermanentRedirectEnabled != null) {
+      json[r'is_permanent_redirect_enabled'] = this.isPermanentRedirectEnabled;
+    } else {
+      json[r'is_permanent_redirect_enabled'] = null;
+    }
     if (this.connectToDockerNetwork != null) {
       json[r'connect_to_docker_network'] = this.connectToDockerNetwork;
     } else {
@@ -568,6 +627,11 @@ class ApplicationSetting {
     } else {
       json[r'use_build_secrets'] = null;
     }
+    if (this.redactAllEnvValuesInLogs != null) {
+      json[r'redact_all_env_values_in_logs'] = this.redactAllEnvValuesInLogs;
+    } else {
+      json[r'redact_all_env_values_in_logs'] = null;
+    }
     if (this.injectBuildArgsToDockerfile != null) {
       json[r'inject_build_args_to_dockerfile'] = this.injectBuildArgsToDockerfile;
     } else {
@@ -578,6 +642,11 @@ class ApplicationSetting {
     } else {
       json[r'include_source_commit_in_build'] = null;
     }
+    if (this.includeNetworkHostsInBuild != null) {
+      json[r'include_network_hosts_in_build'] = this.includeNetworkHostsInBuild;
+    } else {
+      json[r'include_network_hosts_in_build'] = null;
+    }
     if (this.dockerImagesToKeep != null) {
       json[r'docker_images_to_keep'] = this.dockerImagesToKeep;
     } else {
@@ -587,6 +656,11 @@ class ApplicationSetting {
       json[r'stop_grace_period'] = this.stopGracePeriod;
     } else {
       json[r'stop_grace_period'] = null;
+    }
+    if (this.rollingUpdateDrainSeconds != null) {
+      json[r'rolling_update_drain_seconds'] = this.rollingUpdateDrainSeconds;
+    } else {
+      json[r'rolling_update_drain_seconds'] = null;
     }
     return json;
   }
@@ -631,6 +705,7 @@ class ApplicationSetting {
         isGzipEnabled: mapValueOfType<bool>(json, r'is_gzip_enabled'),
         traefikCertificateResolver: mapValueOfType<String>(json, r'traefik_certificate_resolver'),
         isStripprefixEnabled: mapValueOfType<bool>(json, r'is_stripprefix_enabled'),
+        isPermanentRedirectEnabled: mapValueOfType<bool>(json, r'is_permanent_redirect_enabled'),
         connectToDockerNetwork: mapValueOfType<bool>(json, r'connect_to_docker_network'),
         customInternalName: mapValueOfType<String>(json, r'custom_internal_name'),
         customContainerNamePrefix: mapValueOfType<String>(json, r'custom_container_name_prefix'),
@@ -644,10 +719,13 @@ class ApplicationSetting {
         isGitShallowCloneEnabled: mapValueOfType<bool>(json, r'is_git_shallow_clone_enabled'),
         isPrDeploymentsPublicEnabled: mapValueOfType<bool>(json, r'is_pr_deployments_public_enabled'),
         useBuildSecrets: mapValueOfType<bool>(json, r'use_build_secrets'),
+        redactAllEnvValuesInLogs: mapValueOfType<bool>(json, r'redact_all_env_values_in_logs'),
         injectBuildArgsToDockerfile: mapValueOfType<bool>(json, r'inject_build_args_to_dockerfile'),
         includeSourceCommitInBuild: mapValueOfType<bool>(json, r'include_source_commit_in_build'),
+        includeNetworkHostsInBuild: mapValueOfType<bool>(json, r'include_network_hosts_in_build'),
         dockerImagesToKeep: mapValueOfType<int>(json, r'docker_images_to_keep'),
         stopGracePeriod: mapValueOfType<int>(json, r'stop_grace_period'),
+        rollingUpdateDrainSeconds: mapValueOfType<int>(json, r'rolling_update_drain_seconds'),
       );
     }
     return null;

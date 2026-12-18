@@ -82,15 +82,15 @@ class ServicesApi {
   /// * [String] uuid (required):
   ///   UUID of the service.
   ///
-  /// * [CreateEnvByApplicationUuidRequest] createEnvByApplicationUuidRequest (required):
+  /// * [CreateEnvByDatabaseUuidRequest] createEnvByDatabaseUuidRequest (required):
   ///   Env created.
-  Future<Response> createEnvByServiceUuidWithHttpInfo(String uuid, CreateEnvByApplicationUuidRequest createEnvByApplicationUuidRequest,) async {
+  Future<Response> createEnvByServiceUuidWithHttpInfo(String uuid, CreateEnvByDatabaseUuidRequest createEnvByDatabaseUuidRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/envs'
       .replaceAll('{uuid}', uuid);
 
     // ignore: prefer_final_locals
-    Object? postBody = createEnvByApplicationUuidRequest;
+    Object? postBody = createEnvByDatabaseUuidRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
@@ -119,10 +119,10 @@ class ServicesApi {
   /// * [String] uuid (required):
   ///   UUID of the service.
   ///
-  /// * [CreateEnvByApplicationUuidRequest] createEnvByApplicationUuidRequest (required):
+  /// * [CreateEnvByDatabaseUuidRequest] createEnvByDatabaseUuidRequest (required):
   ///   Env created.
-  Future<CreateEnvByApplicationUuid201Response?> createEnvByServiceUuid(String uuid, CreateEnvByApplicationUuidRequest createEnvByApplicationUuidRequest,) async {
-    final response = await createEnvByServiceUuidWithHttpInfo(uuid, createEnvByApplicationUuidRequest,);
+  Future<CreateEnvByApplicationUuid201Response?> createEnvByServiceUuid(String uuid, CreateEnvByDatabaseUuidRequest createEnvByDatabaseUuidRequest,) async {
+    final response = await createEnvByServiceUuidWithHttpInfo(uuid, createEnvByDatabaseUuidRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -410,9 +410,9 @@ class ServicesApi {
   /// * [bool] deleteConnectedNetworks:
   ///   Delete connected networks.
   ///
-  /// * [bool] deleteFromCoolifyOnly:
-  ///   Remove only Coolify metadata without deleting Docker resources.
-  Future<Response> deleteServiceByUuidWithHttpInfo(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteFromCoolifyOnly, }) async {
+  /// * [bool] deleteBackups:
+  ///   Delete the database and storage backups, on the server and on S3.
+  Future<Response> deleteServiceByUuidWithHttpInfo(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteBackups, }) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}'
       .replaceAll('{uuid}', uuid);
@@ -436,8 +436,8 @@ class ServicesApi {
     if (deleteConnectedNetworks != null) {
       queryParams.addAll(_queryParams('', 'delete_connected_networks', deleteConnectedNetworks));
     }
-    if (deleteFromCoolifyOnly != null) {
-      queryParams.addAll(_queryParams('', 'delete_from_coolify_only', deleteFromCoolifyOnly));
+    if (deleteBackups != null) {
+      queryParams.addAll(_queryParams('', 'delete_backups', deleteBackups));
     }
 
     const contentTypes = <String>[];
@@ -475,10 +475,10 @@ class ServicesApi {
   /// * [bool] deleteConnectedNetworks:
   ///   Delete connected networks.
   ///
-  /// * [bool] deleteFromCoolifyOnly:
-  ///   Remove only Coolify metadata without deleting Docker resources.
-  Future<DeleteServiceByUuid200Response?> deleteServiceByUuid(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteFromCoolifyOnly, }) async {
-    final response = await deleteServiceByUuidWithHttpInfo(uuid,  deleteConfigurations: deleteConfigurations, deleteVolumes: deleteVolumes, dockerCleanup: dockerCleanup, deleteConnectedNetworks: deleteConnectedNetworks, deleteFromCoolifyOnly: deleteFromCoolifyOnly, );
+  /// * [bool] deleteBackups:
+  ///   Delete the database and storage backups, on the server and on S3.
+  Future<DeleteServiceByUuid200Response?> deleteServiceByUuid(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteBackups, }) async {
+    final response = await deleteServiceByUuidWithHttpInfo(uuid,  deleteConfigurations: deleteConfigurations, deleteVolumes: deleteVolumes, dockerCleanup: dockerCleanup, deleteConnectedNetworks: deleteConnectedNetworks, deleteBackups: deleteBackups, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -743,12 +743,18 @@ class ServicesApi {
   /// * [String] subServiceName (required):
   ///   Sub-service name from `GET /services/{uuid}` under `applications[].name` or `databases[].name`. Do not use `human_name` or the Docker container name with the service UUID suffix.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
   /// * [bool] showTimestamps:
   ///   Show timestamps in the logs.
-  Future<Response> getServiceLogsByUuidWithHttpInfo(String uuid, String subServiceName, { String? lines, bool? showTimestamps, }) async {
+  Future<Response> getServiceLogsByUuidWithHttpInfo(String uuid, String subServiceName, { String? since, String? until, String? lines, bool? showTimestamps, }) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/logs'
       .replaceAll('{uuid}', uuid);
@@ -761,6 +767,12 @@ class ServicesApi {
     final formParams = <String, String>{};
 
       queryParams.addAll(_queryParams('', 'sub_service_name', subServiceName));
+    if (since != null) {
+      queryParams.addAll(_queryParams('', 'since', since));
+    }
+    if (until != null) {
+      queryParams.addAll(_queryParams('', 'until', until));
+    }
     if (lines != null) {
       queryParams.addAll(_queryParams('', 'lines', lines));
     }
@@ -794,13 +806,19 @@ class ServicesApi {
   /// * [String] subServiceName (required):
   ///   Sub-service name from `GET /services/{uuid}` under `applications[].name` or `databases[].name`. Do not use `human_name` or the Docker container name with the service UUID suffix.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
   /// * [bool] showTimestamps:
   ///   Show timestamps in the logs.
-  Future<GetApplicationLogsByUuid200Response?> getServiceLogsByUuid(String uuid, String subServiceName, { String? lines, bool? showTimestamps, }) async {
-    final response = await getServiceLogsByUuidWithHttpInfo(uuid, subServiceName,  lines: lines, showTimestamps: showTimestamps, );
+  Future<GetApplicationLogsByUuid200Response?> getServiceLogsByUuid(String uuid, String subServiceName, { String? since, String? until, String? lines, bool? showTimestamps, }) async {
+    final response = await getServiceLogsByUuidWithHttpInfo(uuid, subServiceName,  since: since, until: until, lines: lines, showTimestamps: showTimestamps, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -872,6 +890,83 @@ class ServicesApi {
         .cast<EnvironmentVariable>()
         .toList(growable: false);
 
+    }
+    return null;
+  }
+
+  /// List service storage backup executions
+  ///
+  /// List the runs of the backup schedule of a service storage, newest first. message is returned only for tokens with the read:sensitive or root permission.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [String] storageUuid (required):
+  ///
+  /// * [int] page:
+  ///
+  /// * [int] perPage:
+  Future<Response> listServiceStorageBackupExecutionsWithHttpInfo(String uuid, String storageUuid, { int? page, int? perPage, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/services/{uuid}/storages/{storage_uuid}/backups/executions'
+      .replaceAll('{uuid}', uuid)
+      .replaceAll('{storage_uuid}', storageUuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (page != null) {
+      queryParams.addAll(_queryParams('', 'page', page));
+    }
+    if (perPage != null) {
+      queryParams.addAll(_queryParams('', 'per_page', perPage));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// List service storage backup executions
+  ///
+  /// List the runs of the backup schedule of a service storage, newest first. message is returned only for tokens with the read:sensitive or root permission.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [String] storageUuid (required):
+  ///
+  /// * [int] page:
+  ///
+  /// * [int] perPage:
+  Future<VolumeBackupExecutionList?> listServiceStorageBackupExecutions(String uuid, String storageUuid, { int? page, int? perPage, }) async {
+    final response = await listServiceStorageBackupExecutionsWithHttpInfo(uuid, storageUuid,  page: page, perPage: perPage, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'VolumeBackupExecutionList',) as VolumeBackupExecutionList;
+    
     }
     return null;
   }
@@ -1284,11 +1379,19 @@ class ServicesApi {
   /// * [String] uuid (required):
   ///
   /// * [String] storageUuid (required):
-  Future<void> runServiceStorageBackup(String uuid, String storageUuid,) async {
+  Future<RunApplicationStorageBackup200Response?> runServiceStorageBackup(String uuid, String storageUuid,) async {
     final response = await runServiceStorageBackupWithHttpInfo(uuid, storageUuid,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'RunApplicationStorageBackup200Response',) as RunApplicationStorageBackup200Response;
+    
+    }
+    return null;
   }
 
   /// Set service storage backup schedule
@@ -1363,7 +1466,7 @@ class ServicesApi {
 
   /// Start
   ///
-  /// Start service.
+  /// Start service. Pulls the latest images first.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1399,7 +1502,7 @@ class ServicesApi {
 
   /// Start
   ///
-  /// Start service.
+  /// Start service. Pulls the latest images first.
   ///
   /// Parameters:
   ///
@@ -1500,15 +1603,15 @@ class ServicesApi {
   /// * [String] uuid (required):
   ///   UUID of the service.
   ///
-  /// * [UpdateEnvByApplicationUuidRequest] updateEnvByApplicationUuidRequest (required):
+  /// * [UpdateEnvByDatabaseUuidRequest] updateEnvByDatabaseUuidRequest (required):
   ///   Env updated.
-  Future<Response> updateEnvByServiceUuidWithHttpInfo(String uuid, UpdateEnvByApplicationUuidRequest updateEnvByApplicationUuidRequest,) async {
+  Future<Response> updateEnvByServiceUuidWithHttpInfo(String uuid, UpdateEnvByDatabaseUuidRequest updateEnvByDatabaseUuidRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/envs'
       .replaceAll('{uuid}', uuid);
 
     // ignore: prefer_final_locals
-    Object? postBody = updateEnvByApplicationUuidRequest;
+    Object? postBody = updateEnvByDatabaseUuidRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
@@ -1537,10 +1640,10 @@ class ServicesApi {
   /// * [String] uuid (required):
   ///   UUID of the service.
   ///
-  /// * [UpdateEnvByApplicationUuidRequest] updateEnvByApplicationUuidRequest (required):
+  /// * [UpdateEnvByDatabaseUuidRequest] updateEnvByDatabaseUuidRequest (required):
   ///   Env updated.
-  Future<EnvironmentVariable?> updateEnvByServiceUuid(String uuid, UpdateEnvByApplicationUuidRequest updateEnvByApplicationUuidRequest,) async {
-    final response = await updateEnvByServiceUuidWithHttpInfo(uuid, updateEnvByApplicationUuidRequest,);
+  Future<EnvironmentVariable?> updateEnvByServiceUuid(String uuid, UpdateEnvByDatabaseUuidRequest updateEnvByDatabaseUuidRequest,) async {
+    final response = await updateEnvByServiceUuidWithHttpInfo(uuid, updateEnvByDatabaseUuidRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -1565,15 +1668,15 @@ class ServicesApi {
   /// * [String] uuid (required):
   ///   UUID of the service.
   ///
-  /// * [UpdateEnvsByApplicationUuidRequest] updateEnvsByApplicationUuidRequest (required):
+  /// * [UpdateEnvsByDatabaseUuidRequest] updateEnvsByDatabaseUuidRequest (required):
   ///   Bulk envs updated.
-  Future<Response> updateEnvsByServiceUuidWithHttpInfo(String uuid, UpdateEnvsByApplicationUuidRequest updateEnvsByApplicationUuidRequest,) async {
+  Future<Response> updateEnvsByServiceUuidWithHttpInfo(String uuid, UpdateEnvsByDatabaseUuidRequest updateEnvsByDatabaseUuidRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/envs/bulk'
       .replaceAll('{uuid}', uuid);
 
     // ignore: prefer_final_locals
-    Object? postBody = updateEnvsByApplicationUuidRequest;
+    Object? postBody = updateEnvsByDatabaseUuidRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
@@ -1602,10 +1705,10 @@ class ServicesApi {
   /// * [String] uuid (required):
   ///   UUID of the service.
   ///
-  /// * [UpdateEnvsByApplicationUuidRequest] updateEnvsByApplicationUuidRequest (required):
+  /// * [UpdateEnvsByDatabaseUuidRequest] updateEnvsByDatabaseUuidRequest (required):
   ///   Bulk envs updated.
-  Future<List<EnvironmentVariable>?> updateEnvsByServiceUuid(String uuid, UpdateEnvsByApplicationUuidRequest updateEnvsByApplicationUuidRequest,) async {
-    final response = await updateEnvsByServiceUuidWithHttpInfo(uuid, updateEnvsByApplicationUuidRequest,);
+  Future<List<EnvironmentVariable>?> updateEnvsByServiceUuid(String uuid, UpdateEnvsByDatabaseUuidRequest updateEnvsByDatabaseUuidRequest,) async {
+    final response = await updateEnvsByServiceUuidWithHttpInfo(uuid, updateEnvsByDatabaseUuidRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -1689,7 +1792,7 @@ class ServicesApi {
 
   /// Update Storage
   ///
-  /// Update a persistent storage or file storage by service UUID.
+  /// Update a persistent storage or file storage by service UUID. Changed file content is saved right away and written to the server in the background, so a failed write does not change the response.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1728,7 +1831,7 @@ class ServicesApi {
 
   /// Update Storage
   ///
-  /// Update a persistent storage or file storage by service UUID.
+  /// Update a persistent storage or file storage by service UUID. Changed file content is saved right away and written to the server in the background, so a failed write does not change the response.
   ///
   /// Parameters:
   ///

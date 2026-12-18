@@ -26,6 +26,7 @@ class ApplicationDeploymentQueue {
     this.status,
     this.isWebhook,
     this.isApi,
+    this.isMcp,
     this.createdAt,
     this.updatedAt,
     this.logs,
@@ -122,6 +123,14 @@ class ApplicationDeploymentQueue {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   bool? isApi;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isMcp;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -252,6 +261,7 @@ class ApplicationDeploymentQueue {
     other.status == status &&
     other.isWebhook == isWebhook &&
     other.isApi == isApi &&
+    other.isMcp == isMcp &&
     other.createdAt == createdAt &&
     other.updatedAt == updatedAt &&
     other.logs == logs &&
@@ -284,6 +294,7 @@ class ApplicationDeploymentQueue {
     (status == null ? 0 : status!.hashCode) +
     (isWebhook == null ? 0 : isWebhook!.hashCode) +
     (isApi == null ? 0 : isApi!.hashCode) +
+    (isMcp == null ? 0 : isMcp!.hashCode) +
     (createdAt == null ? 0 : createdAt!.hashCode) +
     (updatedAt == null ? 0 : updatedAt!.hashCode) +
     (logs == null ? 0 : logs!.hashCode) +
@@ -301,7 +312,7 @@ class ApplicationDeploymentQueue {
     (commitMessage == null ? 0 : commitMessage!.hashCode);
 
   @override
-  String toString() => 'ApplicationDeploymentQueue[id=$id, applicationId=$applicationId, deploymentUuid=$deploymentUuid, pullRequestId=$pullRequestId, dockerRegistryImageTag=$dockerRegistryImageTag, configurationHash=$configurationHash, configurationSnapshot=$configurationSnapshot, configurationDiff=$configurationDiff, forceRebuild=$forceRebuild, commit=$commit, status=$status, isWebhook=$isWebhook, isApi=$isApi, createdAt=$createdAt, updatedAt=$updatedAt, logs=$logs, currentProcessId=$currentProcessId, restartOnly=$restartOnly, gitType=$gitType, serverId=$serverId, applicationName=$applicationName, serverName=$serverName, deploymentUrl=$deploymentUrl, destinationId=$destinationId, onlyThisServer=$onlyThisServer, parentDeploymentUuid=$parentDeploymentUuid, rollback=$rollback, commitMessage=$commitMessage]';
+  String toString() => 'ApplicationDeploymentQueue[id=$id, applicationId=$applicationId, deploymentUuid=$deploymentUuid, pullRequestId=$pullRequestId, dockerRegistryImageTag=$dockerRegistryImageTag, configurationHash=$configurationHash, configurationSnapshot=$configurationSnapshot, configurationDiff=$configurationDiff, forceRebuild=$forceRebuild, commit=$commit, status=$status, isWebhook=$isWebhook, isApi=$isApi, isMcp=$isMcp, createdAt=$createdAt, updatedAt=$updatedAt, logs=$logs, currentProcessId=$currentProcessId, restartOnly=$restartOnly, gitType=$gitType, serverId=$serverId, applicationName=$applicationName, serverName=$serverName, deploymentUrl=$deploymentUrl, destinationId=$destinationId, onlyThisServer=$onlyThisServer, parentDeploymentUuid=$parentDeploymentUuid, rollback=$rollback, commitMessage=$commitMessage]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -369,6 +380,11 @@ class ApplicationDeploymentQueue {
       json[r'is_api'] = this.isApi;
     } else {
       json[r'is_api'] = null;
+    }
+    if (this.isMcp != null) {
+      json[r'is_mcp'] = this.isMcp;
+    } else {
+      json[r'is_mcp'] = null;
     }
     if (this.createdAt != null) {
       json[r'created_at'] = this.createdAt;
@@ -480,6 +496,7 @@ class ApplicationDeploymentQueue {
         status: mapValueOfType<String>(json, r'status'),
         isWebhook: mapValueOfType<bool>(json, r'is_webhook'),
         isApi: mapValueOfType<bool>(json, r'is_api'),
+        isMcp: mapValueOfType<bool>(json, r'is_mcp'),
         createdAt: mapValueOfType<String>(json, r'created_at'),
         updatedAt: mapValueOfType<String>(json, r'updated_at'),
         logs: mapValueOfType<String>(json, r'logs'),

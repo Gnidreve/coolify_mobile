@@ -15,8 +15,8 @@ class CreateDatabaseRedisRequest {
   CreateDatabaseRedisRequest({
     required this.serverUuid,
     required this.projectUuid,
-    required this.environmentName,
-    required this.environmentUuid,
+    this.environmentName,
+    this.environmentUuid,
     this.destinationUuid,
     this.redisPassword,
     this.redisConf,
@@ -44,10 +44,22 @@ class CreateDatabaseRedisRequest {
   String projectUuid;
 
   /// Name of the environment. You need to provide at least one of environment_name or environment_uuid.
-  String environmentName;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? environmentName;
 
   /// UUID of the environment. You need to provide at least one of environment_name or environment_uuid.
-  String environmentUuid;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? environmentUuid;
 
   /// UUID of the destination if the server has multiple destinations
   ///
@@ -94,7 +106,7 @@ class CreateDatabaseRedisRequest {
   ///
   String? description;
 
-  /// Docker Image of the database
+  /// Docker image of the database. Default: valkey/valkey:9-alpine. For Redis, use a Redis image, for example redis:8.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -235,8 +247,8 @@ class CreateDatabaseRedisRequest {
     // ignore: unnecessary_parenthesis
     (serverUuid.hashCode) +
     (projectUuid.hashCode) +
-    (environmentName.hashCode) +
-    (environmentUuid.hashCode) +
+    (environmentName == null ? 0 : environmentName!.hashCode) +
+    (environmentUuid == null ? 0 : environmentUuid!.hashCode) +
     (destinationUuid == null ? 0 : destinationUuid!.hashCode) +
     (redisPassword == null ? 0 : redisPassword!.hashCode) +
     (redisConf == null ? 0 : redisConf!.hashCode) +
@@ -263,8 +275,16 @@ class CreateDatabaseRedisRequest {
     final json = <String, dynamic>{};
       json[r'server_uuid'] = this.serverUuid;
       json[r'project_uuid'] = this.projectUuid;
+    if (this.environmentName != null) {
       json[r'environment_name'] = this.environmentName;
+    } else {
+      json[r'environment_name'] = null;
+    }
+    if (this.environmentUuid != null) {
       json[r'environment_uuid'] = this.environmentUuid;
+    } else {
+      json[r'environment_uuid'] = null;
+    }
     if (this.destinationUuid != null) {
       json[r'destination_uuid'] = this.destinationUuid;
     } else {
@@ -375,8 +395,8 @@ class CreateDatabaseRedisRequest {
       return CreateDatabaseRedisRequest(
         serverUuid: mapValueOfType<String>(json, r'server_uuid')!,
         projectUuid: mapValueOfType<String>(json, r'project_uuid')!,
-        environmentName: mapValueOfType<String>(json, r'environment_name')!,
-        environmentUuid: mapValueOfType<String>(json, r'environment_uuid')!,
+        environmentName: mapValueOfType<String>(json, r'environment_name'),
+        environmentUuid: mapValueOfType<String>(json, r'environment_uuid'),
         destinationUuid: mapValueOfType<String>(json, r'destination_uuid'),
         redisPassword: mapValueOfType<String>(json, r'redis_password'),
         redisConf: mapValueOfType<String>(json, r'redis_conf'),
@@ -446,8 +466,6 @@ class CreateDatabaseRedisRequest {
   static const requiredKeys = <String>{
     'server_uuid',
     'project_uuid',
-    'environment_name',
-    'environment_uuid',
   };
 }
 

@@ -142,12 +142,14 @@ class CreateCloudTokenRequestProviderEnum {
   static const hetzner = CreateCloudTokenRequestProviderEnum._(r'hetzner');
   static const digitalocean = CreateCloudTokenRequestProviderEnum._(r'digitalocean');
   static const vultr = CreateCloudTokenRequestProviderEnum._(r'vultr');
+  static const hostinger = CreateCloudTokenRequestProviderEnum._(r'hostinger');
 
   /// List of all possible values in this [enum][CreateCloudTokenRequestProviderEnum].
   static const values = <CreateCloudTokenRequestProviderEnum>[
     hetzner,
     digitalocean,
     vultr,
+    hostinger,
   ];
 
   static CreateCloudTokenRequestProviderEnum? fromJson(dynamic value) => CreateCloudTokenRequestProviderEnumTypeTransformer().decode(value);
@@ -189,6 +191,7 @@ class CreateCloudTokenRequestProviderEnumTypeTransformer {
         case r'hetzner': return CreateCloudTokenRequestProviderEnum.hetzner;
         case r'digitalocean': return CreateCloudTokenRequestProviderEnum.digitalocean;
         case r'vultr': return CreateCloudTokenRequestProviderEnum.vultr;
+        case r'hostinger': return CreateCloudTokenRequestProviderEnum.hostinger;
         default:
           if (!allowNull) {
             throw ArgumentError('Unknown enum value to decode: $data');

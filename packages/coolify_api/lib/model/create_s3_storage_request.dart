@@ -13,15 +13,22 @@ part of openapi.api;
 class CreateS3StorageRequest {
   /// Returns a new [CreateS3StorageRequest] instance.
   CreateS3StorageRequest({
+    this.type = 's3',
     required this.name,
     this.description,
     required this.endpoint,
-    required this.bucket,
-    required this.region,
+    this.bucket,
+    this.region,
+    this.usePathStyleEndpoint,
+    this.skipTlsVerification,
     required this.key,
-    required this.secret,
+    this.secret,
+    this.privateKeyUuid,
     this.isUsable,
   });
+
+  /// The storage protocol. It cannot change later. Allowed: s3, sftp, ftps, webdav.
+  String type;
 
   /// A friendly name for the storage.
   String name;
@@ -29,20 +36,59 @@ class CreateS3StorageRequest {
   /// Optional description.
   String? description;
 
-  /// S3-compatible endpoint URL.
+  /// S3: the S3-compatible endpoint URL. SFTP and FTPS: sftp://host:port/directory or ftps://host:port/directory (explicit TLS); the directory is an absolute path, and without one the login directory is used. WebDAV: the https URL of the backup directory.
   String endpoint;
 
-  /// S3 bucket name.
-  String bucket;
+  /// S3 bucket name. Required for S3, not allowed for the other types.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? bucket;
 
-  /// S3 region.
-  String region;
+  /// S3 region. Required for S3, not allowed for the other types.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? region;
 
-  /// Access key.
+  /// Use path-style URLs (endpoint/bucket). Set to false for providers that only accept virtual-hosted-style URLs (bucket.endpoint). Default: false for Alibaba Cloud OSS, Tencent Cloud COS, and Volcengine TOS endpoints, true for all other endpoints.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? usePathStyleEndpoint;
+
+  /// S3 only. Do not check the TLS certificate of the endpoint. Use only for endpoints with a self-signed or private CA certificate. Default: false.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? skipTlsVerification;
+
+  /// S3: the access key. Other types: the username.
   String key;
 
-  /// Secret key.
-  String secret;
+  /// S3: the secret key. Other types: the password. SFTP: not needed with private_key_uuid.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? secret;
+
+  /// SFTP only: the UUID of a private key of your team to log in with instead of a password.
+  String? privateKeyUuid;
 
   /// Whether the storage is marked usable.
   ///
@@ -55,32 +101,41 @@ class CreateS3StorageRequest {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is CreateS3StorageRequest &&
+    other.type == type &&
     other.name == name &&
     other.description == description &&
     other.endpoint == endpoint &&
     other.bucket == bucket &&
     other.region == region &&
+    other.usePathStyleEndpoint == usePathStyleEndpoint &&
+    other.skipTlsVerification == skipTlsVerification &&
     other.key == key &&
     other.secret == secret &&
+    other.privateKeyUuid == privateKeyUuid &&
     other.isUsable == isUsable;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
+    (type.hashCode) +
     (name.hashCode) +
     (description == null ? 0 : description!.hashCode) +
     (endpoint.hashCode) +
-    (bucket.hashCode) +
-    (region.hashCode) +
+    (bucket == null ? 0 : bucket!.hashCode) +
+    (region == null ? 0 : region!.hashCode) +
+    (usePathStyleEndpoint == null ? 0 : usePathStyleEndpoint!.hashCode) +
+    (skipTlsVerification == null ? 0 : skipTlsVerification!.hashCode) +
     (key.hashCode) +
-    (secret.hashCode) +
+    (secret == null ? 0 : secret!.hashCode) +
+    (privateKeyUuid == null ? 0 : privateKeyUuid!.hashCode) +
     (isUsable == null ? 0 : isUsable!.hashCode);
 
   @override
-  String toString() => 'CreateS3StorageRequest[name=$name, description=$description, endpoint=$endpoint, bucket=$bucket, region=$region, key=$key, secret=$secret, isUsable=$isUsable]';
+  String toString() => 'CreateS3StorageRequest[type=$type, name=$name, description=$description, endpoint=$endpoint, bucket=$bucket, region=$region, usePathStyleEndpoint=$usePathStyleEndpoint, skipTlsVerification=$skipTlsVerification, key=$key, secret=$secret, privateKeyUuid=$privateKeyUuid, isUsable=$isUsable]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+      json[r'type'] = this.type;
       json[r'name'] = this.name;
     if (this.description != null) {
       json[r'description'] = this.description;
@@ -88,10 +143,37 @@ class CreateS3StorageRequest {
       json[r'description'] = null;
     }
       json[r'endpoint'] = this.endpoint;
+    if (this.bucket != null) {
       json[r'bucket'] = this.bucket;
+    } else {
+      json[r'bucket'] = null;
+    }
+    if (this.region != null) {
       json[r'region'] = this.region;
+    } else {
+      json[r'region'] = null;
+    }
+    if (this.usePathStyleEndpoint != null) {
+      json[r'use_path_style_endpoint'] = this.usePathStyleEndpoint;
+    } else {
+      json[r'use_path_style_endpoint'] = null;
+    }
+    if (this.skipTlsVerification != null) {
+      json[r'skip_tls_verification'] = this.skipTlsVerification;
+    } else {
+      json[r'skip_tls_verification'] = null;
+    }
       json[r'key'] = this.key;
+    if (this.secret != null) {
       json[r'secret'] = this.secret;
+    } else {
+      json[r'secret'] = null;
+    }
+    if (this.privateKeyUuid != null) {
+      json[r'private_key_uuid'] = this.privateKeyUuid;
+    } else {
+      json[r'private_key_uuid'] = null;
+    }
     if (this.isUsable != null) {
       json[r'is_usable'] = this.isUsable;
     } else {
@@ -119,13 +201,17 @@ class CreateS3StorageRequest {
       }());
 
       return CreateS3StorageRequest(
+        type: mapValueOfType<String>(json, r'type') ?? 's3',
         name: mapValueOfType<String>(json, r'name')!,
         description: mapValueOfType<String>(json, r'description'),
         endpoint: mapValueOfType<String>(json, r'endpoint')!,
-        bucket: mapValueOfType<String>(json, r'bucket')!,
-        region: mapValueOfType<String>(json, r'region')!,
+        bucket: mapValueOfType<String>(json, r'bucket'),
+        region: mapValueOfType<String>(json, r'region'),
+        usePathStyleEndpoint: mapValueOfType<bool>(json, r'use_path_style_endpoint'),
+        skipTlsVerification: mapValueOfType<bool>(json, r'skip_tls_verification'),
         key: mapValueOfType<String>(json, r'key')!,
-        secret: mapValueOfType<String>(json, r'secret')!,
+        secret: mapValueOfType<String>(json, r'secret'),
+        privateKeyUuid: mapValueOfType<String>(json, r'private_key_uuid'),
         isUsable: mapValueOfType<bool>(json, r'is_usable'),
       );
     }
@@ -176,10 +262,7 @@ class CreateS3StorageRequest {
   static const requiredKeys = <String>{
     'name',
     'endpoint',
-    'bucket',
-    'region',
     'key',
-    'secret',
   };
 }
 

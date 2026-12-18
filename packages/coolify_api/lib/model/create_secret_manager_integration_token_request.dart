@@ -16,6 +16,9 @@ class CreateSecretManagerIntegrationTokenRequest {
     required this.provider,
     required this.name,
     required this.token,
+    this.capabilities = const [],
+    this.automaticDns,
+    this.proxiedDns,
     this.metadata = const {},
   });
 
@@ -25,6 +28,28 @@ class CreateSecretManagerIntegrationTokenRequest {
 
   String token;
 
+  /// Cloudflare: dns, tunnel (tunnel needs dns). Default: dns. Secret managers: secrets. Allowed items: dns, tunnel, secrets.
+  List<String> capabilities;
+
+  /// Cloudflare only. Create DNS records when a domain is added. Default: true.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? automaticDns;
+
+  /// Cloudflare only. Create new records proxied (orange cloud). Default: false.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? proxiedDns;
+
+  /// Secret managers only: base_url, client_id (Infisical), namespace (Vault), timeout.
   Map<String, Object> metadata;
 
   @override
@@ -32,6 +57,9 @@ class CreateSecretManagerIntegrationTokenRequest {
     other.provider == provider &&
     other.name == name &&
     other.token == token &&
+    _deepEquality.equals(other.capabilities, capabilities) &&
+    other.automaticDns == automaticDns &&
+    other.proxiedDns == proxiedDns &&
     _deepEquality.equals(other.metadata, metadata);
 
   @override
@@ -40,16 +68,30 @@ class CreateSecretManagerIntegrationTokenRequest {
     (provider.hashCode) +
     (name.hashCode) +
     (token.hashCode) +
+    (capabilities.hashCode) +
+    (automaticDns == null ? 0 : automaticDns!.hashCode) +
+    (proxiedDns == null ? 0 : proxiedDns!.hashCode) +
     (metadata.hashCode);
 
   @override
-  String toString() => 'CreateSecretManagerIntegrationTokenRequest[provider=$provider, name=$name, token=$token, metadata=$metadata]';
+  String toString() => 'CreateSecretManagerIntegrationTokenRequest[provider=$provider, name=$name, token=$token, capabilities=$capabilities, automaticDns=$automaticDns, proxiedDns=$proxiedDns, metadata=$metadata]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'provider'] = this.provider;
       json[r'name'] = this.name;
       json[r'token'] = this.token;
+      json[r'capabilities'] = this.capabilities;
+    if (this.automaticDns != null) {
+      json[r'automatic_dns'] = this.automaticDns;
+    } else {
+      json[r'automatic_dns'] = null;
+    }
+    if (this.proxiedDns != null) {
+      json[r'proxied_dns'] = this.proxiedDns;
+    } else {
+      json[r'proxied_dns'] = null;
+    }
       json[r'metadata'] = this.metadata;
     return json;
   }
@@ -76,6 +118,11 @@ class CreateSecretManagerIntegrationTokenRequest {
         provider: CreateSecretManagerIntegrationTokenRequestProviderEnum.fromJson(json[r'provider'])!,
         name: mapValueOfType<String>(json, r'name')!,
         token: mapValueOfType<String>(json, r'token')!,
+        capabilities: json[r'capabilities'] is Iterable
+            ? (json[r'capabilities'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
+        automaticDns: mapValueOfType<bool>(json, r'automatic_dns'),
+        proxiedDns: mapValueOfType<bool>(json, r'proxied_dns'),
         metadata: mapCastOfType<String, Object>(json, r'metadata') ?? const {},
       );
     }
@@ -143,12 +190,14 @@ class CreateSecretManagerIntegrationTokenRequestProviderEnum {
 
   String toJson() => value;
 
+  static const cloudflare = CreateSecretManagerIntegrationTokenRequestProviderEnum._(r'cloudflare');
   static const doppler = CreateSecretManagerIntegrationTokenRequestProviderEnum._(r'doppler');
   static const infisical = CreateSecretManagerIntegrationTokenRequestProviderEnum._(r'infisical');
   static const vault = CreateSecretManagerIntegrationTokenRequestProviderEnum._(r'vault');
 
   /// List of all possible values in this [enum][CreateSecretManagerIntegrationTokenRequestProviderEnum].
   static const values = <CreateSecretManagerIntegrationTokenRequestProviderEnum>[
+    cloudflare,
     doppler,
     infisical,
     vault,
@@ -190,6 +239,7 @@ class CreateSecretManagerIntegrationTokenRequestProviderEnumTypeTransformer {
   CreateSecretManagerIntegrationTokenRequestProviderEnum? decode(dynamic data, {bool allowNull = true}) {
     if (data != null) {
       switch (data) {
+        case r'cloudflare': return CreateSecretManagerIntegrationTokenRequestProviderEnum.cloudflare;
         case r'doppler': return CreateSecretManagerIntegrationTokenRequestProviderEnum.doppler;
         case r'infisical': return CreateSecretManagerIntegrationTokenRequestProviderEnum.infisical;
         case r'vault': return CreateSecretManagerIntegrationTokenRequestProviderEnum.vault;

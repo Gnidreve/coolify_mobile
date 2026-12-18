@@ -184,6 +184,8 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'AddApplicationDestinationRequest':
           return AddApplicationDestinationRequest.fromJson(value);
+        case 'AddSecretManagerReferenceRequest':
+          return AddSecretManagerReferenceRequest.fromJson(value);
         case 'Application':
           return Application.fromJson(value);
         case 'ApplicationDeploymentQueue':
@@ -210,8 +212,12 @@ class ApiClient {
           return CloneApplicationByUuidRequest.fromJson(value);
         case 'CloneDatabaseByUuidRequest':
           return CloneDatabaseByUuidRequest.fromJson(value);
+        case 'CompleteServerTransferRequest':
+          return CompleteServerTransferRequest.fromJson(value);
         case 'ConfigureApplicationSecretManagerRequest':
           return ConfigureApplicationSecretManagerRequest.fromJson(value);
+        case 'CreateApplicationDnsRecord201Response':
+          return CreateApplicationDnsRecord201Response.fromJson(value);
         case 'CreateCloudInitScriptRequest':
           return CreateCloudInitScriptRequest.fromJson(value);
         case 'CreateCloudToken201Response':
@@ -240,6 +246,10 @@ class ApiClient {
           return CreateDatabaseRedisRequest.fromJson(value);
         case 'CreateDatabaseSqliteRequest':
           return CreateDatabaseSqliteRequest.fromJson(value);
+        case 'CreateDigitaloceanServer502Response':
+          return CreateDigitaloceanServer502Response.fromJson(value);
+        case 'CreateDnsRecordRequest':
+          return CreateDnsRecordRequest.fromJson(value);
         case 'CreateDockerfileApplicationRequest':
           return CreateDockerfileApplicationRequest.fromJson(value);
         case 'CreateDockerimageApplicationRequest':
@@ -276,6 +286,8 @@ class ApiClient {
           return CreatePreviewDeploymentByApplicationUuidRequest.fromJson(value);
         case 'CreatePrivateDeployKeyApplicationRequest':
           return CreatePrivateDeployKeyApplicationRequest.fromJson(value);
+        case 'CreatePrivateGiteaAppApplicationRequest':
+          return CreatePrivateGiteaAppApplicationRequest.fromJson(value);
         case 'CreatePrivateGithubAppApplicationRequest':
           return CreatePrivateGithubAppApplicationRequest.fromJson(value);
         case 'CreatePrivateKeyRequest':
@@ -322,8 +334,10 @@ class ApiClient {
           return CreateTagByApplicationUuidRequest.fromJson(value);
         case 'CreateTagRequest':
           return CreateTagRequest.fromJson(value);
-        case 'CreateTeamSharedEnvRequest':
-          return CreateTeamSharedEnvRequest.fromJson(value);
+        case 'Database':
+          return Database.fromJson(value);
+        case 'DatabaseDestination':
+          return DatabaseDestination.fromJson(value);
         case 'DatabaseImportRequest':
           return DatabaseImportRequest.fromJson(value);
         case 'DatabaseImportRequestOneOf':
@@ -334,6 +348,8 @@ class ApiClient {
           return DatabaseImportRequestOneOf2.fromJson(value);
         case 'DatabaseImportStatus':
           return DatabaseImportStatus.fromJson(value);
+        case 'DatabaseInitScriptsInner':
+          return DatabaseInitScriptsInner.fromJson(value);
         case 'DeleteApplicationByUuid200Response':
           return DeleteApplicationByUuid200Response.fromJson(value);
         case 'DeleteBackupConfigurationByUuid200Response':
@@ -394,10 +410,10 @@ class ApiClient {
           return DisableMcp200Response.fromJson(value);
         case 'DisableMcp403Response':
           return DisableMcp403Response.fromJson(value);
-        case 'EnableApi200Response':
-          return EnableApi200Response.fromJson(value);
-        case 'EnableApi403Response':
-          return EnableApi403Response.fromJson(value);
+        case 'DnsRecordConflict':
+          return DnsRecordConflict.fromJson(value);
+        case 'DnsRecordConflictConflict':
+          return DnsRecordConflictConflict.fromJson(value);
         case 'EnableMcp200Response':
           return EnableMcp200Response.fromJson(value);
         case 'EnableMcp403Response':
@@ -434,12 +450,20 @@ class ApiClient {
           return GetServerCloudflareTunnel200Response.fromJson(value);
         case 'GetServerDockerCleanup200Response':
           return GetServerDockerCleanup200Response.fromJson(value);
+        case 'GetServerImageScanning200Response':
+          return GetServerImageScanning200Response.fromJson(value);
         case 'GetServerLogDrains200Response':
           return GetServerLogDrains200Response.fromJson(value);
         case 'GetServerProxy200Response':
           return GetServerProxy200Response.fromJson(value);
         case 'GetServerSentinel200Response':
           return GetServerSentinel200Response.fromJson(value);
+        case 'ImportSecretManagerReferences200Response':
+          return ImportSecretManagerReferences200Response.fromJson(value);
+        case 'ImportServerTransferBundleRequest':
+          return ImportServerTransferBundleRequest.fromJson(value);
+        case 'IntegrationToken':
+          return IntegrationToken.fromJson(value);
         case 'ListApplicationRollbackImages200Response':
           return ListApplicationRollbackImages200Response.fromJson(value);
         case 'ListApplicationRollbackImages200ResponseImagesInner':
@@ -454,6 +478,10 @@ class ApiClient {
           return ListBackupExecutions200ResponseExecutionsInner.fromJson(value);
         case 'ListCloudTokens200ResponseInner':
           return ListCloudTokens200ResponseInner.fromJson(value);
+        case 'ListDnsZones200ResponseInner':
+          return ListDnsZones200ResponseInner.fromJson(value);
+        case 'ListGiteaApps200ResponseInner':
+          return ListGiteaApps200ResponseInner.fromJson(value);
         case 'ListGithubApps200ResponseInner':
           return ListGithubApps200ResponseInner.fromJson(value);
         case 'ListGitlabApps200ResponseInner':
@@ -462,8 +490,12 @@ class ApiClient {
           return ListPreviewDeploymentsByApplicationUuid401Response.fromJson(value);
         case 'ListPreviewDeploymentsByApplicationUuid404Response':
           return ListPreviewDeploymentsByApplicationUuid404Response.fromJson(value);
+        case 'ListResources200ResponseInner':
+          return ListResources200ResponseInner.fromJson(value);
         case 'ListS3Storages200ResponseInner':
           return ListS3Storages200ResponseInner.fromJson(value);
+        case 'ListSecretManagerKeys200Response':
+          return ListSecretManagerKeys200Response.fromJson(value);
         case 'ListServerDockerCleanupExecutions200ResponseInner':
           return ListServerDockerCleanupExecutions200ResponseInner.fromJson(value);
         case 'ListServerRegistries200Response':
@@ -474,6 +506,12 @@ class ApiClient {
           return ListServerRegistries200ResponseRegistriesInnerUsedByInner.fromJson(value);
         case 'ListStoragesByApplicationUuid200Response':
           return ListStoragesByApplicationUuid200Response.fromJson(value);
+        case 'ListVulnerabilities200Response':
+          return ListVulnerabilities200Response.fromJson(value);
+        case 'ListVulnerabilities200ResponseResourcesInner':
+          return ListVulnerabilities200ResponseResourcesInner.fromJson(value);
+        case 'ListVulnerabilities200ResponseResourcesInnerImages':
+          return ListVulnerabilities200ResponseResourcesInnerImages.fromJson(value);
         case 'LoadBranches200Response':
           return LoadBranches200Response.fromJson(value);
         case 'LoadRepositories200Response':
@@ -484,8 +522,12 @@ class ApiClient {
           return LoginServerRegistryRequest.fromJson(value);
         case 'LogoutServerRegistry200Response':
           return LogoutServerRegistry200Response.fromJson(value);
+        case 'ManagedDnsRecord':
+          return ManagedDnsRecord.fromJson(value);
         case 'MigrateApplicationByUuidRequest':
           return MigrateApplicationByUuidRequest.fromJson(value);
+        case 'MigrateServerBetweenInstancesRequest':
+          return MigrateServerBetweenInstancesRequest.fromJson(value);
         case 'MoveApplicationByUuid200Response':
           return MoveApplicationByUuid200Response.fromJson(value);
         case 'MoveApplicationByUuidRequest':
@@ -502,6 +544,28 @@ class ApiClient {
           return PrivateKey.fromJson(value);
         case 'Project':
           return Project.fromJson(value);
+        case 'ReleaseApplicationDnsRecord200Response':
+          return ReleaseApplicationDnsRecord200Response.fromJson(value);
+        case 'ReplaceDnsRecordRequest':
+          return ReplaceDnsRecordRequest.fromJson(value);
+        case 'ResetServerHostKeyByUuid200Response':
+          return ResetServerHostKeyByUuid200Response.fromJson(value);
+        case 'ResetServerHostKeyByUuidRequest':
+          return ResetServerHostKeyByUuidRequest.fromJson(value);
+        case 'ResourceDnsStatus':
+          return ResourceDnsStatus.fromJson(value);
+        case 'ResourceDnsStatusHostnamesInner':
+          return ResourceDnsStatusHostnamesInner.fromJson(value);
+        case 'ResourceDnsStatusHostnamesInnerProvidersInner':
+          return ResourceDnsStatusHostnamesInnerProvidersInner.fromJson(value);
+        case 'ResourceVulnerabilities':
+          return ResourceVulnerabilities.fromJson(value);
+        case 'ResourceVulnerabilitiesFindingsInner':
+          return ResourceVulnerabilitiesFindingsInner.fromJson(value);
+        case 'ResourceVulnerabilitiesImagesInner':
+          return ResourceVulnerabilitiesImagesInner.fromJson(value);
+        case 'ResourceVulnerabilitiesPagination':
+          return ResourceVulnerabilitiesPagination.fromJson(value);
         case 'RestartApplicationByUuid200Response':
           return RestartApplicationByUuid200Response.fromJson(value);
         case 'RestartDatabaseByUuid200Response':
@@ -514,6 +578,8 @@ class ApiClient {
           return RollbackApplicationByUuid200Response.fromJson(value);
         case 'RollbackApplicationByUuidRequest':
           return RollbackApplicationByUuidRequest.fromJson(value);
+        case 'RunApplicationStorageBackup200Response':
+          return RunApplicationStorageBackup200Response.fromJson(value);
         case 'RunServerDockerCleanup200Response':
           return RunServerDockerCleanup200Response.fromJson(value);
         case 'RunServerDockerCleanupRequest':
@@ -526,12 +592,26 @@ class ApiClient {
           return ScheduledTask.fromJson(value);
         case 'ScheduledTaskExecution':
           return ScheduledTaskExecution.fromJson(value);
+        case 'SecretManagerSource':
+          return SecretManagerSource.fromJson(value);
+        case 'SecretManagerSourceAvailableTokensInner':
+          return SecretManagerSourceAvailableTokensInner.fromJson(value);
+        case 'SecurityStatus':
+          return SecurityStatus.fromJson(value);
+        case 'SecurityStatusActionsInner':
+          return SecurityStatusActionsInner.fromJson(value);
         case 'Server':
           return Server.fromJson(value);
         case 'ServerSetting':
           return ServerSetting.fromJson(value);
         case 'Service':
           return Service.fromJson(value);
+        case 'SetSecretManagerSourceRequest':
+          return SetSecretManagerSourceRequest.fromJson(value);
+        case 'SharedEnvironmentVariableCreateRequest':
+          return SharedEnvironmentVariableCreateRequest.fromJson(value);
+        case 'SharedEnvironmentVariableUpdateRequest':
+          return SharedEnvironmentVariableUpdateRequest.fromJson(value);
         case 'StartApplicationByUuid200Response':
           return StartApplicationByUuid200Response.fromJson(value);
         case 'StartDatabaseByUuid200Response':
@@ -544,6 +624,8 @@ class ApiClient {
           return StopDatabaseByUuid200Response.fromJson(value);
         case 'StopServiceByUuid200Response':
           return StopServiceByUuid200Response.fromJson(value);
+        case 'SyncIntegrationTokenZones200Response':
+          return SyncIntegrationTokenZones200Response.fromJson(value);
         case 'Tag':
           return Tag.fromJson(value);
         case 'Team':
@@ -580,6 +662,8 @@ class ApiClient {
           return UpdateGitlabApp200Response.fromJson(value);
         case 'UpdateGitlabAppRequest':
           return UpdateGitlabAppRequest.fromJson(value);
+        case 'UpdateIntegrationTokenByUuidRequest':
+          return UpdateIntegrationTokenByUuidRequest.fromJson(value);
         case 'UpdatePreviewDomainsByPullRequestIdRequest':
           return UpdatePreviewDomainsByPullRequestIdRequest.fromJson(value);
         case 'UpdatePreviewDomainsByPullRequestIdRequestDockerComposeDomainsInner':
@@ -598,6 +682,8 @@ class ApiClient {
           return UpdateServerCloudflareTunnelRequest.fromJson(value);
         case 'UpdateServerDockerCleanupRequest':
           return UpdateServerDockerCleanupRequest.fromJson(value);
+        case 'UpdateServerImageScanningRequest':
+          return UpdateServerImageScanningRequest.fromJson(value);
         case 'UpdateServerLogDrainsRequest':
           return UpdateServerLogDrainsRequest.fromJson(value);
         case 'UpdateServerProxy200Response':
@@ -622,6 +708,10 @@ class ApiClient {
           return ValidateServerByUuid201Response.fromJson(value);
         case 'ValidateServerByUuidRequest':
           return ValidateServerByUuidRequest.fromJson(value);
+        case 'VolumeBackupExecutionList':
+          return VolumeBackupExecutionList.fromJson(value);
+        case 'VolumeBackupExecutionListExecutionsInner':
+          return VolumeBackupExecutionListExecutionsInner.fromJson(value);
         case 'VolumeBackupScheduleRequest':
           return VolumeBackupScheduleRequest.fromJson(value);
         case 'VolumeBackupScheduleResponse':

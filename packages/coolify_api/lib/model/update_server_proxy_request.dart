@@ -15,6 +15,7 @@ class UpdateServerProxyRequest {
   UpdateServerProxyRequest({
     this.redirectEnabled,
     this.redirectUrl,
+    this.proxyErrorPage,
     this.generateExactLabels,
     this.traefikCertificateResolver,
     this.proxyType,
@@ -30,6 +31,9 @@ class UpdateServerProxyRequest {
 
   /// Public http(s) redirect URL, or null to clear.
   Object? redirectUrl;
+
+  /// Custom HTML error page that the proxy shows for unknown hosts (when redirect_url is empty) and for resources in maintenance mode. Null restores the default page.
+  Object? proxyErrorPage;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -49,6 +53,7 @@ class UpdateServerProxyRequest {
   bool operator ==(Object other) => identical(this, other) || other is UpdateServerProxyRequest &&
     other.redirectEnabled == redirectEnabled &&
     other.redirectUrl == redirectUrl &&
+    other.proxyErrorPage == proxyErrorPage &&
     other.generateExactLabels == generateExactLabels &&
     other.traefikCertificateResolver == traefikCertificateResolver &&
     other.proxyType == proxyType;
@@ -58,12 +63,13 @@ class UpdateServerProxyRequest {
     // ignore: unnecessary_parenthesis
     (redirectEnabled == null ? 0 : redirectEnabled!.hashCode) +
     (redirectUrl == null ? 0 : redirectUrl!.hashCode) +
+    (proxyErrorPage == null ? 0 : proxyErrorPage!.hashCode) +
     (generateExactLabels == null ? 0 : generateExactLabels!.hashCode) +
     (traefikCertificateResolver == null ? 0 : traefikCertificateResolver!.hashCode) +
     (proxyType == null ? 0 : proxyType!.hashCode);
 
   @override
-  String toString() => 'UpdateServerProxyRequest[redirectEnabled=$redirectEnabled, redirectUrl=$redirectUrl, generateExactLabels=$generateExactLabels, traefikCertificateResolver=$traefikCertificateResolver, proxyType=$proxyType]';
+  String toString() => 'UpdateServerProxyRequest[redirectEnabled=$redirectEnabled, redirectUrl=$redirectUrl, proxyErrorPage=$proxyErrorPage, generateExactLabels=$generateExactLabels, traefikCertificateResolver=$traefikCertificateResolver, proxyType=$proxyType]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -76,6 +82,11 @@ class UpdateServerProxyRequest {
       json[r'redirect_url'] = this.redirectUrl;
     } else {
       json[r'redirect_url'] = null;
+    }
+    if (this.proxyErrorPage != null) {
+      json[r'proxy_error_page'] = this.proxyErrorPage;
+    } else {
+      json[r'proxy_error_page'] = null;
     }
     if (this.generateExactLabels != null) {
       json[r'generate_exact_labels'] = this.generateExactLabels;
@@ -116,6 +127,7 @@ class UpdateServerProxyRequest {
       return UpdateServerProxyRequest(
         redirectEnabled: mapValueOfType<bool>(json, r'redirect_enabled'),
         redirectUrl: mapValueOfType<Object>(json, r'redirect_url'),
+        proxyErrorPage: mapValueOfType<Object>(json, r'proxy_error_page'),
         generateExactLabels: mapValueOfType<bool>(json, r'generate_exact_labels'),
         traefikCertificateResolver: mapValueOfType<Object>(json, r'traefik_certificate_resolver'),
         proxyType: UpdateServerProxyRequestProxyTypeEnum.fromJson(json[r'proxy_type']),

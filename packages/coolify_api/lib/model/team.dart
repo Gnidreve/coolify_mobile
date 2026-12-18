@@ -22,6 +22,7 @@ class Team {
     this.showBoarding,
     this.customServerLimit,
     this.isBuildServerFallbackEnabled,
+    this.scanImagesOnNewServers,
     this.members = const [],
   });
 
@@ -106,6 +107,15 @@ class Team {
   ///
   bool? isBuildServerFallbackEnabled;
 
+  /// Whether image scanning is turned on for servers added to the team from now on.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? scanImagesOnNewServers;
+
   /// The members of the team.
   List<User> members;
 
@@ -120,6 +130,7 @@ class Team {
     other.showBoarding == showBoarding &&
     other.customServerLimit == customServerLimit &&
     other.isBuildServerFallbackEnabled == isBuildServerFallbackEnabled &&
+    other.scanImagesOnNewServers == scanImagesOnNewServers &&
     _deepEquality.equals(other.members, members);
 
   @override
@@ -134,10 +145,11 @@ class Team {
     (showBoarding == null ? 0 : showBoarding!.hashCode) +
     (customServerLimit == null ? 0 : customServerLimit!.hashCode) +
     (isBuildServerFallbackEnabled == null ? 0 : isBuildServerFallbackEnabled!.hashCode) +
+    (scanImagesOnNewServers == null ? 0 : scanImagesOnNewServers!.hashCode) +
     (members.hashCode);
 
   @override
-  String toString() => 'Team[id=$id, name=$name, description=$description, personalTeam=$personalTeam, createdAt=$createdAt, updatedAt=$updatedAt, showBoarding=$showBoarding, customServerLimit=$customServerLimit, isBuildServerFallbackEnabled=$isBuildServerFallbackEnabled, members=$members]';
+  String toString() => 'Team[id=$id, name=$name, description=$description, personalTeam=$personalTeam, createdAt=$createdAt, updatedAt=$updatedAt, showBoarding=$showBoarding, customServerLimit=$customServerLimit, isBuildServerFallbackEnabled=$isBuildServerFallbackEnabled, scanImagesOnNewServers=$scanImagesOnNewServers, members=$members]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -186,6 +198,11 @@ class Team {
     } else {
       json[r'is_build_server_fallback_enabled'] = null;
     }
+    if (this.scanImagesOnNewServers != null) {
+      json[r'scan_images_on_new_servers'] = this.scanImagesOnNewServers;
+    } else {
+      json[r'scan_images_on_new_servers'] = null;
+    }
       json[r'members'] = this.members;
     return json;
   }
@@ -218,6 +235,7 @@ class Team {
         showBoarding: mapValueOfType<bool>(json, r'show_boarding'),
         customServerLimit: mapValueOfType<String>(json, r'custom_server_limit'),
         isBuildServerFallbackEnabled: mapValueOfType<bool>(json, r'is_build_server_fallback_enabled'),
+        scanImagesOnNewServers: mapValueOfType<bool>(json, r'scan_images_on_new_servers'),
         members: User.listFromJson(json[r'members']),
       );
     }

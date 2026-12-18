@@ -25,6 +25,8 @@ class Application {
     this.gitBranch,
     this.gitCommitSha,
     this.gitFullUrl,
+    this.gitSshKnownHosts,
+    this.gitHttpsUsername,
     this.dockerRegistryImageName,
     this.dockerRegistryImageTag,
     this.buildPack,
@@ -98,6 +100,10 @@ class Application {
     this.isHttpBasicAuthEnabled,
     this.httpBasicAuthUsername,
     this.httpBasicAuthPassword,
+    this.httpBasicAuthHashAlgorithm,
+    this.httpBasicAuthBcryptCost,
+    this.httpBasicAuthArgon2idMemoryCost,
+    this.httpBasicAuthArgon2idTimeCost,
     this.settings,
   });
 
@@ -178,6 +184,12 @@ class Application {
 
   /// Git full URL.
   String? gitFullUrl;
+
+  /// SSH host keys (known_hosts lines) of self-hosted Git hosts that git over SSH accepts. Saved on the first deployment.
+  String? gitSshKnownHosts;
+
+  /// Username for HTTPS access to a private repository on a custom Git host. The password or token is never returned.
+  String? gitHttpsUsername;
 
   /// Docker registry image name.
   String? dockerRegistryImageName;
@@ -608,6 +620,45 @@ class Application {
   /// Password for HTTP Basic Authentication
   String? httpBasicAuthPassword;
 
+  /// Hash algorithm for the HTTP Basic Authentication password. Argon2id needs the Caddy proxy, version 2.11 or newer.
+  ApplicationHttpBasicAuthHashAlgorithmEnum? httpBasicAuthHashAlgorithm;
+
+  /// Bcrypt cost for the HTTP Basic Authentication password.
+  ///
+  /// Minimum value: 4
+  /// Maximum value: 14
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? httpBasicAuthBcryptCost;
+
+  /// Argon2id memory cost in KiB for the HTTP Basic Authentication password.
+  ///
+  /// Minimum value: 8192
+  /// Maximum value: 262144
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? httpBasicAuthArgon2idMemoryCost;
+
+  /// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
+  ///
+  /// Minimum value: 1
+  /// Maximum value: 12
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? httpBasicAuthArgon2idTimeCost;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -630,6 +681,8 @@ class Application {
     other.gitBranch == gitBranch &&
     other.gitCommitSha == gitCommitSha &&
     other.gitFullUrl == gitFullUrl &&
+    other.gitSshKnownHosts == gitSshKnownHosts &&
+    other.gitHttpsUsername == gitHttpsUsername &&
     other.dockerRegistryImageName == dockerRegistryImageName &&
     other.dockerRegistryImageTag == dockerRegistryImageTag &&
     other.buildPack == buildPack &&
@@ -703,6 +756,10 @@ class Application {
     other.isHttpBasicAuthEnabled == isHttpBasicAuthEnabled &&
     other.httpBasicAuthUsername == httpBasicAuthUsername &&
     other.httpBasicAuthPassword == httpBasicAuthPassword &&
+    other.httpBasicAuthHashAlgorithm == httpBasicAuthHashAlgorithm &&
+    other.httpBasicAuthBcryptCost == httpBasicAuthBcryptCost &&
+    other.httpBasicAuthArgon2idMemoryCost == httpBasicAuthArgon2idMemoryCost &&
+    other.httpBasicAuthArgon2idTimeCost == httpBasicAuthArgon2idTimeCost &&
     other.settings == settings;
 
   @override
@@ -720,6 +777,8 @@ class Application {
     (gitBranch == null ? 0 : gitBranch!.hashCode) +
     (gitCommitSha == null ? 0 : gitCommitSha!.hashCode) +
     (gitFullUrl == null ? 0 : gitFullUrl!.hashCode) +
+    (gitSshKnownHosts == null ? 0 : gitSshKnownHosts!.hashCode) +
+    (gitHttpsUsername == null ? 0 : gitHttpsUsername!.hashCode) +
     (dockerRegistryImageName == null ? 0 : dockerRegistryImageName!.hashCode) +
     (dockerRegistryImageTag == null ? 0 : dockerRegistryImageTag!.hashCode) +
     (buildPack == null ? 0 : buildPack!.hashCode) +
@@ -793,10 +852,14 @@ class Application {
     (isHttpBasicAuthEnabled == null ? 0 : isHttpBasicAuthEnabled!.hashCode) +
     (httpBasicAuthUsername == null ? 0 : httpBasicAuthUsername!.hashCode) +
     (httpBasicAuthPassword == null ? 0 : httpBasicAuthPassword!.hashCode) +
+    (httpBasicAuthHashAlgorithm == null ? 0 : httpBasicAuthHashAlgorithm!.hashCode) +
+    (httpBasicAuthBcryptCost == null ? 0 : httpBasicAuthBcryptCost!.hashCode) +
+    (httpBasicAuthArgon2idMemoryCost == null ? 0 : httpBasicAuthArgon2idMemoryCost!.hashCode) +
+    (httpBasicAuthArgon2idTimeCost == null ? 0 : httpBasicAuthArgon2idTimeCost!.hashCode) +
     (settings == null ? 0 : settings!.hashCode);
 
   @override
-  String toString() => 'Application[id=$id, description=$description, repositoryProjectId=$repositoryProjectId, uuid=$uuid, name=$name, fqdn=$fqdn, noindexDomains=$noindexDomains, configHash=$configHash, gitRepository=$gitRepository, gitBranch=$gitBranch, gitCommitSha=$gitCommitSha, gitFullUrl=$gitFullUrl, dockerRegistryImageName=$dockerRegistryImageName, dockerRegistryImageTag=$dockerRegistryImageTag, buildPack=$buildPack, staticImage=$staticImage, installCommand=$installCommand, buildCommand=$buildCommand, startCommand=$startCommand, portsExposes=$portsExposes, portsMappings=$portsMappings, customNetworkAliases=$customNetworkAliases, baseDirectory=$baseDirectory, publishDirectory=$publishDirectory, healthCheckEnabled=$healthCheckEnabled, healthCheckPath=$healthCheckPath, healthCheckPort=$healthCheckPort, healthCheckHost=$healthCheckHost, healthCheckMethod=$healthCheckMethod, healthCheckReturnCode=$healthCheckReturnCode, healthCheckScheme=$healthCheckScheme, healthCheckResponseText=$healthCheckResponseText, healthCheckInterval=$healthCheckInterval, healthCheckTimeout=$healthCheckTimeout, healthCheckRetries=$healthCheckRetries, healthCheckStartPeriod=$healthCheckStartPeriod, healthCheckType=$healthCheckType, healthCheckCommand=$healthCheckCommand, limitsMemory=$limitsMemory, limitsMemorySwap=$limitsMemorySwap, limitsMemorySwappiness=$limitsMemorySwappiness, limitsMemoryReservation=$limitsMemoryReservation, limitsCpus=$limitsCpus, limitsCpuset=$limitsCpuset, limitsCpuShares=$limitsCpuShares, status=$status, previewUrlTemplate=$previewUrlTemplate, maxRestartCount=$maxRestartCount, destinationType=$destinationType, destinationId=$destinationId, sourceId=$sourceId, privateKeyId=$privateKeyId, environmentId=$environmentId, dockerfile=$dockerfile, dockerfileLocation=$dockerfileLocation, customLabels=$customLabels, dockerfileTargetBuild=$dockerfileTargetBuild, manualWebhookSecretGithub=$manualWebhookSecretGithub, manualWebhookSecretGitlab=$manualWebhookSecretGitlab, manualWebhookSecretBitbucket=$manualWebhookSecretBitbucket, manualWebhookSecretGitea=$manualWebhookSecretGitea, dockerComposeLocation=$dockerComposeLocation, dockerCompose=$dockerCompose, dockerComposeRaw=$dockerComposeRaw, dockerComposeDomains=$dockerComposeDomains, dockerComposeCustomStartCommand=$dockerComposeCustomStartCommand, dockerComposeCustomBuildCommand=$dockerComposeCustomBuildCommand, swarmReplicas=$swarmReplicas, swarmPlacementConstraints=$swarmPlacementConstraints, customDockerRunOptions=$customDockerRunOptions, postDeploymentCommand=$postDeploymentCommand, postDeploymentCommandContainer=$postDeploymentCommandContainer, preDeploymentCommand=$preDeploymentCommand, preDeploymentCommandContainer=$preDeploymentCommandContainer, watchPaths=$watchPaths, customHealthcheckFound=$customHealthcheckFound, redirect=$redirect, createdAt=$createdAt, updatedAt=$updatedAt, deletedAt=$deletedAt, composeParsingVersion=$composeParsingVersion, customNginxConfiguration=$customNginxConfiguration, isHttpBasicAuthEnabled=$isHttpBasicAuthEnabled, httpBasicAuthUsername=$httpBasicAuthUsername, httpBasicAuthPassword=$httpBasicAuthPassword, settings=$settings]';
+  String toString() => 'Application[id=$id, description=$description, repositoryProjectId=$repositoryProjectId, uuid=$uuid, name=$name, fqdn=$fqdn, noindexDomains=$noindexDomains, configHash=$configHash, gitRepository=$gitRepository, gitBranch=$gitBranch, gitCommitSha=$gitCommitSha, gitFullUrl=$gitFullUrl, gitSshKnownHosts=$gitSshKnownHosts, gitHttpsUsername=$gitHttpsUsername, dockerRegistryImageName=$dockerRegistryImageName, dockerRegistryImageTag=$dockerRegistryImageTag, buildPack=$buildPack, staticImage=$staticImage, installCommand=$installCommand, buildCommand=$buildCommand, startCommand=$startCommand, portsExposes=$portsExposes, portsMappings=$portsMappings, customNetworkAliases=$customNetworkAliases, baseDirectory=$baseDirectory, publishDirectory=$publishDirectory, healthCheckEnabled=$healthCheckEnabled, healthCheckPath=$healthCheckPath, healthCheckPort=$healthCheckPort, healthCheckHost=$healthCheckHost, healthCheckMethod=$healthCheckMethod, healthCheckReturnCode=$healthCheckReturnCode, healthCheckScheme=$healthCheckScheme, healthCheckResponseText=$healthCheckResponseText, healthCheckInterval=$healthCheckInterval, healthCheckTimeout=$healthCheckTimeout, healthCheckRetries=$healthCheckRetries, healthCheckStartPeriod=$healthCheckStartPeriod, healthCheckType=$healthCheckType, healthCheckCommand=$healthCheckCommand, limitsMemory=$limitsMemory, limitsMemorySwap=$limitsMemorySwap, limitsMemorySwappiness=$limitsMemorySwappiness, limitsMemoryReservation=$limitsMemoryReservation, limitsCpus=$limitsCpus, limitsCpuset=$limitsCpuset, limitsCpuShares=$limitsCpuShares, status=$status, previewUrlTemplate=$previewUrlTemplate, maxRestartCount=$maxRestartCount, destinationType=$destinationType, destinationId=$destinationId, sourceId=$sourceId, privateKeyId=$privateKeyId, environmentId=$environmentId, dockerfile=$dockerfile, dockerfileLocation=$dockerfileLocation, customLabels=$customLabels, dockerfileTargetBuild=$dockerfileTargetBuild, manualWebhookSecretGithub=$manualWebhookSecretGithub, manualWebhookSecretGitlab=$manualWebhookSecretGitlab, manualWebhookSecretBitbucket=$manualWebhookSecretBitbucket, manualWebhookSecretGitea=$manualWebhookSecretGitea, dockerComposeLocation=$dockerComposeLocation, dockerCompose=$dockerCompose, dockerComposeRaw=$dockerComposeRaw, dockerComposeDomains=$dockerComposeDomains, dockerComposeCustomStartCommand=$dockerComposeCustomStartCommand, dockerComposeCustomBuildCommand=$dockerComposeCustomBuildCommand, swarmReplicas=$swarmReplicas, swarmPlacementConstraints=$swarmPlacementConstraints, customDockerRunOptions=$customDockerRunOptions, postDeploymentCommand=$postDeploymentCommand, postDeploymentCommandContainer=$postDeploymentCommandContainer, preDeploymentCommand=$preDeploymentCommand, preDeploymentCommandContainer=$preDeploymentCommandContainer, watchPaths=$watchPaths, customHealthcheckFound=$customHealthcheckFound, redirect=$redirect, createdAt=$createdAt, updatedAt=$updatedAt, deletedAt=$deletedAt, composeParsingVersion=$composeParsingVersion, customNginxConfiguration=$customNginxConfiguration, isHttpBasicAuthEnabled=$isHttpBasicAuthEnabled, httpBasicAuthUsername=$httpBasicAuthUsername, httpBasicAuthPassword=$httpBasicAuthPassword, httpBasicAuthHashAlgorithm=$httpBasicAuthHashAlgorithm, httpBasicAuthBcryptCost=$httpBasicAuthBcryptCost, httpBasicAuthArgon2idMemoryCost=$httpBasicAuthArgon2idMemoryCost, httpBasicAuthArgon2idTimeCost=$httpBasicAuthArgon2idTimeCost, settings=$settings]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -859,6 +922,16 @@ class Application {
       json[r'git_full_url'] = this.gitFullUrl;
     } else {
       json[r'git_full_url'] = null;
+    }
+    if (this.gitSshKnownHosts != null) {
+      json[r'git_ssh_known_hosts'] = this.gitSshKnownHosts;
+    } else {
+      json[r'git_ssh_known_hosts'] = null;
+    }
+    if (this.gitHttpsUsername != null) {
+      json[r'git_https_username'] = this.gitHttpsUsername;
+    } else {
+      json[r'git_https_username'] = null;
     }
     if (this.dockerRegistryImageName != null) {
       json[r'docker_registry_image_name'] = this.dockerRegistryImageName;
@@ -1225,6 +1298,26 @@ class Application {
     } else {
       json[r'http_basic_auth_password'] = null;
     }
+    if (this.httpBasicAuthHashAlgorithm != null) {
+      json[r'http_basic_auth_hash_algorithm'] = this.httpBasicAuthHashAlgorithm;
+    } else {
+      json[r'http_basic_auth_hash_algorithm'] = null;
+    }
+    if (this.httpBasicAuthBcryptCost != null) {
+      json[r'http_basic_auth_bcrypt_cost'] = this.httpBasicAuthBcryptCost;
+    } else {
+      json[r'http_basic_auth_bcrypt_cost'] = null;
+    }
+    if (this.httpBasicAuthArgon2idMemoryCost != null) {
+      json[r'http_basic_auth_argon2id_memory_cost'] = this.httpBasicAuthArgon2idMemoryCost;
+    } else {
+      json[r'http_basic_auth_argon2id_memory_cost'] = null;
+    }
+    if (this.httpBasicAuthArgon2idTimeCost != null) {
+      json[r'http_basic_auth_argon2id_time_cost'] = this.httpBasicAuthArgon2idTimeCost;
+    } else {
+      json[r'http_basic_auth_argon2id_time_cost'] = null;
+    }
     if (this.settings != null) {
       json[r'settings'] = this.settings;
     } else {
@@ -1266,6 +1359,8 @@ class Application {
         gitBranch: mapValueOfType<String>(json, r'git_branch'),
         gitCommitSha: mapValueOfType<String>(json, r'git_commit_sha'),
         gitFullUrl: mapValueOfType<String>(json, r'git_full_url'),
+        gitSshKnownHosts: mapValueOfType<String>(json, r'git_ssh_known_hosts'),
+        gitHttpsUsername: mapValueOfType<String>(json, r'git_https_username'),
         dockerRegistryImageName: mapValueOfType<String>(json, r'docker_registry_image_name'),
         dockerRegistryImageTag: mapValueOfType<String>(json, r'docker_registry_image_tag'),
         buildPack: ApplicationBuildPackEnum.fromJson(json[r'build_pack']),
@@ -1339,6 +1434,10 @@ class Application {
         isHttpBasicAuthEnabled: mapValueOfType<bool>(json, r'is_http_basic_auth_enabled'),
         httpBasicAuthUsername: mapValueOfType<String>(json, r'http_basic_auth_username'),
         httpBasicAuthPassword: mapValueOfType<String>(json, r'http_basic_auth_password'),
+        httpBasicAuthHashAlgorithm: ApplicationHttpBasicAuthHashAlgorithmEnum.fromJson(json[r'http_basic_auth_hash_algorithm']),
+        httpBasicAuthBcryptCost: mapValueOfType<int>(json, r'http_basic_auth_bcrypt_cost'),
+        httpBasicAuthArgon2idMemoryCost: mapValueOfType<int>(json, r'http_basic_auth_argon2id_memory_cost'),
+        httpBasicAuthArgon2idTimeCost: mapValueOfType<int>(json, r'http_basic_auth_argon2id_time_cost'),
         settings: ApplicationSetting.fromJson(json[r'settings']),
       );
     }
@@ -1621,6 +1720,80 @@ class ApplicationRedirectEnumTypeTransformer {
 
   /// Singleton [ApplicationRedirectEnumTypeTransformer] instance.
   static ApplicationRedirectEnumTypeTransformer? _instance;
+}
+
+
+/// Hash algorithm for the HTTP Basic Authentication password. Argon2id needs the Caddy proxy, version 2.11 or newer.
+class ApplicationHttpBasicAuthHashAlgorithmEnum {
+  /// Instantiate a new enum with the provided [value].
+  const ApplicationHttpBasicAuthHashAlgorithmEnum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const bcrypt = ApplicationHttpBasicAuthHashAlgorithmEnum._(r'bcrypt');
+  static const argon2id = ApplicationHttpBasicAuthHashAlgorithmEnum._(r'argon2id');
+
+  /// List of all possible values in this [enum][ApplicationHttpBasicAuthHashAlgorithmEnum].
+  static const values = <ApplicationHttpBasicAuthHashAlgorithmEnum>[
+    bcrypt,
+    argon2id,
+  ];
+
+  static ApplicationHttpBasicAuthHashAlgorithmEnum? fromJson(dynamic value) => ApplicationHttpBasicAuthHashAlgorithmEnumTypeTransformer().decode(value);
+
+  static List<ApplicationHttpBasicAuthHashAlgorithmEnum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <ApplicationHttpBasicAuthHashAlgorithmEnum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = ApplicationHttpBasicAuthHashAlgorithmEnum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [ApplicationHttpBasicAuthHashAlgorithmEnum] to String,
+/// and [decode] dynamic data back to [ApplicationHttpBasicAuthHashAlgorithmEnum].
+class ApplicationHttpBasicAuthHashAlgorithmEnumTypeTransformer {
+  factory ApplicationHttpBasicAuthHashAlgorithmEnumTypeTransformer() => _instance ??= const ApplicationHttpBasicAuthHashAlgorithmEnumTypeTransformer._();
+
+  const ApplicationHttpBasicAuthHashAlgorithmEnumTypeTransformer._();
+
+  String encode(ApplicationHttpBasicAuthHashAlgorithmEnum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a ApplicationHttpBasicAuthHashAlgorithmEnum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  ApplicationHttpBasicAuthHashAlgorithmEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'bcrypt': return ApplicationHttpBasicAuthHashAlgorithmEnum.bcrypt;
+        case r'argon2id': return ApplicationHttpBasicAuthHashAlgorithmEnum.argon2id;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [ApplicationHttpBasicAuthHashAlgorithmEnumTypeTransformer] instance.
+  static ApplicationHttpBasicAuthHashAlgorithmEnumTypeTransformer? _instance;
 }
 
 

@@ -225,9 +225,15 @@ class ServiceDatabasesApi {
   ///
   /// * [String] databaseUuid (required):
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
-  Future<Response> getServiceDatabaseLogsByServiceAndDatabaseUuidWithHttpInfo(String uuid, String databaseUuid, { String? lines, }) async {
+  Future<Response> getServiceDatabaseLogsByServiceAndDatabaseUuidWithHttpInfo(String uuid, String databaseUuid, { String? since, String? until, String? lines, }) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/databases/{database_uuid}/logs'
       .replaceAll('{uuid}', uuid)
@@ -240,6 +246,12 @@ class ServiceDatabasesApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
+    if (since != null) {
+      queryParams.addAll(_queryParams('', 'since', since));
+    }
+    if (until != null) {
+      queryParams.addAll(_queryParams('', 'until', until));
+    }
     if (lines != null) {
       queryParams.addAll(_queryParams('', 'lines', lines));
     }
@@ -268,10 +280,16 @@ class ServiceDatabasesApi {
   ///
   /// * [String] databaseUuid (required):
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
-  Future<GetApplicationLogsByUuid200Response?> getServiceDatabaseLogsByServiceAndDatabaseUuid(String uuid, String databaseUuid, { String? lines, }) async {
-    final response = await getServiceDatabaseLogsByServiceAndDatabaseUuidWithHttpInfo(uuid, databaseUuid,  lines: lines, );
+  Future<GetApplicationLogsByUuid200Response?> getServiceDatabaseLogsByServiceAndDatabaseUuid(String uuid, String databaseUuid, { String? since, String? until, String? lines, }) async {
+    final response = await getServiceDatabaseLogsByServiceAndDatabaseUuidWithHttpInfo(uuid, databaseUuid,  since: since, until: until, lines: lines, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -626,7 +644,30 @@ class ServiceDatabasesApi {
   ///
   /// * [String] databaseUuid (required):
   ///   Service database UUID.
-  Future<Response> uploadServiceDatabaseImportWithHttpInfo(String uuid, String databaseUuid,) async {
+  ///
+  /// * [String] uploadId (required):
+  ///
+  /// * [MultipartFile] file (required):
+  ///   The chunk. The file name must have a supported backup extension.
+  ///
+  /// * [String] dzuuid:
+  ///   Ignored. The API uses upload_id as the chunk upload ID.
+  ///
+  /// * [int] dzchunkindex:
+  ///   Zero-based index of the chunk.
+  ///
+  /// * [int] dztotalchunkcount:
+  ///   Number of chunks.
+  ///
+  /// * [int] dzchunksize:
+  ///   Chunk size in bytes.
+  ///
+  /// * [int] dzchunkbyteoffset:
+  ///   Byte offset of the chunk in the file.
+  ///
+  /// * [int] dztotalfilesize:
+  ///   Total file size in bytes. Required when dztotalchunkcount is more than 1. Uploads above 10 GiB are refused.
+  Future<Response> uploadServiceDatabaseImportWithHttpInfo(String uuid, String databaseUuid, String uploadId, MultipartFile file, { String? dzuuid, int? dzchunkindex, int? dztotalchunkcount, int? dzchunksize, int? dzchunkbyteoffset, int? dztotalfilesize, }) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/databases/{database_uuid}/imports/uploads'
       .replaceAll('{uuid}', uuid)
@@ -639,8 +680,46 @@ class ServiceDatabasesApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['multipart/form-data'];
 
+    bool hasFields = false;
+    final mp = MultipartRequest('POST', Uri.parse(path));
+    if (uploadId != null) {
+      hasFields = true;
+      mp.fields[r'upload_id'] = parameterToString(uploadId);
+    }
+    if (file != null) {
+      hasFields = true;
+      mp.fields[r'file'] = file.field;
+      mp.files.add(file);
+    }
+    if (dzuuid != null) {
+      hasFields = true;
+      mp.fields[r'dzuuid'] = parameterToString(dzuuid);
+    }
+    if (dzchunkindex != null) {
+      hasFields = true;
+      mp.fields[r'dzchunkindex'] = parameterToString(dzchunkindex);
+    }
+    if (dztotalchunkcount != null) {
+      hasFields = true;
+      mp.fields[r'dztotalchunkcount'] = parameterToString(dztotalchunkcount);
+    }
+    if (dzchunksize != null) {
+      hasFields = true;
+      mp.fields[r'dzchunksize'] = parameterToString(dzchunksize);
+    }
+    if (dzchunkbyteoffset != null) {
+      hasFields = true;
+      mp.fields[r'dzchunkbyteoffset'] = parameterToString(dzchunkbyteoffset);
+    }
+    if (dztotalfilesize != null) {
+      hasFields = true;
+      mp.fields[r'dztotalfilesize'] = parameterToString(dztotalfilesize);
+    }
+    if (hasFields) {
+      postBody = mp;
+    }
 
     return apiClient.invokeAPI(
       path,
@@ -662,8 +741,31 @@ class ServiceDatabasesApi {
   ///
   /// * [String] databaseUuid (required):
   ///   Service database UUID.
-  Future<void> uploadServiceDatabaseImport(String uuid, String databaseUuid,) async {
-    final response = await uploadServiceDatabaseImportWithHttpInfo(uuid, databaseUuid,);
+  ///
+  /// * [String] uploadId (required):
+  ///
+  /// * [MultipartFile] file (required):
+  ///   The chunk. The file name must have a supported backup extension.
+  ///
+  /// * [String] dzuuid:
+  ///   Ignored. The API uses upload_id as the chunk upload ID.
+  ///
+  /// * [int] dzchunkindex:
+  ///   Zero-based index of the chunk.
+  ///
+  /// * [int] dztotalchunkcount:
+  ///   Number of chunks.
+  ///
+  /// * [int] dzchunksize:
+  ///   Chunk size in bytes.
+  ///
+  /// * [int] dzchunkbyteoffset:
+  ///   Byte offset of the chunk in the file.
+  ///
+  /// * [int] dztotalfilesize:
+  ///   Total file size in bytes. Required when dztotalchunkcount is more than 1. Uploads above 10 GiB are refused.
+  Future<void> uploadServiceDatabaseImport(String uuid, String databaseUuid, String uploadId, MultipartFile file, { String? dzuuid, int? dzchunkindex, int? dztotalchunkcount, int? dzchunksize, int? dzchunkbyteoffset, int? dztotalfilesize, }) async {
+    final response = await uploadServiceDatabaseImportWithHttpInfo(uuid, databaseUuid, uploadId, file,  dzuuid: dzuuid, dzchunkindex: dzchunkindex, dztotalchunkcount: dztotalchunkcount, dzchunksize: dzchunksize, dzchunkbyteoffset: dzchunkbyteoffset, dztotalfilesize: dztotalfilesize, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

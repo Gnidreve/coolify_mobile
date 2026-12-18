@@ -49,7 +49,7 @@ class ResourcesApi {
   /// List
   ///
   /// Get all resources.
-  Future<String?> listResources() async {
+  Future<List<ListResources200ResponseInner>?> listResources() async {
     final response = await listResourcesWithHttpInfo();
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -58,8 +58,11 @@ class ResourcesApi {
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'String',) as String;
-    
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<ListResources200ResponseInner>') as List)
+        .cast<ListResources200ResponseInner>()
+        .toList(growable: false);
+
     }
     return null;
   }

@@ -10,10 +10,10 @@
 
 part of openapi.api;
 
-class EnableApi200Response {
-  /// Returns a new [EnableApi200Response] instance.
-  EnableApi200Response({
-    this.message,
+class CreateApplicationDnsRecord201Response {
+  /// Returns a new [CreateApplicationDnsRecord201Response] instance.
+  CreateApplicationDnsRecord201Response({
+    this.record,
   });
 
   ///
@@ -22,34 +22,34 @@ class EnableApi200Response {
   /// source code must fall back to having a nullable type.
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
-  String? message;
+  ManagedDnsRecord? record;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is EnableApi200Response &&
-    other.message == message;
+  bool operator ==(Object other) => identical(this, other) || other is CreateApplicationDnsRecord201Response &&
+    other.record == record;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
-    (message == null ? 0 : message!.hashCode);
+    (record == null ? 0 : record!.hashCode);
 
   @override
-  String toString() => 'EnableApi200Response[message=$message]';
+  String toString() => 'CreateApplicationDnsRecord201Response[record=$record]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-    if (this.message != null) {
-      json[r'message'] = this.message;
+    if (this.record != null) {
+      json[r'record'] = this.record;
     } else {
-      json[r'message'] = null;
+      json[r'record'] = null;
     }
     return json;
   }
 
-  /// Returns a new [EnableApi200Response] instance and imports its values from
+  /// Returns a new [CreateApplicationDnsRecord201Response] instance and imports its values from
   /// [value] if it's a [Map], null otherwise.
   // ignore: prefer_constructors_over_static_methods
-  static EnableApi200Response? fromJson(dynamic value) {
+  static CreateApplicationDnsRecord201Response? fromJson(dynamic value) {
     if (value is Map) {
       final json = value.cast<String, dynamic>();
 
@@ -58,24 +58,24 @@ class EnableApi200Response {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "EnableApi200Response[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "EnableApi200Response[$key]" has a null value in JSON.');
+          assert(json.containsKey(key), 'Required key "CreateApplicationDnsRecord201Response[$key]" is missing from JSON.');
+          assert(json[key] != null, 'Required key "CreateApplicationDnsRecord201Response[$key]" has a null value in JSON.');
         });
         return true;
       }());
 
-      return EnableApi200Response(
-        message: mapValueOfType<String>(json, r'message'),
+      return CreateApplicationDnsRecord201Response(
+        record: ManagedDnsRecord.fromJson(json[r'record']),
       );
     }
     return null;
   }
 
-  static List<EnableApi200Response> listFromJson(dynamic json, {bool growable = false,}) {
-    final result = <EnableApi200Response>[];
+  static List<CreateApplicationDnsRecord201Response> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <CreateApplicationDnsRecord201Response>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
-        final value = EnableApi200Response.fromJson(row);
+        final value = CreateApplicationDnsRecord201Response.fromJson(row);
         if (value != null) {
           result.add(value);
         }
@@ -84,12 +84,12 @@ class EnableApi200Response {
     return result.toList(growable: growable);
   }
 
-  static Map<String, EnableApi200Response> mapFromJson(dynamic json) {
-    final map = <String, EnableApi200Response>{};
+  static Map<String, CreateApplicationDnsRecord201Response> mapFromJson(dynamic json) {
+    final map = <String, CreateApplicationDnsRecord201Response>{};
     if (json is Map && json.isNotEmpty) {
       json = json.cast<String, dynamic>(); // ignore: parameter_assignments
       for (final entry in json.entries) {
-        final value = EnableApi200Response.fromJson(entry.value);
+        final value = CreateApplicationDnsRecord201Response.fromJson(entry.value);
         if (value != null) {
           map[entry.key] = value;
         }
@@ -98,14 +98,14 @@ class EnableApi200Response {
     return map;
   }
 
-  // maps a json object with a list of EnableApi200Response-objects as value to a dart map
-  static Map<String, List<EnableApi200Response>> mapListFromJson(dynamic json, {bool growable = false,}) {
-    final map = <String, List<EnableApi200Response>>{};
+  // maps a json object with a list of CreateApplicationDnsRecord201Response-objects as value to a dart map
+  static Map<String, List<CreateApplicationDnsRecord201Response>> mapListFromJson(dynamic json, {bool growable = false,}) {
+    final map = <String, List<CreateApplicationDnsRecord201Response>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = EnableApi200Response.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = CreateApplicationDnsRecord201Response.listFromJson(entry.value, growable: growable,);
       }
     }
     return map;

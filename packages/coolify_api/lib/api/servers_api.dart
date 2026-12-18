@@ -16,9 +16,96 @@ class ServersApi {
 
   final ApiClient apiClient;
 
+  /// Check server import
+  ///
+  /// Check that this instance can import a server, before the source instance starts the transfer. It checks the token, the bundle version, the server limit, servers with the same UUID or IP, and that this instance can reach the SSH port of the server.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] serverUuid (required):
+  ///
+  /// * [String] ip (required):
+  ///
+  /// * [int] port:
+  ///
+  /// * [int] schemaVersion:
+  ///
+  /// * [List<String>] systemGithubAppsLeftSquareBracketRightSquareBracket:
+  ///   UUIDs of system-wide GitHub Apps that the server uses. The response lists the ones this instance does not have.
+  ///
+  /// * [List<String>] systemGitlabAppsLeftSquareBracketRightSquareBracket:
+  ///   UUIDs of system-wide GitLab Apps that the server uses. The response lists the ones this instance does not have.
+  Future<Response> checkServerImportWithHttpInfo(String serverUuid, String ip, { int? port, int? schemaVersion, List<String>? systemGithubAppsLeftSquareBracketRightSquareBracket, List<String>? systemGitlabAppsLeftSquareBracketRightSquareBracket, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/import/check';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+      queryParams.addAll(_queryParams('', 'server_uuid', serverUuid));
+      queryParams.addAll(_queryParams('', 'ip', ip));
+    if (port != null) {
+      queryParams.addAll(_queryParams('', 'port', port));
+    }
+    if (schemaVersion != null) {
+      queryParams.addAll(_queryParams('', 'schema_version', schemaVersion));
+    }
+    if (systemGithubAppsLeftSquareBracketRightSquareBracket != null) {
+      queryParams.addAll(_queryParams('multi', 'system_github_apps[]', systemGithubAppsLeftSquareBracketRightSquareBracket));
+    }
+    if (systemGitlabAppsLeftSquareBracketRightSquareBracket != null) {
+      queryParams.addAll(_queryParams('multi', 'system_gitlab_apps[]', systemGitlabAppsLeftSquareBracketRightSquareBracket));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Check server import
+  ///
+  /// Check that this instance can import a server, before the source instance starts the transfer. It checks the token, the bundle version, the server limit, servers with the same UUID or IP, and that this instance can reach the SSH port of the server.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] serverUuid (required):
+  ///
+  /// * [String] ip (required):
+  ///
+  /// * [int] port:
+  ///
+  /// * [int] schemaVersion:
+  ///
+  /// * [List<String>] systemGithubAppsLeftSquareBracketRightSquareBracket:
+  ///   UUIDs of system-wide GitHub Apps that the server uses. The response lists the ones this instance does not have.
+  ///
+  /// * [List<String>] systemGitlabAppsLeftSquareBracketRightSquareBracket:
+  ///   UUIDs of system-wide GitLab Apps that the server uses. The response lists the ones this instance does not have.
+  Future<void> checkServerImport(String serverUuid, String ip, { int? port, int? schemaVersion, List<String>? systemGithubAppsLeftSquareBracketRightSquareBracket, List<String>? systemGitlabAppsLeftSquareBracketRightSquareBracket, }) async {
+    final response = await checkServerImportWithHttpInfo(serverUuid, ip,  port: port, schemaVersion: schemaVersion, systemGithubAppsLeftSquareBracketRightSquareBracket: systemGithubAppsLeftSquareBracketRightSquareBracket, systemGitlabAppsLeftSquareBracketRightSquareBracket: systemGitlabAppsLeftSquareBracketRightSquareBracket, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Check a registry login on a server
   ///
-  /// Check that the saved login of the server for a registry still works. Runs docker login with the saved credentials on the server.
+  /// Check that the saved login of the server for a registry still works. Runs docker login with the saved credentials on the server. Needs a token with the write and deploy permissions.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -58,7 +145,7 @@ class ServersApi {
 
   /// Check a registry login on a server
   ///
-  /// Check that the saved login of the server for a registry still works. Runs docker login with the saved credentials on the server.
+  /// Check that the saved login of the server for a registry still works. Runs docker login with the saved credentials on the server. Needs a token with the write and deploy permissions.
   ///
   /// Parameters:
   ///
@@ -80,6 +167,59 @@ class ServersApi {
     
     }
     return null;
+  }
+
+  /// Mark server transferred
+  ///
+  /// Source-instance recovery step: disable automations here when the target already manages the server but the transfer could not finish on this instance.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [CompleteServerTransferRequest] completeServerTransferRequest:
+  Future<Response> completeServerTransferWithHttpInfo(String uuid, { CompleteServerTransferRequest? completeServerTransferRequest, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/{uuid}/transfer/complete'
+      .replaceAll('{uuid}', uuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody = completeServerTransferRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Mark server transferred
+  ///
+  /// Source-instance recovery step: disable automations here when the target already manages the server but the transfer could not finish on this instance.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [CompleteServerTransferRequest] completeServerTransferRequest:
+  Future<void> completeServerTransfer(String uuid, { CompleteServerTransferRequest? completeServerTransferRequest, }) async {
+    final response = await completeServerTransferWithHttpInfo(uuid,  completeServerTransferRequest: completeServerTransferRequest, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
   }
 
   /// Create
@@ -152,11 +292,17 @@ class ServersApi {
   ///   UUID of the server.
   ///
   /// * [bool] force:
-  ///   Also delete all resources on the server. Needs the deploy permission.
+  ///   Also delete all resources whose main destination is on the server. Applications that use the server only as an additional destination are not deleted. They are removed from the server and keep running on their other servers. Needs the deploy permission.
   ///
   /// * [bool] deleteFromProvider:
   ///   Also delete the server from its cloud provider (Hetzner, Vultr or DigitalOcean). This cannot be undone. Needs the deploy permission.
-  Future<Response> deleteServerByUuidWithHttpInfo(String uuid, { bool? force, bool? deleteFromProvider, }) async {
+  ///
+  /// * [bool] removeSshKey:
+  ///   Remove the public key of the server's SSH key from ~/.ssh/authorized_keys on the server before the server is deleted. The server must have no resources. If the key cannot be removed, the server is not deleted.
+  ///
+  /// * [bool] removeResourcesFromServer:
+  ///   With force=true, also remove the containers, volumes, and files of the resources from the server. Set it to false to delete the resources only from Coolify and leave them running on the server.
+  Future<Response> deleteServerByUuidWithHttpInfo(String uuid, { bool? force, bool? deleteFromProvider, bool? removeSshKey, bool? removeResourcesFromServer, }) async {
     // ignore: prefer_const_declarations
     final path = r'/servers/{uuid}'
       .replaceAll('{uuid}', uuid);
@@ -173,6 +319,12 @@ class ServersApi {
     }
     if (deleteFromProvider != null) {
       queryParams.addAll(_queryParams('', 'delete_from_provider', deleteFromProvider));
+    }
+    if (removeSshKey != null) {
+      queryParams.addAll(_queryParams('', 'remove_ssh_key', removeSshKey));
+    }
+    if (removeResourcesFromServer != null) {
+      queryParams.addAll(_queryParams('', 'remove_resources_from_server', removeResourcesFromServer));
     }
 
     const contentTypes = <String>[];
@@ -199,12 +351,18 @@ class ServersApi {
   ///   UUID of the server.
   ///
   /// * [bool] force:
-  ///   Also delete all resources on the server. Needs the deploy permission.
+  ///   Also delete all resources whose main destination is on the server. Applications that use the server only as an additional destination are not deleted. They are removed from the server and keep running on their other servers. Needs the deploy permission.
   ///
   /// * [bool] deleteFromProvider:
   ///   Also delete the server from its cloud provider (Hetzner, Vultr or DigitalOcean). This cannot be undone. Needs the deploy permission.
-  Future<DeleteServerByUuid200Response?> deleteServerByUuid(String uuid, { bool? force, bool? deleteFromProvider, }) async {
-    final response = await deleteServerByUuidWithHttpInfo(uuid,  force: force, deleteFromProvider: deleteFromProvider, );
+  ///
+  /// * [bool] removeSshKey:
+  ///   Remove the public key of the server's SSH key from ~/.ssh/authorized_keys on the server before the server is deleted. The server must have no resources. If the key cannot be removed, the server is not deleted.
+  ///
+  /// * [bool] removeResourcesFromServer:
+  ///   With force=true, also remove the containers, volumes, and files of the resources from the server. Set it to false to delete the resources only from Coolify and leave them running on the server.
+  Future<DeleteServerByUuid200Response?> deleteServerByUuid(String uuid, { bool? force, bool? deleteFromProvider, bool? removeSshKey, bool? removeResourcesFromServer, }) async {
+    final response = await deleteServerByUuidWithHttpInfo(uuid,  force: force, deleteFromProvider: deleteFromProvider, removeSshKey: removeSshKey, removeResourcesFromServer: removeResourcesFromServer, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -621,6 +779,65 @@ class ServersApi {
     return null;
   }
 
+  /// Get image scanning settings
+  ///
+  /// Get the image vulnerability scanning settings of a server owned by the authenticated team, and the state of the scanner on the server. Needs a team admin or owner.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///   Server UUID
+  Future<Response> getServerImageScanningWithHttpInfo(String uuid,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/{uuid}/image-scanning'
+      .replaceAll('{uuid}', uuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Get image scanning settings
+  ///
+  /// Get the image vulnerability scanning settings of a server owned by the authenticated team, and the state of the scanner on the server. Needs a team admin or owner.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///   Server UUID
+  Future<GetServerImageScanning200Response?> getServerImageScanning(String uuid,) async {
+    final response = await getServerImageScanningWithHttpInfo(uuid,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'GetServerImageScanning200Response',) as GetServerImageScanning200Response;
+    
+    }
+    return null;
+  }
+
   /// Get log drain settings
   ///
   /// Get log drain settings for a server owned by the authenticated team. Sensitive fields require the read:sensitive or root token ability.
@@ -796,6 +1013,103 @@ class ServersApi {
     
     }
     return null;
+  }
+
+  /// Get server transfer status
+  ///
+  /// Show the transfer state of a server on this instance: the import/claim state (transfer) and the state of a running or finished transfer to another instance (migration).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  Future<Response> getServerTransferStatusWithHttpInfo(String uuid,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/{uuid}/transfer'
+      .replaceAll('{uuid}', uuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Get server transfer status
+  ///
+  /// Show the transfer state of a server on this instance: the import/claim state (transfer) and the state of a running or finished transfer to another instance (migration).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  Future<void> getServerTransferStatus(String uuid,) async {
+    final response = await getServerTransferStatusWithHttpInfo(uuid,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Import server transfer bundle
+  ///
+  /// Import a server transfer bundle into this Coolify instance (adopt mode by default). This instance then manages the server, and Sentinel reports to it. Needs a token with the write and deploy permissions.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [ImportServerTransferBundleRequest] importServerTransferBundleRequest (required):
+  Future<Response> importServerTransferBundleWithHttpInfo(ImportServerTransferBundleRequest importServerTransferBundleRequest,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/import';
+
+    // ignore: prefer_final_locals
+    Object? postBody = importServerTransferBundleRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Import server transfer bundle
+  ///
+  /// Import a server transfer bundle into this Coolify instance (adopt mode by default). This instance then manages the server, and Sentinel reports to it. Needs a token with the write and deploy permissions.
+  ///
+  /// Parameters:
+  ///
+  /// * [ImportServerTransferBundleRequest] importServerTransferBundleRequest (required):
+  Future<void> importServerTransferBundle(ImportServerTransferBundleRequest importServerTransferBundleRequest,) async {
+    final response = await importServerTransferBundleWithHttpInfo(importServerTransferBundleRequest,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
   }
 
   /// List Docker cleanup executions
@@ -1094,6 +1408,122 @@ class ServersApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'LogoutServerRegistry200Response',) as LogoutServerRegistry200Response;
+    
+    }
+    return null;
+  }
+
+  /// Migrate server to another Coolify instance
+  ///
+  /// Start a transfer in the background: export this server, import and claim it on the target instance (with the given token), then disable automations here. All secrets of the server, also locked environment variables, are sent to the target. Follow the progress with GET /servers/{uuid}/transfer. The target URL must use https. Requires read:sensitive and write, and the owner role of the server team.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [MigrateServerBetweenInstancesRequest] migrateServerBetweenInstancesRequest (required):
+  Future<Response> migrateServerBetweenInstancesWithHttpInfo(String uuid, MigrateServerBetweenInstancesRequest migrateServerBetweenInstancesRequest,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/{uuid}/migrate'
+      .replaceAll('{uuid}', uuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody = migrateServerBetweenInstancesRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Migrate server to another Coolify instance
+  ///
+  /// Start a transfer in the background: export this server, import and claim it on the target instance (with the given token), then disable automations here. All secrets of the server, also locked environment variables, are sent to the target. Follow the progress with GET /servers/{uuid}/transfer. The target URL must use https. Requires read:sensitive and write, and the owner role of the server team.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [MigrateServerBetweenInstancesRequest] migrateServerBetweenInstancesRequest (required):
+  Future<void> migrateServerBetweenInstances(String uuid, MigrateServerBetweenInstancesRequest migrateServerBetweenInstancesRequest,) async {
+    final response = await migrateServerBetweenInstancesWithHttpInfo(uuid, migrateServerBetweenInstancesRequest,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Reset host key
+  ///
+  /// Remove the trusted SSH host key of the server, or trust the given key. Without ssh_host_key, Coolify trusts the key that the server sends on the next connection.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///   Server UUID
+  ///
+  /// * [ResetServerHostKeyByUuidRequest] resetServerHostKeyByUuidRequest:
+  Future<Response> resetServerHostKeyByUuidWithHttpInfo(String uuid, { ResetServerHostKeyByUuidRequest? resetServerHostKeyByUuidRequest, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/{uuid}/host-key/reset'
+      .replaceAll('{uuid}', uuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody = resetServerHostKeyByUuidRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Reset host key
+  ///
+  /// Remove the trusted SSH host key of the server, or trust the given key. Without ssh_host_key, Coolify trusts the key that the server sends on the next connection.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///   Server UUID
+  ///
+  /// * [ResetServerHostKeyByUuidRequest] resetServerHostKeyByUuidRequest:
+  Future<ResetServerHostKeyByUuid200Response?> resetServerHostKeyByUuid(String uuid, { ResetServerHostKeyByUuidRequest? resetServerHostKeyByUuidRequest, }) async {
+    final response = await resetServerHostKeyByUuidWithHttpInfo(uuid,  resetServerHostKeyByUuidRequest: resetServerHostKeyByUuidRequest, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ResetServerHostKeyByUuid200Response',) as ResetServerHostKeyByUuid200Response;
     
     }
     return null;
@@ -1467,6 +1897,61 @@ class ServersApi {
     return null;
   }
 
+  /// Update image scanning settings
+  ///
+  /// Turn image vulnerability scanning of a server owned by the authenticated team on or off, or change the limits of the scanner (memory, CPUs, and the Syft and Grype time limits). Send at least one field. Turning it on gets the scanner on the server in the background. A new limit applies to the next scan.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///   Server UUID
+  ///
+  /// * [UpdateServerImageScanningRequest] updateServerImageScanningRequest (required):
+  Future<Response> updateServerImageScanningWithHttpInfo(String uuid, UpdateServerImageScanningRequest updateServerImageScanningRequest,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/servers/{uuid}/image-scanning'
+      .replaceAll('{uuid}', uuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody = updateServerImageScanningRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Update image scanning settings
+  ///
+  /// Turn image vulnerability scanning of a server owned by the authenticated team on or off, or change the limits of the scanner (memory, CPUs, and the Syft and Grype time limits). Send at least one field. Turning it on gets the scanner on the server in the background. A new limit applies to the next scan.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///   Server UUID
+  ///
+  /// * [UpdateServerImageScanningRequest] updateServerImageScanningRequest (required):
+  Future<void> updateServerImageScanning(String uuid, UpdateServerImageScanningRequest updateServerImageScanningRequest,) async {
+    final response = await updateServerImageScanningWithHttpInfo(uuid, updateServerImageScanningRequest,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Update log drain settings
   ///
   /// Update New Relic, Axiom, or custom log drain settings for a server owned by the authenticated team. Needs a token with the write and deploy permissions. Custom configs cannot use the lua, wasm, exec, exec_wasi, or file plugins, @INCLUDE, or plugins_file, and the parser file can only contain [PARSER] and [MULTILINE_PARSER] sections.
@@ -1524,7 +2009,7 @@ class ServersApi {
 
   /// Update server proxy
   ///
-  /// Update proxy redirect settings, exact labels generation, the Traefik certificate resolver, and optionally the proxy type for a team-owned server. Changing proxy_type needs a token with the `write` and `deploy` permissions.
+  /// Update proxy redirect settings, exact labels generation, the Traefik certificate resolver, and optionally the proxy type for a team-owned server. Changing proxy_type, redirect_enabled, redirect_url, proxy_error_page, or traefik_certificate_resolver needs a token with the `write` and `deploy` permissions.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1562,7 +2047,7 @@ class ServersApi {
 
   /// Update server proxy
   ///
-  /// Update proxy redirect settings, exact labels generation, the Traefik certificate resolver, and optionally the proxy type for a team-owned server. Changing proxy_type needs a token with the `write` and `deploy` permissions.
+  /// Update proxy redirect settings, exact labels generation, the Traefik certificate resolver, and optionally the proxy type for a team-owned server. Changing proxy_type, redirect_enabled, redirect_url, proxy_error_page, or traefik_certificate_resolver needs a token with the `write` and `deploy` permissions.
   ///
   /// Parameters:
   ///

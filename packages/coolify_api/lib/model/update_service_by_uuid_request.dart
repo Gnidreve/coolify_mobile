@@ -21,6 +21,8 @@ class UpdateServiceByUuidRequest {
     this.urls = const [],
     this.forceDomainOverride = false,
     this.isContainerLabelEscapeEnabled = true,
+    this.redactAllEnvValuesInLogs = true,
+    this.includeCoolifyDefaultVariables = true,
   });
 
   /// The service name.
@@ -53,7 +55,7 @@ class UpdateServiceByUuidRequest {
   /// Connect the service to the predefined docker network.
   bool connectToDockerNetwork;
 
-  /// The base64 encoded Docker Compose content.
+  /// The base64 encoded Docker Compose content. New or changed inline content of a file mount (`content`) needs a token with the deploy permission.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -71,6 +73,12 @@ class UpdateServiceByUuidRequest {
   /// Escape special characters in labels. By default, $ (and other chars) is escaped. If you want to use env variables inside the labels, turn this off.
   bool isContainerLabelEscapeEnabled;
 
+  /// Redact all environment variable values in logs. When false, only locked (shown once) values are redacted. Requires team admin permissions.
+  bool redactAllEnvValuesInLogs;
+
+  /// Add the predefined COOLIFY_* variables (COOLIFY_URL, COOLIFY_FQDN, ...) to the environment. Requires team admin permissions. Redeploy to apply it.
+  bool includeCoolifyDefaultVariables;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is UpdateServiceByUuidRequest &&
     other.name == name &&
@@ -80,7 +88,9 @@ class UpdateServiceByUuidRequest {
     other.dockerComposeRaw == dockerComposeRaw &&
     _deepEquality.equals(other.urls, urls) &&
     other.forceDomainOverride == forceDomainOverride &&
-    other.isContainerLabelEscapeEnabled == isContainerLabelEscapeEnabled;
+    other.isContainerLabelEscapeEnabled == isContainerLabelEscapeEnabled &&
+    other.redactAllEnvValuesInLogs == redactAllEnvValuesInLogs &&
+    other.includeCoolifyDefaultVariables == includeCoolifyDefaultVariables;
 
   @override
   int get hashCode =>
@@ -92,10 +102,12 @@ class UpdateServiceByUuidRequest {
     (dockerComposeRaw == null ? 0 : dockerComposeRaw!.hashCode) +
     (urls.hashCode) +
     (forceDomainOverride.hashCode) +
-    (isContainerLabelEscapeEnabled.hashCode);
+    (isContainerLabelEscapeEnabled.hashCode) +
+    (redactAllEnvValuesInLogs.hashCode) +
+    (includeCoolifyDefaultVariables.hashCode);
 
   @override
-  String toString() => 'UpdateServiceByUuidRequest[name=$name, description=$description, instantDeploy=$instantDeploy, connectToDockerNetwork=$connectToDockerNetwork, dockerComposeRaw=$dockerComposeRaw, urls=$urls, forceDomainOverride=$forceDomainOverride, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled]';
+  String toString() => 'UpdateServiceByUuidRequest[name=$name, description=$description, instantDeploy=$instantDeploy, connectToDockerNetwork=$connectToDockerNetwork, dockerComposeRaw=$dockerComposeRaw, urls=$urls, forceDomainOverride=$forceDomainOverride, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, redactAllEnvValuesInLogs=$redactAllEnvValuesInLogs, includeCoolifyDefaultVariables=$includeCoolifyDefaultVariables]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -123,6 +135,8 @@ class UpdateServiceByUuidRequest {
       json[r'urls'] = this.urls;
       json[r'force_domain_override'] = this.forceDomainOverride;
       json[r'is_container_label_escape_enabled'] = this.isContainerLabelEscapeEnabled;
+      json[r'redact_all_env_values_in_logs'] = this.redactAllEnvValuesInLogs;
+      json[r'include_coolify_default_variables'] = this.includeCoolifyDefaultVariables;
     return json;
   }
 
@@ -153,6 +167,8 @@ class UpdateServiceByUuidRequest {
         urls: CreateServiceRequestUrlsInner.listFromJson(json[r'urls']),
         forceDomainOverride: mapValueOfType<bool>(json, r'force_domain_override') ?? false,
         isContainerLabelEscapeEnabled: mapValueOfType<bool>(json, r'is_container_label_escape_enabled') ?? true,
+        redactAllEnvValuesInLogs: mapValueOfType<bool>(json, r'redact_all_env_values_in_logs') ?? true,
+        includeCoolifyDefaultVariables: mapValueOfType<bool>(json, r'include_coolify_default_variables') ?? true,
       );
     }
     return null;

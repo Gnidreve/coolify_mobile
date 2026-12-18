@@ -14,7 +14,9 @@ class UpdateDatabaseBackupRequest {
   /// Returns a new [UpdateDatabaseBackupRequest] instance.
   UpdateDatabaseBackupRequest({
     this.saveS3,
+    this.disableLocalBackup,
     this.s3StorageUuid,
+    this.s3StorageUuids = const [],
     this.backupNow,
     this.enabled,
     this.databasesToBackup,
@@ -39,7 +41,16 @@ class UpdateDatabaseBackupRequest {
   ///
   bool? saveS3;
 
-  /// S3 storage UUID
+  /// Delete the local backup file after the upload to S3. Only allowed when save_s3 is true. Turning save_s3 off also turns this off.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? disableLocalBackup;
+
+  /// Primary S3 storage UUID. Sent without s3_storage_uuids, it selects this storage as the only destination; when it is already a destination, it becomes the primary destination and the other destinations stay.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -47,6 +58,9 @@ class UpdateDatabaseBackupRequest {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   String? s3StorageUuid;
+
+  /// UUIDs of every S3 storage the backup is uploaded to. Replaces the current destinations. When s3_storage_uuid is also sent, it must be in this list and becomes the primary destination; otherwise the first entry is the primary destination.
+  List<String> s3StorageUuids;
 
   /// Whether to take a backup now or not. Needs a token with the deploy permission.
   ///
@@ -165,7 +179,9 @@ class UpdateDatabaseBackupRequest {
   @override
   bool operator ==(Object other) => identical(this, other) || other is UpdateDatabaseBackupRequest &&
     other.saveS3 == saveS3 &&
+    other.disableLocalBackup == disableLocalBackup &&
     other.s3StorageUuid == s3StorageUuid &&
+    _deepEquality.equals(other.s3StorageUuids, s3StorageUuids) &&
     other.backupNow == backupNow &&
     other.enabled == enabled &&
     other.databasesToBackup == databasesToBackup &&
@@ -184,7 +200,9 @@ class UpdateDatabaseBackupRequest {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (saveS3 == null ? 0 : saveS3!.hashCode) +
+    (disableLocalBackup == null ? 0 : disableLocalBackup!.hashCode) +
     (s3StorageUuid == null ? 0 : s3StorageUuid!.hashCode) +
+    (s3StorageUuids.hashCode) +
     (backupNow == null ? 0 : backupNow!.hashCode) +
     (enabled == null ? 0 : enabled!.hashCode) +
     (databasesToBackup == null ? 0 : databasesToBackup!.hashCode) +
@@ -200,7 +218,7 @@ class UpdateDatabaseBackupRequest {
     (missingBackupNotificationDays == null ? 0 : missingBackupNotificationDays!.hashCode);
 
   @override
-  String toString() => 'UpdateDatabaseBackupRequest[saveS3=$saveS3, s3StorageUuid=$s3StorageUuid, backupNow=$backupNow, enabled=$enabled, databasesToBackup=$databasesToBackup, dumpAll=$dumpAll, frequency=$frequency, databaseBackupRetentionAmountLocally=$databaseBackupRetentionAmountLocally, databaseBackupRetentionDaysLocally=$databaseBackupRetentionDaysLocally, databaseBackupRetentionMaxStorageLocally=$databaseBackupRetentionMaxStorageLocally, databaseBackupRetentionAmountS3=$databaseBackupRetentionAmountS3, databaseBackupRetentionDaysS3=$databaseBackupRetentionDaysS3, databaseBackupRetentionMaxStorageS3=$databaseBackupRetentionMaxStorageS3, timeout=$timeout, missingBackupNotificationDays=$missingBackupNotificationDays]';
+  String toString() => 'UpdateDatabaseBackupRequest[saveS3=$saveS3, disableLocalBackup=$disableLocalBackup, s3StorageUuid=$s3StorageUuid, s3StorageUuids=$s3StorageUuids, backupNow=$backupNow, enabled=$enabled, databasesToBackup=$databasesToBackup, dumpAll=$dumpAll, frequency=$frequency, databaseBackupRetentionAmountLocally=$databaseBackupRetentionAmountLocally, databaseBackupRetentionDaysLocally=$databaseBackupRetentionDaysLocally, databaseBackupRetentionMaxStorageLocally=$databaseBackupRetentionMaxStorageLocally, databaseBackupRetentionAmountS3=$databaseBackupRetentionAmountS3, databaseBackupRetentionDaysS3=$databaseBackupRetentionDaysS3, databaseBackupRetentionMaxStorageS3=$databaseBackupRetentionMaxStorageS3, timeout=$timeout, missingBackupNotificationDays=$missingBackupNotificationDays]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -209,11 +227,17 @@ class UpdateDatabaseBackupRequest {
     } else {
       json[r'save_s3'] = null;
     }
+    if (this.disableLocalBackup != null) {
+      json[r'disable_local_backup'] = this.disableLocalBackup;
+    } else {
+      json[r'disable_local_backup'] = null;
+    }
     if (this.s3StorageUuid != null) {
       json[r's3_storage_uuid'] = this.s3StorageUuid;
     } else {
       json[r's3_storage_uuid'] = null;
     }
+      json[r's3_storage_uuids'] = this.s3StorageUuids;
     if (this.backupNow != null) {
       json[r'backup_now'] = this.backupNow;
     } else {
@@ -298,7 +322,11 @@ class UpdateDatabaseBackupRequest {
 
       return UpdateDatabaseBackupRequest(
         saveS3: mapValueOfType<bool>(json, r'save_s3'),
+        disableLocalBackup: mapValueOfType<bool>(json, r'disable_local_backup'),
         s3StorageUuid: mapValueOfType<String>(json, r's3_storage_uuid'),
+        s3StorageUuids: json[r's3_storage_uuids'] is Iterable
+            ? (json[r's3_storage_uuids'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
         backupNow: mapValueOfType<bool>(json, r'backup_now'),
         enabled: mapValueOfType<bool>(json, r'enabled'),
         databasesToBackup: mapValueOfType<String>(json, r'databases_to_backup'),

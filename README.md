@@ -82,7 +82,7 @@ lib/
 
 ### API client
 
-The Coolify API client is **generated** from the OpenAPI spec in `docs/openapi.json`
+The Coolify API client is **generated** from the OpenAPI spec in `openapi.yaml`
 (`packages/coolify_api`, committed). `lib/api/coolify_api.dart` wires it to one instance:
 
 ```dart
@@ -92,17 +92,18 @@ await coolify.projects.getEnvironments(projectUuid);
 await coolify.applications.startApplicationByUuid(uuid);
 ```
 
-All 291 operations of the spec are available. Regenerate after updating the spec (needs Java 11+
-and python3):
+All 334 operations of the spec are available. Regenerate after updating the spec (needs Java 11+,
+python3 and PyYAML: `pip install pyyaml`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/coollabsio/coolify/v4.x/openapi.json -o docs/openapi.json
+# replace openapi.yaml with the current Coolify spec, then:
 ./tool/generate_api.sh
 ```
 
 `tool/prepare_spec.py` fixes what the generator cannot digest or what the spec gets wrong
-(OpenAPI 3.1 → 3.0, a few untyped schemas, missing `Environment.uuid`, wrong response of
-`/deployments/applications/{uuid}`, required `private_key` on key update). Every fix is
+(OpenAPI 3.1 → 3.0, a few untyped schemas, enums the generator cannot digest, missing
+`Environment.uuid`, wrong response of `/deployments/applications/{uuid}`, required `private_key`
+on key update). Every fix is
 commented there; check them when the spec changes.
 
 Things to know when using the generated client:

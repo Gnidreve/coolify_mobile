@@ -30,6 +30,11 @@ class UpdateServerByUuidRequest {
     this.serverDiskUsageCheckFrequency,
     this.serverDiskUsageNotificationIntervalHours,
     this.connectionTimeout,
+    this.wildcardDomain,
+    this.publicIpv4,
+    this.publicIpv6,
+    this.serverTimezone,
+    this.backupCompressionCpuPercentage,
   });
 
   /// The name of the server. Must not contain control characters such as new lines.
@@ -173,6 +178,33 @@ class UpdateServerByUuidRequest {
   ///
   int? connectionTimeout;
 
+  /// Wildcard domain (URL) used to generate domains for new resources on this server. Null removes it.
+  String? wildcardDomain;
+
+  /// Public IPv4 that DNS checks and DNS records use instead of the server IP, for servers that Coolify reaches over a private network. Ignored for localhost. Null removes it.
+  String? publicIpv4;
+
+  /// Public IPv6 that DNS checks and DNS records use instead of the server IP, for servers that Coolify reaches over a private network. Ignored for localhost. Null removes it.
+  String? publicIpv6;
+
+  /// Timezone of the server, for example Europe/Berlin. Scheduled tasks and backups use it.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? serverTimezone;
+
+  /// Maximum CPU percentage that backup compression can use. Default: 25. Allowed: 25, 50, 75, 100.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? backupCompressionCpuPercentage;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is UpdateServerByUuidRequest &&
     other.name == name &&
@@ -191,7 +223,12 @@ class UpdateServerByUuidRequest {
     other.serverDiskUsageNotificationThreshold == serverDiskUsageNotificationThreshold &&
     other.serverDiskUsageCheckFrequency == serverDiskUsageCheckFrequency &&
     other.serverDiskUsageNotificationIntervalHours == serverDiskUsageNotificationIntervalHours &&
-    other.connectionTimeout == connectionTimeout;
+    other.connectionTimeout == connectionTimeout &&
+    other.wildcardDomain == wildcardDomain &&
+    other.publicIpv4 == publicIpv4 &&
+    other.publicIpv6 == publicIpv6 &&
+    other.serverTimezone == serverTimezone &&
+    other.backupCompressionCpuPercentage == backupCompressionCpuPercentage;
 
   @override
   int get hashCode =>
@@ -212,10 +249,15 @@ class UpdateServerByUuidRequest {
     (serverDiskUsageNotificationThreshold == null ? 0 : serverDiskUsageNotificationThreshold!.hashCode) +
     (serverDiskUsageCheckFrequency == null ? 0 : serverDiskUsageCheckFrequency!.hashCode) +
     (serverDiskUsageNotificationIntervalHours == null ? 0 : serverDiskUsageNotificationIntervalHours!.hashCode) +
-    (connectionTimeout == null ? 0 : connectionTimeout!.hashCode);
+    (connectionTimeout == null ? 0 : connectionTimeout!.hashCode) +
+    (wildcardDomain == null ? 0 : wildcardDomain!.hashCode) +
+    (publicIpv4 == null ? 0 : publicIpv4!.hashCode) +
+    (publicIpv6 == null ? 0 : publicIpv6!.hashCode) +
+    (serverTimezone == null ? 0 : serverTimezone!.hashCode) +
+    (backupCompressionCpuPercentage == null ? 0 : backupCompressionCpuPercentage!.hashCode);
 
   @override
-  String toString() => 'UpdateServerByUuidRequest[name=$name, description=$description, ip=$ip, port=$port, user=$user, privateKeyUuid=$privateKeyUuid, serverRole=$serverRole, isBuildServer=$isBuildServer, instantValidate=$instantValidate, proxyType=$proxyType, concurrentBuilds=$concurrentBuilds, dynamicTimeout=$dynamicTimeout, deploymentQueueLimit=$deploymentQueueLimit, serverDiskUsageNotificationThreshold=$serverDiskUsageNotificationThreshold, serverDiskUsageCheckFrequency=$serverDiskUsageCheckFrequency, serverDiskUsageNotificationIntervalHours=$serverDiskUsageNotificationIntervalHours, connectionTimeout=$connectionTimeout]';
+  String toString() => 'UpdateServerByUuidRequest[name=$name, description=$description, ip=$ip, port=$port, user=$user, privateKeyUuid=$privateKeyUuid, serverRole=$serverRole, isBuildServer=$isBuildServer, instantValidate=$instantValidate, proxyType=$proxyType, concurrentBuilds=$concurrentBuilds, dynamicTimeout=$dynamicTimeout, deploymentQueueLimit=$deploymentQueueLimit, serverDiskUsageNotificationThreshold=$serverDiskUsageNotificationThreshold, serverDiskUsageCheckFrequency=$serverDiskUsageCheckFrequency, serverDiskUsageNotificationIntervalHours=$serverDiskUsageNotificationIntervalHours, connectionTimeout=$connectionTimeout, wildcardDomain=$wildcardDomain, publicIpv4=$publicIpv4, publicIpv6=$publicIpv6, serverTimezone=$serverTimezone, backupCompressionCpuPercentage=$backupCompressionCpuPercentage]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -304,6 +346,31 @@ class UpdateServerByUuidRequest {
     } else {
       json[r'connection_timeout'] = null;
     }
+    if (this.wildcardDomain != null) {
+      json[r'wildcard_domain'] = this.wildcardDomain;
+    } else {
+      json[r'wildcard_domain'] = null;
+    }
+    if (this.publicIpv4 != null) {
+      json[r'public_ipv4'] = this.publicIpv4;
+    } else {
+      json[r'public_ipv4'] = null;
+    }
+    if (this.publicIpv6 != null) {
+      json[r'public_ipv6'] = this.publicIpv6;
+    } else {
+      json[r'public_ipv6'] = null;
+    }
+    if (this.serverTimezone != null) {
+      json[r'server_timezone'] = this.serverTimezone;
+    } else {
+      json[r'server_timezone'] = null;
+    }
+    if (this.backupCompressionCpuPercentage != null) {
+      json[r'backup_compression_cpu_percentage'] = this.backupCompressionCpuPercentage;
+    } else {
+      json[r'backup_compression_cpu_percentage'] = null;
+    }
     return json;
   }
 
@@ -343,6 +410,11 @@ class UpdateServerByUuidRequest {
         serverDiskUsageCheckFrequency: mapValueOfType<String>(json, r'server_disk_usage_check_frequency'),
         serverDiskUsageNotificationIntervalHours: mapValueOfType<int>(json, r'server_disk_usage_notification_interval_hours'),
         connectionTimeout: mapValueOfType<int>(json, r'connection_timeout'),
+        wildcardDomain: mapValueOfType<String>(json, r'wildcard_domain'),
+        publicIpv4: mapValueOfType<String>(json, r'public_ipv4'),
+        publicIpv6: mapValueOfType<String>(json, r'public_ipv6'),
+        serverTimezone: mapValueOfType<String>(json, r'server_timezone'),
+        backupCompressionCpuPercentage: mapValueOfType<int>(json, r'backup_compression_cpu_percentage'),
       );
     }
     return null;

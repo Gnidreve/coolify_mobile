@@ -72,6 +72,7 @@ Class | Method | HTTP request | Description
 *ApplicationsApi* | [**createEnvByApplicationUuid**](doc//ApplicationsApi.md#createenvbyapplicationuuid) | **POST** /applications/{uuid}/envs | Create Env
 *ApplicationsApi* | [**createPreviewDeploymentByApplicationUuid**](doc//ApplicationsApi.md#createpreviewdeploymentbyapplicationuuid) | **POST** /applications/{uuid}/previews | Create Preview Deployment
 *ApplicationsApi* | [**createPrivateDeployKeyApplication**](doc//ApplicationsApi.md#createprivatedeploykeyapplication) | **POST** /applications/private-deploy-key | Create (Private - Deploy Key)
+*ApplicationsApi* | [**createPrivateGiteaAppApplication**](doc//ApplicationsApi.md#createprivategiteaappapplication) | **POST** /applications/private-gitea-app | Create (Private - Gitea App)
 *ApplicationsApi* | [**createPrivateGithubAppApplication**](doc//ApplicationsApi.md#createprivategithubappapplication) | **POST** /applications/private-github-app | Create (Private - GH App)
 *ApplicationsApi* | [**createPublicApplication**](doc//ApplicationsApi.md#createpublicapplication) | **POST** /applications/public | Create (Public)
 *ApplicationsApi* | [**createStorageByApplicationUuid**](doc//ApplicationsApi.md#createstoragebyapplicationuuid) | **POST** /applications/{uuid}/storages | Create Storage
@@ -88,6 +89,7 @@ Class | Method | HTTP request | Description
 *ApplicationsApi* | [**getPreviewDeploymentByPullRequestId**](doc//ApplicationsApi.md#getpreviewdeploymentbypullrequestid) | **GET** /applications/{uuid}/previews/{pull_request_id} | Get Preview Deployment
 *ApplicationsApi* | [**listApplicationDestinations**](doc//ApplicationsApi.md#listapplicationdestinations) | **GET** /applications/{uuid}/destinations | List Destinations
 *ApplicationsApi* | [**listApplicationRollbackImages**](doc//ApplicationsApi.md#listapplicationrollbackimages) | **GET** /applications/{uuid}/rollback-images | List Rollback Images
+*ApplicationsApi* | [**listApplicationStorageBackupExecutions**](doc//ApplicationsApi.md#listapplicationstoragebackupexecutions) | **GET** /applications/{uuid}/storages/{storage_uuid}/backups/executions | List application storage backup executions
 *ApplicationsApi* | [**listApplications**](doc//ApplicationsApi.md#listapplications) | **GET** /applications | List
 *ApplicationsApi* | [**listEnvsByApplicationUuid**](doc//ApplicationsApi.md#listenvsbyapplicationuuid) | **GET** /applications/{uuid}/envs | List Envs
 *ApplicationsApi* | [**listPreviewDeploymentsByApplicationUuid**](doc//ApplicationsApi.md#listpreviewdeploymentsbyapplicationuuid) | **GET** /applications/{uuid}/previews | List Preview Deployments
@@ -119,6 +121,15 @@ Class | Method | HTTP request | Description
 *CloudTokensApi* | [**listCloudTokens**](doc//CloudTokensApi.md#listcloudtokens) | **GET** /cloud-tokens | List Cloud Provider Tokens
 *CloudTokensApi* | [**updateCloudTokenByUuid**](doc//CloudTokensApi.md#updatecloudtokenbyuuid) | **PATCH** /cloud-tokens/{uuid} | Update Cloud Provider Token
 *CloudTokensApi* | [**validateCloudTokenByUuid**](doc//CloudTokensApi.md#validatecloudtokenbyuuid) | **POST** /cloud-tokens/{uuid}/validate | Validate Cloud Provider Token
+*DNSApi* | [**createApplicationDnsRecord**](doc//DNSApi.md#createapplicationdnsrecord) | **POST** /applications/{uuid}/dns | Create Application DNS Record
+*DNSApi* | [**createServiceDnsRecord**](doc//DNSApi.md#createservicednsrecord) | **POST** /services/{uuid}/dns | Create Service DNS Record
+*DNSApi* | [**getApplicationDns**](doc//DNSApi.md#getapplicationdns) | **GET** /applications/{uuid}/dns | Get Application DNS
+*DNSApi* | [**getServiceDns**](doc//DNSApi.md#getservicedns) | **GET** /services/{uuid}/dns | Get Service DNS
+*DNSApi* | [**listDnsZones**](doc//DNSApi.md#listdnszones) | **GET** /dns/zones | List DNS Zones
+*DNSApi* | [**releaseApplicationDnsRecord**](doc//DNSApi.md#releaseapplicationdnsrecord) | **DELETE** /applications/{uuid}/dns/{hostname} | Release Application DNS Record
+*DNSApi* | [**releaseServiceDnsRecord**](doc//DNSApi.md#releaseservicednsrecord) | **DELETE** /services/{uuid}/dns/{hostname} | Release Service DNS Record
+*DNSApi* | [**replaceApplicationDnsRecord**](doc//DNSApi.md#replaceapplicationdnsrecord) | **POST** /applications/{uuid}/dns/replace | Replace Application DNS Record
+*DNSApi* | [**replaceServiceDnsRecord**](doc//DNSApi.md#replaceservicednsrecord) | **POST** /services/{uuid}/dns/replace | Replace Service DNS Record
 *DatabasesApi* | [**cloneDatabaseByUuid**](doc//DatabasesApi.md#clonedatabasebyuuid) | **POST** /databases/{uuid}/clone | Clone
 *DatabasesApi* | [**createDatabaseBackup**](doc//DatabasesApi.md#createdatabasebackup) | **POST** /databases/{uuid}/backups | Create Backup
 *DatabasesApi* | [**createDatabaseClickhouse**](doc//DatabasesApi.md#createdatabaseclickhouse) | **POST** /databases/clickhouse | Create (Clickhouse)
@@ -129,7 +140,7 @@ Class | Method | HTTP request | Description
 *DatabasesApi* | [**createDatabaseMongodb**](doc//DatabasesApi.md#createdatabasemongodb) | **POST** /databases/mongodb | Create (MongoDB)
 *DatabasesApi* | [**createDatabaseMysql**](doc//DatabasesApi.md#createdatabasemysql) | **POST** /databases/mysql | Create (MySQL)
 *DatabasesApi* | [**createDatabasePostgresql**](doc//DatabasesApi.md#createdatabasepostgresql) | **POST** /databases/postgresql | Create (PostgreSQL)
-*DatabasesApi* | [**createDatabaseRedis**](doc//DatabasesApi.md#createdatabaseredis) | **POST** /databases/redis | Create (Redis)
+*DatabasesApi* | [**createDatabaseRedis**](doc//DatabasesApi.md#createdatabaseredis) | **POST** /databases/redis | Create (Redis / Valkey)
 *DatabasesApi* | [**createDatabaseSqlite**](doc//DatabasesApi.md#createdatabasesqlite) | **POST** /databases/sqlite | Create (SQLite)
 *DatabasesApi* | [**createEnvByDatabaseUuid**](doc//DatabasesApi.md#createenvbydatabaseuuid) | **POST** /databases/{uuid}/envs | Create Env
 *DatabasesApi* | [**createStorageByDatabaseUuid**](doc//DatabasesApi.md#createstoragebydatabaseuuid) | **POST** /databases/{uuid}/storages | Create Storage
@@ -146,6 +157,7 @@ Class | Method | HTTP request | Description
 *DatabasesApi* | [**getDatabaseImport**](doc//DatabasesApi.md#getdatabaseimport) | **GET** /databases/{uuid}/imports/{activity_id} | Get database import status
 *DatabasesApi* | [**getDatabaseLogsByUuid**](doc//DatabasesApi.md#getdatabaselogsbyuuid) | **GET** /databases/{uuid}/logs | Get database logs.
 *DatabasesApi* | [**listBackupExecutions**](doc//DatabasesApi.md#listbackupexecutions) | **GET** /databases/{uuid}/backups/{scheduled_backup_uuid}/executions | List backup executions
+*DatabasesApi* | [**listDatabaseStorageBackupExecutions**](doc//DatabasesApi.md#listdatabasestoragebackupexecutions) | **GET** /databases/{uuid}/storages/{storage_uuid}/backups/executions | List database storage backup executions
 *DatabasesApi* | [**listDatabases**](doc//DatabasesApi.md#listdatabases) | **GET** /databases | List
 *DatabasesApi* | [**listEnvsByDatabaseUuid**](doc//DatabasesApi.md#listenvsbydatabaseuuid) | **GET** /databases/{uuid}/envs | List Envs
 *DatabasesApi* | [**listStoragesByDatabaseUuid**](doc//DatabasesApi.md#liststoragesbydatabaseuuid) | **GET** /databases/{uuid}/storages | List Storages
@@ -165,7 +177,6 @@ Class | Method | HTTP request | Description
 *DatabasesApi* | [**uploadDatabaseImport**](doc//DatabasesApi.md#uploaddatabaseimport) | **POST** /databases/{uuid}/imports/uploads | Upload database import
 *DefaultApi* | [**disableApi**](doc//DefaultApi.md#disableapi) | **POST** /disable | Disable API
 *DefaultApi* | [**disableMcp**](doc//DefaultApi.md#disablemcp) | **POST** /mcp/disable | Disable MCP Server
-*DefaultApi* | [**enableApi**](doc//DefaultApi.md#enableapi) | **POST** /enable | Enable API
 *DefaultApi* | [**enableMcp**](doc//DefaultApi.md#enablemcp) | **POST** /mcp/enable | Enable MCP Server
 *DefaultApi* | [**healthcheck**](doc//DefaultApi.md#healthcheck) | **GET** /health | Healthcheck
 *DefaultApi* | [**version**](doc//DefaultApi.md#version) | **GET** /version | Version
@@ -195,6 +206,7 @@ Class | Method | HTTP request | Description
 *GitLabAppsApi* | [**deleteGitlabApp**](doc//GitLabAppsApi.md#deletegitlabapp) | **DELETE** /gitlab-apps/{gitlab_app_id} | Delete GitLab App
 *GitLabAppsApi* | [**listGitlabApps**](doc//GitLabAppsApi.md#listgitlabapps) | **GET** /gitlab-apps | List
 *GitLabAppsApi* | [**updateGitlabApp**](doc//GitLabAppsApi.md#updategitlabapp) | **PATCH** /gitlab-apps/{gitlab_app_id} | Update GitLab App
+*GiteaAppsApi* | [**listGiteaApps**](doc//GiteaAppsApi.md#listgiteaapps) | **GET** /gitea-apps | List
 *HetznerApi* | [**createHetznerServer**](doc//HetznerApi.md#createhetznerserver) | **POST** /servers/hetzner | Create Hetzner Server
 *HetznerApi* | [**getHetznerFirewalls**](doc//HetznerApi.md#gethetznerfirewalls) | **GET** /hetzner/firewalls | Get Hetzner Firewalls
 *HetznerApi* | [**getHetznerImages**](doc//HetznerApi.md#gethetznerimages) | **GET** /hetzner/images | Get Hetzner Images
@@ -202,6 +214,18 @@ Class | Method | HTTP request | Description
 *HetznerApi* | [**getHetznerNetworks**](doc//HetznerApi.md#gethetznernetworks) | **GET** /hetzner/networks | Get Hetzner Networks
 *HetznerApi* | [**getHetznerServerTypes**](doc//HetznerApi.md#gethetznerservertypes) | **GET** /hetzner/server-types | Get Hetzner Server Types
 *HetznerApi* | [**getHetznerSshKeys**](doc//HetznerApi.md#gethetznersshkeys) | **GET** /hetzner/ssh-keys | Get Hetzner SSH Keys
+*HostingerApi* | [**createHostingerServer**](doc//HostingerApi.md#createhostingerserver) | **POST** /servers/hostinger | Purchase a Hostinger VPS and create a linked server
+*HostingerApi* | [**getHostingerCatalog**](doc//HostingerApi.md#gethostingercatalog) | **GET** /hostinger/catalog | Get Hostinger VPS plans and prices
+*HostingerApi* | [**getHostingerDataCenters**](doc//HostingerApi.md#gethostingerdatacenters) | **GET** /hostinger/data-centers | Get Hostinger VPS data centers
+*HostingerApi* | [**getHostingerPostInstallScripts**](doc//HostingerApi.md#gethostingerpostinstallscripts) | **GET** /hostinger/post-install-scripts | Get Hostinger post-install scripts
+*HostingerApi* | [**getHostingerSshKeys**](doc//HostingerApi.md#gethostingersshkeys) | **GET** /hostinger/ssh-keys | Get Hostinger account SSH keys
+*HostingerApi* | [**getHostingerTemplates**](doc//HostingerApi.md#gethostingertemplates) | **GET** /hostinger/templates | Get Hostinger VPS operating system templates
+*IntegrationTokensApi* | [**createSecretManagerIntegrationToken**](doc//IntegrationTokensApi.md#createsecretmanagerintegrationtoken) | **POST** /security/integration-tokens | Create Integration Token
+*IntegrationTokensApi* | [**deleteIntegrationTokenByUuid**](doc//IntegrationTokensApi.md#deleteintegrationtokenbyuuid) | **DELETE** /security/integration-tokens/{uuid} | Delete Integration Token
+*IntegrationTokensApi* | [**getIntegrationTokenByUuid**](doc//IntegrationTokensApi.md#getintegrationtokenbyuuid) | **GET** /security/integration-tokens/{uuid} | Get Integration Token
+*IntegrationTokensApi* | [**listIntegrationTokens**](doc//IntegrationTokensApi.md#listintegrationtokens) | **GET** /security/integration-tokens | List Integration Tokens
+*IntegrationTokensApi* | [**syncIntegrationTokenZones**](doc//IntegrationTokensApi.md#syncintegrationtokenzones) | **POST** /security/integration-tokens/{uuid}/sync-zones | Sync Cloudflare Zones
+*IntegrationTokensApi* | [**updateIntegrationTokenByUuid**](doc//IntegrationTokensApi.md#updateintegrationtokenbyuuid) | **PATCH** /security/integration-tokens/{uuid} | Update Integration Token
 *NotificationsApi* | [**getCurrentTeamDiscordNotifications**](doc//NotificationsApi.md#getcurrentteamdiscordnotifications) | **GET** /notifications/discord | Get Discord notification settings
 *NotificationsApi* | [**getCurrentTeamEmailNotifications**](doc//NotificationsApi.md#getcurrentteamemailnotifications) | **GET** /notifications/email | Get email notification settings
 *NotificationsApi* | [**getCurrentTeamPushoverNotifications**](doc//NotificationsApi.md#getcurrentteampushovernotifications) | **GET** /notifications/pushover | Get Pushover notification settings
@@ -248,9 +272,16 @@ Class | Method | HTTP request | Description
 *ScheduledTasksApi* | [**listScheduledTasksByServiceUuid**](doc//ScheduledTasksApi.md#listscheduledtasksbyserviceuuid) | **GET** /services/{uuid}/scheduled-tasks | List Tasks
 *ScheduledTasksApi* | [**updateScheduledTaskByApplicationUuid**](doc//ScheduledTasksApi.md#updatescheduledtaskbyapplicationuuid) | **PATCH** /applications/{uuid}/scheduled-tasks/{task_uuid} | Update Task
 *ScheduledTasksApi* | [**updateScheduledTaskByServiceUuid**](doc//ScheduledTasksApi.md#updatescheduledtaskbyserviceuuid) | **PATCH** /services/{uuid}/scheduled-tasks/{task_uuid} | Update Task
+*SecretManagersApi* | [**addSecretManagerReference**](doc//SecretManagersApi.md#addsecretmanagerreference) | **POST** /{resource_type}/{uuid}/secret-manager/references | Add Secret Manager Reference
 *SecretManagersApi* | [**configureApplicationSecretManager**](doc//SecretManagersApi.md#configureapplicationsecretmanager) | **PATCH** /applications/{uuid}/secret-manager | Configure Application Secret Manager
-*SecretManagersApi* | [**createSecretManagerIntegrationToken**](doc//SecretManagersApi.md#createsecretmanagerintegrationtoken) | **POST** /security/integration-tokens | Create Secret Manager Token
+*SecretManagersApi* | [**getSecretManagerSource**](doc//SecretManagersApi.md#getsecretmanagersource) | **GET** /{resource_type}/{uuid}/secret-manager | Get Secret Manager Source
+*SecretManagersApi* | [**importSecretManagerReferences**](doc//SecretManagersApi.md#importsecretmanagerreferences) | **POST** /{resource_type}/{uuid}/secret-manager/import | Import Secret Manager References
+*SecretManagersApi* | [**listSecretManagerKeys**](doc//SecretManagersApi.md#listsecretmanagerkeys) | **GET** /{resource_type}/{uuid}/secret-manager/keys | List Secret Manager Keys
+*SecretManagersApi* | [**removeSecretManagerSource**](doc//SecretManagersApi.md#removesecretmanagersource) | **DELETE** /{resource_type}/{uuid}/secret-manager | Remove Secret Manager Source
+*SecretManagersApi* | [**setSecretManagerSource**](doc//SecretManagersApi.md#setsecretmanagersource) | **PATCH** /{resource_type}/{uuid}/secret-manager | Set Secret Manager Source
+*ServersApi* | [**checkServerImport**](doc//ServersApi.md#checkserverimport) | **GET** /servers/import/check | Check server import
 *ServersApi* | [**checkServerRegistryLogin**](doc//ServersApi.md#checkserverregistrylogin) | **POST** /servers/{uuid}/registries/{registry}/check | Check a registry login on a server
+*ServersApi* | [**completeServerTransfer**](doc//ServersApi.md#completeservertransfer) | **POST** /servers/{uuid}/transfer/complete | Mark server transferred
 *ServersApi* | [**createServer**](doc//ServersApi.md#createserver) | **POST** /servers | Create
 *ServersApi* | [**deleteServerByUuid**](doc//ServersApi.md#deleteserverbyuuid) | **DELETE** /servers/{uuid} | Delete
 *ServersApi* | [**disableServerCloudflareTunnel**](doc//ServersApi.md#disableservercloudflaretunnel) | **POST** /servers/{uuid}/cloudflare-tunnel/disable | Disable Cloudflare Tunnel
@@ -260,20 +291,26 @@ Class | Method | HTTP request | Description
 *ServersApi* | [**getServerByUuid**](doc//ServersApi.md#getserverbyuuid) | **GET** /servers/{uuid} | Get
 *ServersApi* | [**getServerCloudflareTunnel**](doc//ServersApi.md#getservercloudflaretunnel) | **GET** /servers/{uuid}/cloudflare-tunnel | Get Cloudflare Tunnel settings
 *ServersApi* | [**getServerDockerCleanup**](doc//ServersApi.md#getserverdockercleanup) | **GET** /servers/{uuid}/docker-cleanup | Get Docker cleanup settings
+*ServersApi* | [**getServerImageScanning**](doc//ServersApi.md#getserverimagescanning) | **GET** /servers/{uuid}/image-scanning | Get image scanning settings
 *ServersApi* | [**getServerLogDrains**](doc//ServersApi.md#getserverlogdrains) | **GET** /servers/{uuid}/log-drains | Get log drain settings
 *ServersApi* | [**getServerProxy**](doc//ServersApi.md#getserverproxy) | **GET** /servers/{uuid}/proxy | Get server proxy
 *ServersApi* | [**getServerSentinel**](doc//ServersApi.md#getserversentinel) | **GET** /servers/{uuid}/sentinel | Get Sentinel settings
+*ServersApi* | [**getServerTransferStatus**](doc//ServersApi.md#getservertransferstatus) | **GET** /servers/{uuid}/transfer | Get server transfer status
+*ServersApi* | [**importServerTransferBundle**](doc//ServersApi.md#importservertransferbundle) | **POST** /servers/import | Import server transfer bundle
 *ServersApi* | [**listServerDockerCleanupExecutions**](doc//ServersApi.md#listserverdockercleanupexecutions) | **GET** /servers/{uuid}/docker-cleanup/executions | List Docker cleanup executions
 *ServersApi* | [**listServerRegistries**](doc//ServersApi.md#listserverregistries) | **GET** /servers/{uuid}/registries | List server registry logins
 *ServersApi* | [**listServers**](doc//ServersApi.md#listservers) | **GET** /servers | List
 *ServersApi* | [**loginServerRegistry**](doc//ServersApi.md#loginserverregistry) | **POST** /servers/{uuid}/registries | Log in to a registry on a server
 *ServersApi* | [**logoutServerRegistry**](doc//ServersApi.md#logoutserverregistry) | **DELETE** /servers/{uuid}/registries/{registry} | Log out from a registry on a server
+*ServersApi* | [**migrateServerBetweenInstances**](doc//ServersApi.md#migrateserverbetweeninstances) | **POST** /servers/{uuid}/migrate | Migrate server to another Coolify instance
+*ServersApi* | [**resetServerHostKeyByUuid**](doc//ServersApi.md#resetserverhostkeybyuuid) | **POST** /servers/{uuid}/host-key/reset | Reset host key
 *ServersApi* | [**restartServerProxy**](doc//ServersApi.md#restartserverproxy) | **POST** /servers/{uuid}/proxy/restart | Restart server proxy
 *ServersApi* | [**runServerDockerCleanup**](doc//ServersApi.md#runserverdockercleanup) | **POST** /servers/{uuid}/docker-cleanup/run | Run Docker cleanup
 *ServersApi* | [**saveServerProxyConfiguration**](doc//ServersApi.md#saveserverproxyconfiguration) | **PUT** /servers/{uuid}/proxy/configuration | Save server proxy configuration
 *ServersApi* | [**updateServerByUuid**](doc//ServersApi.md#updateserverbyuuid) | **PATCH** /servers/{uuid} | Update
 *ServersApi* | [**updateServerCloudflareTunnel**](doc//ServersApi.md#updateservercloudflaretunnel) | **PATCH** /servers/{uuid}/cloudflare-tunnel | Update Cloudflare Tunnel settings
 *ServersApi* | [**updateServerDockerCleanup**](doc//ServersApi.md#updateserverdockercleanup) | **PATCH** /servers/{uuid}/docker-cleanup | Update Docker cleanup settings
+*ServersApi* | [**updateServerImageScanning**](doc//ServersApi.md#updateserverimagescanning) | **PATCH** /servers/{uuid}/image-scanning | Update image scanning settings
 *ServersApi* | [**updateServerLogDrains**](doc//ServersApi.md#updateserverlogdrains) | **PATCH** /servers/{uuid}/log-drains | Update log drain settings
 *ServersApi* | [**updateServerProxy**](doc//ServersApi.md#updateserverproxy) | **PATCH** /servers/{uuid}/proxy | Update server proxy
 *ServersApi* | [**updateServerSentinel**](doc//ServersApi.md#updateserversentinel) | **PATCH** /servers/{uuid}/sentinel | Update Sentinel settings
@@ -309,6 +346,7 @@ Class | Method | HTTP request | Description
 *ServicesApi* | [**getServiceByUuid**](doc//ServicesApi.md#getservicebyuuid) | **GET** /services/{uuid} | Get
 *ServicesApi* | [**getServiceLogsByUuid**](doc//ServicesApi.md#getservicelogsbyuuid) | **GET** /services/{uuid}/logs | Get service logs.
 *ServicesApi* | [**listEnvsByServiceUuid**](doc//ServicesApi.md#listenvsbyserviceuuid) | **GET** /services/{uuid}/envs | List Envs
+*ServicesApi* | [**listServiceStorageBackupExecutions**](doc//ServicesApi.md#listservicestoragebackupexecutions) | **GET** /services/{uuid}/storages/{storage_uuid}/backups/executions | List service storage backup executions
 *ServicesApi* | [**listServices**](doc//ServicesApi.md#listservices) | **GET** /services | List
 *ServicesApi* | [**listStoragesByServiceUuid**](doc//ServicesApi.md#liststoragesbyserviceuuid) | **GET** /services/{uuid}/storages | List Storages
 *ServicesApi* | [**listTagsByServiceUuid**](doc//ServicesApi.md#listtagsbyserviceuuid) | **GET** /services/{uuid}/tags | List Tags
@@ -345,12 +383,17 @@ Class | Method | HTTP request | Description
 *TagsApi* | [**deleteTagByUuid**](doc//TagsApi.md#deletetagbyuuid) | **DELETE** /tags/{uuid} | Delete
 *TagsApi* | [**listTags**](doc//TagsApi.md#listtags) | **GET** /tags | List
 *TagsApi* | [**updateTagByUuid**](doc//TagsApi.md#updatetagbyuuid) | **PATCH** /tags/{uuid} | Update
+*TeamsApi* | [**getCurrentTeamMembersDeprecated**](doc//TeamsApi.md#getcurrentteammembersdeprecated) | **GET** /teams/current/members | Authenticated Team Members
 *TeamsApi* | [**getMembersByTeamId**](doc//TeamsApi.md#getmembersbyteamid) | **GET** /teams/{id}/members | Members
 *TeamsApi* | [**getTeamById**](doc//TeamsApi.md#getteambyid) | **GET** /teams/{id} | Get
 *TeamsApi* | [**getTokenTeam**](doc//TeamsApi.md#gettokenteam) | **GET** /team | Authenticated Team
 *TeamsApi* | [**getTokenTeamMembers**](doc//TeamsApi.md#gettokenteammembers) | **GET** /team/members | Authenticated Team Members
 *TeamsApi* | [**listTeams**](doc//TeamsApi.md#listteams) | **GET** /teams | List
 *TeamsApi* | [**updateTokenTeam**](doc//TeamsApi.md#updatetokenteam) | **PATCH** /team | Update authenticated team
+*VulnerabilitiesApi* | [**getApplicationVulnerabilities**](doc//VulnerabilitiesApi.md#getapplicationvulnerabilities) | **GET** /applications/{uuid}/vulnerabilities | Get application vulnerabilities
+*VulnerabilitiesApi* | [**getDatabaseVulnerabilities**](doc//VulnerabilitiesApi.md#getdatabasevulnerabilities) | **GET** /databases/{uuid}/vulnerabilities | Get database vulnerabilities
+*VulnerabilitiesApi* | [**getServiceVulnerabilities**](doc//VulnerabilitiesApi.md#getservicevulnerabilities) | **GET** /services/{uuid}/vulnerabilities | Get service vulnerabilities
+*VulnerabilitiesApi* | [**listVulnerabilities**](doc//VulnerabilitiesApi.md#listvulnerabilities) | **GET** /vulnerabilities | List vulnerabilities
 *VultrApi* | [**createVultrServer**](doc//VultrApi.md#createvultrserver) | **POST** /servers/vultr | Create Vultr Server
 *VultrApi* | [**getVultrOperatingSystems**](doc//VultrApi.md#getvultroperatingsystems) | **GET** /vultr/os | Get Vultr Operating Systems
 *VultrApi* | [**getVultrPlans**](doc//VultrApi.md#getvultrplans) | **GET** /vultr/plans | Get Vultr Plans
@@ -361,6 +404,7 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [AddApplicationDestinationRequest](doc//AddApplicationDestinationRequest.md)
+ - [AddSecretManagerReferenceRequest](doc//AddSecretManagerReferenceRequest.md)
  - [Application](doc//Application.md)
  - [ApplicationDeploymentQueue](doc//ApplicationDeploymentQueue.md)
  - [ApplicationPreview](doc//ApplicationPreview.md)
@@ -374,7 +418,9 @@ Class | Method | HTTP request | Description
  - [CloneApplicationByUuid201Response](doc//CloneApplicationByUuid201Response.md)
  - [CloneApplicationByUuidRequest](doc//CloneApplicationByUuidRequest.md)
  - [CloneDatabaseByUuidRequest](doc//CloneDatabaseByUuidRequest.md)
+ - [CompleteServerTransferRequest](doc//CompleteServerTransferRequest.md)
  - [ConfigureApplicationSecretManagerRequest](doc//ConfigureApplicationSecretManagerRequest.md)
+ - [CreateApplicationDnsRecord201Response](doc//CreateApplicationDnsRecord201Response.md)
  - [CreateCloudInitScriptRequest](doc//CreateCloudInitScriptRequest.md)
  - [CreateCloudToken201Response](doc//CreateCloudToken201Response.md)
  - [CreateCloudTokenRequest](doc//CreateCloudTokenRequest.md)
@@ -389,6 +435,8 @@ Class | Method | HTTP request | Description
  - [CreateDatabasePostgresqlRequest](doc//CreateDatabasePostgresqlRequest.md)
  - [CreateDatabaseRedisRequest](doc//CreateDatabaseRedisRequest.md)
  - [CreateDatabaseSqliteRequest](doc//CreateDatabaseSqliteRequest.md)
+ - [CreateDigitaloceanServer502Response](doc//CreateDigitaloceanServer502Response.md)
+ - [CreateDnsRecordRequest](doc//CreateDnsRecordRequest.md)
  - [CreateDockerfileApplicationRequest](doc//CreateDockerfileApplicationRequest.md)
  - [CreateDockerimageApplicationRequest](doc//CreateDockerimageApplicationRequest.md)
  - [CreateEnvByApplicationUuid201Response](doc//CreateEnvByApplicationUuid201Response.md)
@@ -407,6 +455,7 @@ Class | Method | HTTP request | Description
  - [CreatePreviewDeploymentByApplicationUuid422Response](doc//CreatePreviewDeploymentByApplicationUuid422Response.md)
  - [CreatePreviewDeploymentByApplicationUuidRequest](doc//CreatePreviewDeploymentByApplicationUuidRequest.md)
  - [CreatePrivateDeployKeyApplicationRequest](doc//CreatePrivateDeployKeyApplicationRequest.md)
+ - [CreatePrivateGiteaAppApplicationRequest](doc//CreatePrivateGiteaAppApplicationRequest.md)
  - [CreatePrivateGithubAppApplicationRequest](doc//CreatePrivateGithubAppApplicationRequest.md)
  - [CreatePrivateKeyRequest](doc//CreatePrivateKeyRequest.md)
  - [CreateProject201Response](doc//CreateProject201Response.md)
@@ -430,12 +479,14 @@ Class | Method | HTTP request | Description
  - [CreateStorageByServiceUuidRequest](doc//CreateStorageByServiceUuidRequest.md)
  - [CreateTagByApplicationUuidRequest](doc//CreateTagByApplicationUuidRequest.md)
  - [CreateTagRequest](doc//CreateTagRequest.md)
- - [CreateTeamSharedEnvRequest](doc//CreateTeamSharedEnvRequest.md)
+ - [Database](doc//Database.md)
+ - [DatabaseDestination](doc//DatabaseDestination.md)
  - [DatabaseImportRequest](doc//DatabaseImportRequest.md)
  - [DatabaseImportRequestOneOf](doc//DatabaseImportRequestOneOf.md)
  - [DatabaseImportRequestOneOf1](doc//DatabaseImportRequestOneOf1.md)
  - [DatabaseImportRequestOneOf2](doc//DatabaseImportRequestOneOf2.md)
  - [DatabaseImportStatus](doc//DatabaseImportStatus.md)
+ - [DatabaseInitScriptsInner](doc//DatabaseInitScriptsInner.md)
  - [DeleteApplicationByUuid200Response](doc//DeleteApplicationByUuid200Response.md)
  - [DeleteBackupConfigurationByUuid200Response](doc//DeleteBackupConfigurationByUuid200Response.md)
  - [DeleteBackupConfigurationByUuid404Response](doc//DeleteBackupConfigurationByUuid404Response.md)
@@ -466,8 +517,8 @@ Class | Method | HTTP request | Description
  - [DisableApi403Response](doc//DisableApi403Response.md)
  - [DisableMcp200Response](doc//DisableMcp200Response.md)
  - [DisableMcp403Response](doc//DisableMcp403Response.md)
- - [EnableApi200Response](doc//EnableApi200Response.md)
- - [EnableApi403Response](doc//EnableApi403Response.md)
+ - [DnsRecordConflict](doc//DnsRecordConflict.md)
+ - [DnsRecordConflictConflict](doc//DnsRecordConflictConflict.md)
  - [EnableMcp200Response](doc//EnableMcp200Response.md)
  - [EnableMcp403Response](doc//EnableMcp403Response.md)
  - [Environment](doc//Environment.md)
@@ -486,9 +537,13 @@ Class | Method | HTTP request | Description
  - [GetResourcesByServerUuid200ResponseInner](doc//GetResourcesByServerUuid200ResponseInner.md)
  - [GetServerCloudflareTunnel200Response](doc//GetServerCloudflareTunnel200Response.md)
  - [GetServerDockerCleanup200Response](doc//GetServerDockerCleanup200Response.md)
+ - [GetServerImageScanning200Response](doc//GetServerImageScanning200Response.md)
  - [GetServerLogDrains200Response](doc//GetServerLogDrains200Response.md)
  - [GetServerProxy200Response](doc//GetServerProxy200Response.md)
  - [GetServerSentinel200Response](doc//GetServerSentinel200Response.md)
+ - [ImportSecretManagerReferences200Response](doc//ImportSecretManagerReferences200Response.md)
+ - [ImportServerTransferBundleRequest](doc//ImportServerTransferBundleRequest.md)
+ - [IntegrationToken](doc//IntegrationToken.md)
  - [ListApplicationRollbackImages200Response](doc//ListApplicationRollbackImages200Response.md)
  - [ListApplicationRollbackImages200ResponseImagesInner](doc//ListApplicationRollbackImages200ResponseImagesInner.md)
  - [ListAuditEvents200Response](doc//ListAuditEvents200Response.md)
@@ -496,22 +551,31 @@ Class | Method | HTTP request | Description
  - [ListBackupExecutions200Response](doc//ListBackupExecutions200Response.md)
  - [ListBackupExecutions200ResponseExecutionsInner](doc//ListBackupExecutions200ResponseExecutionsInner.md)
  - [ListCloudTokens200ResponseInner](doc//ListCloudTokens200ResponseInner.md)
+ - [ListDnsZones200ResponseInner](doc//ListDnsZones200ResponseInner.md)
+ - [ListGiteaApps200ResponseInner](doc//ListGiteaApps200ResponseInner.md)
  - [ListGithubApps200ResponseInner](doc//ListGithubApps200ResponseInner.md)
  - [ListGitlabApps200ResponseInner](doc//ListGitlabApps200ResponseInner.md)
  - [ListPreviewDeploymentsByApplicationUuid401Response](doc//ListPreviewDeploymentsByApplicationUuid401Response.md)
  - [ListPreviewDeploymentsByApplicationUuid404Response](doc//ListPreviewDeploymentsByApplicationUuid404Response.md)
+ - [ListResources200ResponseInner](doc//ListResources200ResponseInner.md)
  - [ListS3Storages200ResponseInner](doc//ListS3Storages200ResponseInner.md)
+ - [ListSecretManagerKeys200Response](doc//ListSecretManagerKeys200Response.md)
  - [ListServerDockerCleanupExecutions200ResponseInner](doc//ListServerDockerCleanupExecutions200ResponseInner.md)
  - [ListServerRegistries200Response](doc//ListServerRegistries200Response.md)
  - [ListServerRegistries200ResponseRegistriesInner](doc//ListServerRegistries200ResponseRegistriesInner.md)
  - [ListServerRegistries200ResponseRegistriesInnerUsedByInner](doc//ListServerRegistries200ResponseRegistriesInnerUsedByInner.md)
  - [ListStoragesByApplicationUuid200Response](doc//ListStoragesByApplicationUuid200Response.md)
+ - [ListVulnerabilities200Response](doc//ListVulnerabilities200Response.md)
+ - [ListVulnerabilities200ResponseResourcesInner](doc//ListVulnerabilities200ResponseResourcesInner.md)
+ - [ListVulnerabilities200ResponseResourcesInnerImages](doc//ListVulnerabilities200ResponseResourcesInnerImages.md)
  - [LoadBranches200Response](doc//LoadBranches200Response.md)
  - [LoadRepositories200Response](doc//LoadRepositories200Response.md)
  - [LoginServerRegistry200Response](doc//LoginServerRegistry200Response.md)
  - [LoginServerRegistryRequest](doc//LoginServerRegistryRequest.md)
  - [LogoutServerRegistry200Response](doc//LogoutServerRegistry200Response.md)
+ - [ManagedDnsRecord](doc//ManagedDnsRecord.md)
  - [MigrateApplicationByUuidRequest](doc//MigrateApplicationByUuidRequest.md)
+ - [MigrateServerBetweenInstancesRequest](doc//MigrateServerBetweenInstancesRequest.md)
  - [MoveApplicationByUuid200Response](doc//MoveApplicationByUuid200Response.md)
  - [MoveApplicationByUuidRequest](doc//MoveApplicationByUuidRequest.md)
  - [MoveDatabaseByUuid200Response](doc//MoveDatabaseByUuid200Response.md)
@@ -520,27 +584,47 @@ Class | Method | HTTP request | Description
  - [PatchServiceDatabaseByServiceAndDatabaseUuidRequest](doc//PatchServiceDatabaseByServiceAndDatabaseUuidRequest.md)
  - [PrivateKey](doc//PrivateKey.md)
  - [Project](doc//Project.md)
+ - [ReleaseApplicationDnsRecord200Response](doc//ReleaseApplicationDnsRecord200Response.md)
+ - [ReplaceDnsRecordRequest](doc//ReplaceDnsRecordRequest.md)
+ - [ResetServerHostKeyByUuid200Response](doc//ResetServerHostKeyByUuid200Response.md)
+ - [ResetServerHostKeyByUuidRequest](doc//ResetServerHostKeyByUuidRequest.md)
+ - [ResourceDnsStatus](doc//ResourceDnsStatus.md)
+ - [ResourceDnsStatusHostnamesInner](doc//ResourceDnsStatusHostnamesInner.md)
+ - [ResourceDnsStatusHostnamesInnerProvidersInner](doc//ResourceDnsStatusHostnamesInnerProvidersInner.md)
+ - [ResourceVulnerabilities](doc//ResourceVulnerabilities.md)
+ - [ResourceVulnerabilitiesFindingsInner](doc//ResourceVulnerabilitiesFindingsInner.md)
+ - [ResourceVulnerabilitiesImagesInner](doc//ResourceVulnerabilitiesImagesInner.md)
+ - [ResourceVulnerabilitiesPagination](doc//ResourceVulnerabilitiesPagination.md)
  - [RestartApplicationByUuid200Response](doc//RestartApplicationByUuid200Response.md)
  - [RestartDatabaseByUuid200Response](doc//RestartDatabaseByUuid200Response.md)
  - [RestartServerProxy200Response](doc//RestartServerProxy200Response.md)
  - [RestartServiceByUuid200Response](doc//RestartServiceByUuid200Response.md)
  - [RollbackApplicationByUuid200Response](doc//RollbackApplicationByUuid200Response.md)
  - [RollbackApplicationByUuidRequest](doc//RollbackApplicationByUuidRequest.md)
+ - [RunApplicationStorageBackup200Response](doc//RunApplicationStorageBackup200Response.md)
  - [RunServerDockerCleanup200Response](doc//RunServerDockerCleanup200Response.md)
  - [RunServerDockerCleanupRequest](doc//RunServerDockerCleanupRequest.md)
  - [SaveServerProxyConfiguration200Response](doc//SaveServerProxyConfiguration200Response.md)
  - [SaveServerProxyConfigurationRequest](doc//SaveServerProxyConfigurationRequest.md)
  - [ScheduledTask](doc//ScheduledTask.md)
  - [ScheduledTaskExecution](doc//ScheduledTaskExecution.md)
+ - [SecretManagerSource](doc//SecretManagerSource.md)
+ - [SecretManagerSourceAvailableTokensInner](doc//SecretManagerSourceAvailableTokensInner.md)
+ - [SecurityStatus](doc//SecurityStatus.md)
+ - [SecurityStatusActionsInner](doc//SecurityStatusActionsInner.md)
  - [Server](doc//Server.md)
  - [ServerSetting](doc//ServerSetting.md)
  - [Service](doc//Service.md)
+ - [SetSecretManagerSourceRequest](doc//SetSecretManagerSourceRequest.md)
+ - [SharedEnvironmentVariableCreateRequest](doc//SharedEnvironmentVariableCreateRequest.md)
+ - [SharedEnvironmentVariableUpdateRequest](doc//SharedEnvironmentVariableUpdateRequest.md)
  - [StartApplicationByUuid200Response](doc//StartApplicationByUuid200Response.md)
  - [StartDatabaseByUuid200Response](doc//StartDatabaseByUuid200Response.md)
  - [StartServiceByUuid200Response](doc//StartServiceByUuid200Response.md)
  - [StopApplicationByUuid200Response](doc//StopApplicationByUuid200Response.md)
  - [StopDatabaseByUuid200Response](doc//StopDatabaseByUuid200Response.md)
  - [StopServiceByUuid200Response](doc//StopServiceByUuid200Response.md)
+ - [SyncIntegrationTokenZones200Response](doc//SyncIntegrationTokenZones200Response.md)
  - [Tag](doc//Tag.md)
  - [Team](doc//Team.md)
  - [UpdateApplicationByUuidRequest](doc//UpdateApplicationByUuidRequest.md)
@@ -559,6 +643,7 @@ Class | Method | HTTP request | Description
  - [UpdateGithubAppRequest](doc//UpdateGithubAppRequest.md)
  - [UpdateGitlabApp200Response](doc//UpdateGitlabApp200Response.md)
  - [UpdateGitlabAppRequest](doc//UpdateGitlabAppRequest.md)
+ - [UpdateIntegrationTokenByUuidRequest](doc//UpdateIntegrationTokenByUuidRequest.md)
  - [UpdatePreviewDomainsByPullRequestIdRequest](doc//UpdatePreviewDomainsByPullRequestIdRequest.md)
  - [UpdatePreviewDomainsByPullRequestIdRequestDockerComposeDomainsInner](doc//UpdatePreviewDomainsByPullRequestIdRequestDockerComposeDomainsInner.md)
  - [UpdatePrivateKeyRequest](doc//UpdatePrivateKeyRequest.md)
@@ -568,6 +653,7 @@ Class | Method | HTTP request | Description
  - [UpdateServerByUuidRequest](doc//UpdateServerByUuidRequest.md)
  - [UpdateServerCloudflareTunnelRequest](doc//UpdateServerCloudflareTunnelRequest.md)
  - [UpdateServerDockerCleanupRequest](doc//UpdateServerDockerCleanupRequest.md)
+ - [UpdateServerImageScanningRequest](doc//UpdateServerImageScanningRequest.md)
  - [UpdateServerLogDrainsRequest](doc//UpdateServerLogDrainsRequest.md)
  - [UpdateServerProxy200Response](doc//UpdateServerProxy200Response.md)
  - [UpdateServerProxyRequest](doc//UpdateServerProxyRequest.md)
@@ -580,6 +666,8 @@ Class | Method | HTTP request | Description
  - [ValidateS3StorageByUuid200Response](doc//ValidateS3StorageByUuid200Response.md)
  - [ValidateServerByUuid201Response](doc//ValidateServerByUuid201Response.md)
  - [ValidateServerByUuidRequest](doc//ValidateServerByUuidRequest.md)
+ - [VolumeBackupExecutionList](doc//VolumeBackupExecutionList.md)
+ - [VolumeBackupExecutionListExecutionsInner](doc//VolumeBackupExecutionListExecutionsInner.md)
  - [VolumeBackupScheduleRequest](doc//VolumeBackupScheduleRequest.md)
  - [VolumeBackupScheduleResponse](doc//VolumeBackupScheduleResponse.md)
 

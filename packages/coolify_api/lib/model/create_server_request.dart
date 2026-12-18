@@ -23,6 +23,7 @@ class CreateServerRequest {
     this.isBuildServer,
     this.instantValidate,
     this.proxyType,
+    this.sshHostKey,
   });
 
   /// The name of the server. Must not contain control characters such as new lines.
@@ -103,6 +104,15 @@ class CreateServerRequest {
   /// The proxy type.
   CreateServerRequestProxyTypeEnum? proxyType;
 
+  /// The SSH host key(s) of the server, as public key lines (for example the content of /etc/ssh/ssh_host_ed25519_key.pub) or known_hosts lines. Without it, Coolify trusts the key that the server sends on the first connection.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? sshHostKey;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is CreateServerRequest &&
     other.name == name &&
@@ -114,7 +124,8 @@ class CreateServerRequest {
     other.serverRole == serverRole &&
     other.isBuildServer == isBuildServer &&
     other.instantValidate == instantValidate &&
-    other.proxyType == proxyType;
+    other.proxyType == proxyType &&
+    other.sshHostKey == sshHostKey;
 
   @override
   int get hashCode =>
@@ -128,10 +139,11 @@ class CreateServerRequest {
     (serverRole == null ? 0 : serverRole!.hashCode) +
     (isBuildServer == null ? 0 : isBuildServer!.hashCode) +
     (instantValidate == null ? 0 : instantValidate!.hashCode) +
-    (proxyType == null ? 0 : proxyType!.hashCode);
+    (proxyType == null ? 0 : proxyType!.hashCode) +
+    (sshHostKey == null ? 0 : sshHostKey!.hashCode);
 
   @override
-  String toString() => 'CreateServerRequest[name=$name, description=$description, ip=$ip, port=$port, user=$user, privateKeyUuid=$privateKeyUuid, serverRole=$serverRole, isBuildServer=$isBuildServer, instantValidate=$instantValidate, proxyType=$proxyType]';
+  String toString() => 'CreateServerRequest[name=$name, description=$description, ip=$ip, port=$port, user=$user, privateKeyUuid=$privateKeyUuid, serverRole=$serverRole, isBuildServer=$isBuildServer, instantValidate=$instantValidate, proxyType=$proxyType, sshHostKey=$sshHostKey]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -185,6 +197,11 @@ class CreateServerRequest {
     } else {
       json[r'proxy_type'] = null;
     }
+    if (this.sshHostKey != null) {
+      json[r'ssh_host_key'] = this.sshHostKey;
+    } else {
+      json[r'ssh_host_key'] = null;
+    }
     return json;
   }
 
@@ -217,6 +234,7 @@ class CreateServerRequest {
         isBuildServer: mapValueOfType<bool>(json, r'is_build_server'),
         instantValidate: mapValueOfType<bool>(json, r'instant_validate'),
         proxyType: CreateServerRequestProxyTypeEnum.fromJson(json[r'proxy_type']),
+        sshHostKey: mapValueOfType<String>(json, r'ssh_host_key'),
       );
     }
     return null;

@@ -317,7 +317,7 @@ class ApplicationsApi {
 
   /// Create Preview Deployment
   ///
-  /// Open a preview deployment for a pull request and queue its deployment. When the preview already exists, it is redeployed. Git based applications need git_type unless they use a GitHub or GitLab App source; Bitbucket also needs commit. Docker Image applications need docker_tag for a new preview.
+  /// Open a preview deployment for a pull request and queue its deployment. When the preview already exists, it is redeployed. A token with the deploy permission can only redeploy an existing preview without changes; opening a preview, changing its pull request URL, git type, or docker tag, or choosing a commit also needs the write permission. Git based applications need git_type unless they use a GitHub or GitLab App source; Bitbucket also needs commit. Docker Image applications need docker_tag for a new preview.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -355,7 +355,7 @@ class ApplicationsApi {
 
   /// Create Preview Deployment
   ///
-  /// Open a preview deployment for a pull request and queue its deployment. When the preview already exists, it is redeployed. Git based applications need git_type unless they use a GitHub or GitLab App source; Bitbucket also needs commit. Docker Image applications need docker_tag for a new preview.
+  /// Open a preview deployment for a pull request and queue its deployment. When the preview already exists, it is redeployed. A token with the deploy permission can only redeploy an existing preview without changes; opening a preview, changing its pull request URL, git type, or docker tag, or choosing a commit also needs the write permission. Git based applications need git_type unless they use a GitHub or GitLab App source; Bitbucket also needs commit. Docker Image applications need docker_tag for a new preview.
   ///
   /// Parameters:
   ///
@@ -423,6 +423,64 @@ class ApplicationsApi {
   ///   Application object that needs to be created.
   Future<CreatePublicApplication201Response?> createPrivateDeployKeyApplication(CreatePrivateDeployKeyApplicationRequest createPrivateDeployKeyApplicationRequest,) async {
     final response = await createPrivateDeployKeyApplicationWithHttpInfo(createPrivateDeployKeyApplicationRequest,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'CreatePublicApplication201Response',) as CreatePublicApplication201Response;
+    
+    }
+    return null;
+  }
+
+  /// Create (Private - Gitea App)
+  ///
+  /// Create new application based on a private repository through a Gitea App.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [CreatePrivateGiteaAppApplicationRequest] createPrivateGiteaAppApplicationRequest (required):
+  ///   Application object that needs to be created.
+  Future<Response> createPrivateGiteaAppApplicationWithHttpInfo(CreatePrivateGiteaAppApplicationRequest createPrivateGiteaAppApplicationRequest,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/applications/private-gitea-app';
+
+    // ignore: prefer_final_locals
+    Object? postBody = createPrivateGiteaAppApplicationRequest;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Create (Private - Gitea App)
+  ///
+  /// Create new application based on a private repository through a Gitea App.
+  ///
+  /// Parameters:
+  ///
+  /// * [CreatePrivateGiteaAppApplicationRequest] createPrivateGiteaAppApplicationRequest (required):
+  ///   Application object that needs to be created.
+  Future<CreatePublicApplication201Response?> createPrivateGiteaAppApplication(CreatePrivateGiteaAppApplicationRequest createPrivateGiteaAppApplicationRequest,) async {
+    final response = await createPrivateGiteaAppApplicationWithHttpInfo(createPrivateGiteaAppApplicationRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -703,7 +761,10 @@ class ApplicationsApi {
   ///
   /// * [bool] deleteConnectedNetworks:
   ///   Delete connected networks.
-  Future<Response> deleteApplicationByUuidWithHttpInfo(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, }) async {
+  ///
+  /// * [bool] deleteBackups:
+  ///   Delete the storage backups, on the server and on S3.
+  Future<Response> deleteApplicationByUuidWithHttpInfo(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteBackups, }) async {
     // ignore: prefer_const_declarations
     final path = r'/applications/{uuid}'
       .replaceAll('{uuid}', uuid);
@@ -726,6 +787,9 @@ class ApplicationsApi {
     }
     if (deleteConnectedNetworks != null) {
       queryParams.addAll(_queryParams('', 'delete_connected_networks', deleteConnectedNetworks));
+    }
+    if (deleteBackups != null) {
+      queryParams.addAll(_queryParams('', 'delete_backups', deleteBackups));
     }
 
     const contentTypes = <String>[];
@@ -762,8 +826,11 @@ class ApplicationsApi {
   ///
   /// * [bool] deleteConnectedNetworks:
   ///   Delete connected networks.
-  Future<DeleteApplicationByUuid200Response?> deleteApplicationByUuid(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, }) async {
-    final response = await deleteApplicationByUuidWithHttpInfo(uuid,  deleteConfigurations: deleteConfigurations, deleteVolumes: deleteVolumes, dockerCleanup: dockerCleanup, deleteConnectedNetworks: deleteConnectedNetworks, );
+  ///
+  /// * [bool] deleteBackups:
+  ///   Delete the storage backups, on the server and on S3.
+  Future<DeleteApplicationByUuid200Response?> deleteApplicationByUuid(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteBackups, }) async {
+    final response = await deleteApplicationByUuidWithHttpInfo(uuid,  deleteConfigurations: deleteConfigurations, deleteVolumes: deleteVolumes, dockerCleanup: dockerCleanup, deleteConnectedNetworks: deleteConnectedNetworks, deleteBackups: deleteBackups, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -1157,6 +1224,12 @@ class ApplicationsApi {
   /// * [String] uuid (required):
   ///   UUID of the application.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
@@ -1164,8 +1237,8 @@ class ApplicationsApi {
   ///   Show timestamps in the logs.
   ///
   /// * [String] serviceName:
-  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no running container matches.
-  Future<Response> getApplicationLogsByUuidWithHttpInfo(String uuid, { String? lines, bool? showTimestamps, String? serviceName, }) async {
+  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no container matches. Stopped containers are included.
+  Future<Response> getApplicationLogsByUuidWithHttpInfo(String uuid, { String? since, String? until, String? lines, bool? showTimestamps, String? serviceName, }) async {
     // ignore: prefer_const_declarations
     final path = r'/applications/{uuid}/logs'
       .replaceAll('{uuid}', uuid);
@@ -1177,6 +1250,12 @@ class ApplicationsApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
+    if (since != null) {
+      queryParams.addAll(_queryParams('', 'since', since));
+    }
+    if (until != null) {
+      queryParams.addAll(_queryParams('', 'until', until));
+    }
     if (lines != null) {
       queryParams.addAll(_queryParams('', 'lines', lines));
     }
@@ -1210,6 +1289,12 @@ class ApplicationsApi {
   /// * [String] uuid (required):
   ///   UUID of the application.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
@@ -1217,9 +1302,9 @@ class ApplicationsApi {
   ///   Show timestamps in the logs.
   ///
   /// * [String] serviceName:
-  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no running container matches.
-  Future<GetApplicationLogsByUuid200Response?> getApplicationLogsByUuid(String uuid, { String? lines, bool? showTimestamps, String? serviceName, }) async {
-    final response = await getApplicationLogsByUuidWithHttpInfo(uuid,  lines: lines, showTimestamps: showTimestamps, serviceName: serviceName, );
+  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no container matches. Stopped containers are included.
+  Future<GetApplicationLogsByUuid200Response?> getApplicationLogsByUuid(String uuid, { String? since, String? until, String? lines, bool? showTimestamps, String? serviceName, }) async {
+    final response = await getApplicationLogsByUuidWithHttpInfo(uuid,  since: since, until: until, lines: lines, showTimestamps: showTimestamps, serviceName: serviceName, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -1247,6 +1332,12 @@ class ApplicationsApi {
   /// * [int] pullRequestId (required):
   ///   Pull request ID of the preview deployment.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
@@ -1254,8 +1345,8 @@ class ApplicationsApi {
   ///   Show timestamps in the logs.
   ///
   /// * [String] serviceName:
-  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no running container matches.
-  Future<Response> getPreviewApplicationLogsByPullRequestIdWithHttpInfo(String uuid, int pullRequestId, { String? lines, bool? showTimestamps, String? serviceName, }) async {
+  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no container matches. Stopped containers are included.
+  Future<Response> getPreviewApplicationLogsByPullRequestIdWithHttpInfo(String uuid, int pullRequestId, { String? since, String? until, String? lines, bool? showTimestamps, String? serviceName, }) async {
     // ignore: prefer_const_declarations
     final path = r'/applications/{uuid}/previews/{pull_request_id}/logs'
       .replaceAll('{uuid}', uuid)
@@ -1268,6 +1359,12 @@ class ApplicationsApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
+    if (since != null) {
+      queryParams.addAll(_queryParams('', 'since', since));
+    }
+    if (until != null) {
+      queryParams.addAll(_queryParams('', 'until', until));
+    }
     if (lines != null) {
       queryParams.addAll(_queryParams('', 'lines', lines));
     }
@@ -1304,6 +1401,12 @@ class ApplicationsApi {
   /// * [int] pullRequestId (required):
   ///   Pull request ID of the preview deployment.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
@@ -1311,9 +1414,9 @@ class ApplicationsApi {
   ///   Show timestamps in the logs.
   ///
   /// * [String] serviceName:
-  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no running container matches.
-  Future<GetApplicationLogsByUuid200Response?> getPreviewApplicationLogsByPullRequestId(String uuid, int pullRequestId, { String? lines, bool? showTimestamps, String? serviceName, }) async {
-    final response = await getPreviewApplicationLogsByPullRequestIdWithHttpInfo(uuid, pullRequestId,  lines: lines, showTimestamps: showTimestamps, serviceName: serviceName, );
+  ///   Return logs only from the container of the Docker Compose service with this name. Returns 404 when no container matches. Stopped containers are included.
+  Future<GetApplicationLogsByUuid200Response?> getPreviewApplicationLogsByPullRequestId(String uuid, int pullRequestId, { String? since, String? until, String? lines, bool? showTimestamps, String? serviceName, }) async {
+    final response = await getPreviewApplicationLogsByPullRequestIdWithHttpInfo(uuid, pullRequestId,  since: since, until: until, lines: lines, showTimestamps: showTimestamps, serviceName: serviceName, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -1446,7 +1549,7 @@ class ApplicationsApi {
 
   /// List Rollback Images
   ///
-  /// List available Docker images for rolling back an application. Returns an empty list when the server is unavailable or remote inspection is not possible.
+  /// List available Docker images for rolling back an application: images on the server (`local`) and, when a Docker registry image name is set, images of recent successful deployments in the registry (`registry`). Returns an empty list when the server is unavailable or remote inspection is not possible.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1482,7 +1585,7 @@ class ApplicationsApi {
 
   /// List Rollback Images
   ///
-  /// List available Docker images for rolling back an application. Returns an empty list when the server is unavailable or remote inspection is not possible.
+  /// List available Docker images for rolling back an application: images on the server (`local`) and, when a Docker registry image name is set, images of recent successful deployments in the registry (`registry`). Returns an empty list when the server is unavailable or remote inspection is not possible.
   ///
   /// Parameters:
   ///
@@ -1498,6 +1601,83 @@ class ApplicationsApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListApplicationRollbackImages200Response',) as ListApplicationRollbackImages200Response;
+    
+    }
+    return null;
+  }
+
+  /// List application storage backup executions
+  ///
+  /// List the runs of the backup schedule of a application storage, newest first. message is returned only for tokens with the read:sensitive or root permission.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [String] storageUuid (required):
+  ///
+  /// * [int] page:
+  ///
+  /// * [int] perPage:
+  Future<Response> listApplicationStorageBackupExecutionsWithHttpInfo(String uuid, String storageUuid, { int? page, int? perPage, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/applications/{uuid}/storages/{storage_uuid}/backups/executions'
+      .replaceAll('{uuid}', uuid)
+      .replaceAll('{storage_uuid}', storageUuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (page != null) {
+      queryParams.addAll(_queryParams('', 'page', page));
+    }
+    if (perPage != null) {
+      queryParams.addAll(_queryParams('', 'per_page', perPage));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// List application storage backup executions
+  ///
+  /// List the runs of the backup schedule of a application storage, newest first. message is returned only for tokens with the read:sensitive or root permission.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [String] storageUuid (required):
+  ///
+  /// * [int] page:
+  ///
+  /// * [int] perPage:
+  Future<VolumeBackupExecutionList?> listApplicationStorageBackupExecutions(String uuid, String storageUuid, { int? page, int? perPage, }) async {
+    final response = await listApplicationStorageBackupExecutionsWithHttpInfo(uuid, storageUuid,  page: page, perPage: perPage, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'VolumeBackupExecutionList',) as VolumeBackupExecutionList;
     
     }
     return null;
@@ -2160,11 +2340,19 @@ class ApplicationsApi {
   /// * [String] uuid (required):
   ///
   /// * [String] storageUuid (required):
-  Future<void> runApplicationStorageBackup(String uuid, String storageUuid,) async {
+  Future<RunApplicationStorageBackup200Response?> runApplicationStorageBackup(String uuid, String storageUuid,) async {
     final response = await runApplicationStorageBackupWithHttpInfo(uuid, storageUuid,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'RunApplicationStorageBackup200Response',) as RunApplicationStorageBackup200Response;
+    
+    }
+    return null;
   }
 
   /// Set application storage backup schedule
@@ -2642,7 +2830,7 @@ class ApplicationsApi {
 
   /// Update Storage
   ///
-  /// Update a persistent storage or file storage by application UUID.
+  /// Update a persistent storage or file storage by application UUID. Changed file content is saved right away and written to the server in the background, so a failed write does not change the response.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -2681,7 +2869,7 @@ class ApplicationsApi {
 
   /// Update Storage
   ///
-  /// Update a persistent storage or file storage by application UUID.
+  /// Update a persistent storage or file storage by application UUID. Changed file content is saved right away and written to the server in the background, so a failed write does not change the response.
   ///
   /// Parameters:
   ///

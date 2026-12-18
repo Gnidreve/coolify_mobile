@@ -14,8 +14,11 @@ class UpdateApplicationByUuidRequest {
   /// Returns a new [UpdateApplicationByUuidRequest] instance.
   UpdateApplicationByUuidRequest({
     this.githubAppUuid,
+    this.giteaAppUuid,
     this.gitRepository,
     this.gitBranch,
+    this.gitHttpsUsername,
+    this.gitHttpsPassword,
     this.portsExposes,
     this.buildPack,
     this.name,
@@ -69,6 +72,7 @@ class UpdateApplicationByUuidRequest {
     this.instantDeploy,
     this.dockerfile,
     this.dockerfileLocation,
+    this.dockerfileTargetBuild,
     this.dockerComposeLocation,
     this.dockerComposeCustomStartCommand,
     this.dockerComposeCustomBuildCommand,
@@ -76,19 +80,31 @@ class UpdateApplicationByUuidRequest {
     this.watchPaths,
     this.useBuildServer,
     this.useBuildSecrets,
+    this.httpBasicAuthHashAlgorithm,
+    this.httpBasicAuthBcryptCost,
+    this.httpBasicAuthArgon2idMemoryCost,
+    this.httpBasicAuthArgon2idTimeCost,
     this.isGitSubmodulesEnabled,
     this.isGitLfsEnabled,
     this.isGitShallowCloneEnabled,
+    this.isAutoCancelQueuedDeploymentsEnabled,
+    this.isAutoCancelBuildingDeploymentsEnabled,
     this.disableBuildCache,
     this.injectBuildArgsToDockerfile,
     this.includeSourceCommitInBuild,
+    this.includeNetworkHostsInBuild,
     this.isEnvSortingEnabled,
+    this.redactAllEnvValuesInLogs,
+    this.includeCoolifyDefaultVariables = true,
     this.isPrDeploymentsPublicEnabled,
     this.stopGracePeriod,
+    this.rollingUpdateDrainSeconds,
     this.dockerImagesToKeep,
     this.isGzipEnabled,
     this.isStripprefixEnabled,
+    this.isPermanentRedirectEnabled,
     this.traefikCertificateResolver,
+    this.isContainerLabelReadonlyEnabled = true,
     this.isRawComposeDeploymentEnabled,
     this.isLogDrainEnabled,
     this.isGpuEnabled,
@@ -97,6 +113,7 @@ class UpdateApplicationByUuidRequest {
     this.gpuDeviceIds,
     this.gpuOptions,
     this.isConsistentContainerNameEnabled,
+    this.isImageScanEnabled,
     this.customInternalName,
     this.customContainerNamePrefix,
     this.previewUrlTemplate,
@@ -116,6 +133,15 @@ class UpdateApplicationByUuidRequest {
   ///
   String? githubAppUuid;
 
+  /// The Gitea App UUID. The source must be connected. Do not send it together with github_app_uuid.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? giteaAppUuid;
+
   /// The git repository URL.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -133,6 +159,12 @@ class UpdateApplicationByUuidRequest {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   String? gitBranch;
+
+  /// Username for HTTPS access to a private repository on a custom Git host. Send null to remove it.
+  String? gitHttpsUsername;
+
+  /// Password or access token for HTTPS access to a private repository on a custom Git host. It is stored encrypted and never returned. Send null or an empty string to remove the credentials.
+  String? gitHttpsPassword;
 
   /// The ports to expose.
   ///
@@ -569,6 +601,9 @@ class UpdateApplicationByUuidRequest {
   ///
   String? dockerfileLocation;
 
+  /// The Docker build target (stage) in the Dockerfile.
+  String? dockerfileTargetBuild;
+
   /// The Docker Compose location.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -620,6 +655,45 @@ class UpdateApplicationByUuidRequest {
   ///
   bool? useBuildSecrets;
 
+  /// Hash algorithm for the HTTP Basic Authentication password. Argon2id needs the Caddy proxy, version 2.11 or newer.
+  UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum? httpBasicAuthHashAlgorithm;
+
+  /// Bcrypt cost for the HTTP Basic Authentication password.
+  ///
+  /// Minimum value: 4
+  /// Maximum value: 14
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? httpBasicAuthBcryptCost;
+
+  /// Argon2id memory cost in KiB for the HTTP Basic Authentication password.
+  ///
+  /// Minimum value: 8192
+  /// Maximum value: 262144
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? httpBasicAuthArgon2idMemoryCost;
+
+  /// Argon2id time cost (iterations) for the HTTP Basic Authentication password.
+  ///
+  /// Minimum value: 1
+  /// Maximum value: 12
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? httpBasicAuthArgon2idTimeCost;
+
   /// Clone Git submodules.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -646,6 +720,24 @@ class UpdateApplicationByUuidRequest {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   bool? isGitShallowCloneEnabled;
+
+  /// Cancel older queued webhook deployments when a newer push arrives. Default: true.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isAutoCancelQueuedDeploymentsEnabled;
+
+  /// Also stop an older webhook deployment that is still building when a newer push arrives. A deployment that already started to replace containers always finishes. This also cancels queued webhook deployments. Default: false.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isAutoCancelBuildingDeploymentsEnabled;
 
   /// Disable the build cache.
   ///
@@ -674,6 +766,15 @@ class UpdateApplicationByUuidRequest {
   ///
   bool? includeSourceCommitInBuild;
 
+  /// Add the containers of the destination network as build hosts.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? includeNetworkHostsInBuild;
+
   /// Sort environment variables.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -682,6 +783,18 @@ class UpdateApplicationByUuidRequest {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   bool? isEnvSortingEnabled;
+
+  /// Redact all environment variable values in logs. When false, only locked (shown once) values are redacted. Requires team admin permissions.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? redactAllEnvValuesInLogs;
+
+  /// Add the predefined COOLIFY_* variables (COOLIFY_URL, COOLIFY_FQDN, ...) to the environment. Requires team admin permissions. Redeploy to apply it.
+  bool includeCoolifyDefaultVariables;
 
   /// Make pull request deployments public.
   ///
@@ -697,6 +810,18 @@ class UpdateApplicationByUuidRequest {
   /// Minimum value: 1
   /// Maximum value: 3600
   int? stopGracePeriod;
+
+  /// Seconds to wait after the new container is healthy before old containers stop during a rolling update. 0 turns the wait off. Default: 5.
+  ///
+  /// Minimum value: 0
+  /// Maximum value: 300
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? rollingUpdateDrainSeconds;
 
   /// Number of Docker images to retain.
   ///
@@ -728,8 +853,20 @@ class UpdateApplicationByUuidRequest {
   ///
   bool? isStripprefixEnabled;
 
+  /// Use permanent redirects (301/308) instead of temporary (302/307) for the HTTP to HTTPS and www redirects. Defaults to false.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isPermanentRedirectEnabled;
+
   /// Traefik certificate resolver for this application. Null uses the server setting, \"none\" uses no resolver.
   String? traefikCertificateResolver;
+
+  /// Let Coolify manage the container labels. True regenerates custom_labels from domains, redirect, and proxy settings. False keeps custom_labels as you set them: domains, redirect, and basic auth changes then do not change the labels.
+  bool isContainerLabelReadonlyEnabled;
 
   /// Deploy the raw Docker Compose definition.
   ///
@@ -759,6 +896,12 @@ class UpdateApplicationByUuidRequest {
   bool? isGpuEnabled;
 
   /// GPU driver name.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
   String? gpuDriver;
 
   /// Number of GPUs to allocate.
@@ -778,6 +921,15 @@ class UpdateApplicationByUuidRequest {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   bool? isConsistentContainerNameEnabled;
+
+  /// Scan the images of the application for vulnerabilities. Needs image scanning on the server. Default true.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isImageScanEnabled;
 
   /// Custom internal container name. Turns is_consistent_container_name_enabled on when that field is not sent; sending it as false together with a name returns 422.
   String? customInternalName;
@@ -838,8 +990,11 @@ class UpdateApplicationByUuidRequest {
   @override
   bool operator ==(Object other) => identical(this, other) || other is UpdateApplicationByUuidRequest &&
     other.githubAppUuid == githubAppUuid &&
+    other.giteaAppUuid == giteaAppUuid &&
     other.gitRepository == gitRepository &&
     other.gitBranch == gitBranch &&
+    other.gitHttpsUsername == gitHttpsUsername &&
+    other.gitHttpsPassword == gitHttpsPassword &&
     other.portsExposes == portsExposes &&
     other.buildPack == buildPack &&
     other.name == name &&
@@ -893,6 +1048,7 @@ class UpdateApplicationByUuidRequest {
     other.instantDeploy == instantDeploy &&
     other.dockerfile == dockerfile &&
     other.dockerfileLocation == dockerfileLocation &&
+    other.dockerfileTargetBuild == dockerfileTargetBuild &&
     other.dockerComposeLocation == dockerComposeLocation &&
     other.dockerComposeCustomStartCommand == dockerComposeCustomStartCommand &&
     other.dockerComposeCustomBuildCommand == dockerComposeCustomBuildCommand &&
@@ -900,19 +1056,31 @@ class UpdateApplicationByUuidRequest {
     other.watchPaths == watchPaths &&
     other.useBuildServer == useBuildServer &&
     other.useBuildSecrets == useBuildSecrets &&
+    other.httpBasicAuthHashAlgorithm == httpBasicAuthHashAlgorithm &&
+    other.httpBasicAuthBcryptCost == httpBasicAuthBcryptCost &&
+    other.httpBasicAuthArgon2idMemoryCost == httpBasicAuthArgon2idMemoryCost &&
+    other.httpBasicAuthArgon2idTimeCost == httpBasicAuthArgon2idTimeCost &&
     other.isGitSubmodulesEnabled == isGitSubmodulesEnabled &&
     other.isGitLfsEnabled == isGitLfsEnabled &&
     other.isGitShallowCloneEnabled == isGitShallowCloneEnabled &&
+    other.isAutoCancelQueuedDeploymentsEnabled == isAutoCancelQueuedDeploymentsEnabled &&
+    other.isAutoCancelBuildingDeploymentsEnabled == isAutoCancelBuildingDeploymentsEnabled &&
     other.disableBuildCache == disableBuildCache &&
     other.injectBuildArgsToDockerfile == injectBuildArgsToDockerfile &&
     other.includeSourceCommitInBuild == includeSourceCommitInBuild &&
+    other.includeNetworkHostsInBuild == includeNetworkHostsInBuild &&
     other.isEnvSortingEnabled == isEnvSortingEnabled &&
+    other.redactAllEnvValuesInLogs == redactAllEnvValuesInLogs &&
+    other.includeCoolifyDefaultVariables == includeCoolifyDefaultVariables &&
     other.isPrDeploymentsPublicEnabled == isPrDeploymentsPublicEnabled &&
     other.stopGracePeriod == stopGracePeriod &&
+    other.rollingUpdateDrainSeconds == rollingUpdateDrainSeconds &&
     other.dockerImagesToKeep == dockerImagesToKeep &&
     other.isGzipEnabled == isGzipEnabled &&
     other.isStripprefixEnabled == isStripprefixEnabled &&
+    other.isPermanentRedirectEnabled == isPermanentRedirectEnabled &&
     other.traefikCertificateResolver == traefikCertificateResolver &&
+    other.isContainerLabelReadonlyEnabled == isContainerLabelReadonlyEnabled &&
     other.isRawComposeDeploymentEnabled == isRawComposeDeploymentEnabled &&
     other.isLogDrainEnabled == isLogDrainEnabled &&
     other.isGpuEnabled == isGpuEnabled &&
@@ -921,6 +1089,7 @@ class UpdateApplicationByUuidRequest {
     other.gpuDeviceIds == gpuDeviceIds &&
     other.gpuOptions == gpuOptions &&
     other.isConsistentContainerNameEnabled == isConsistentContainerNameEnabled &&
+    other.isImageScanEnabled == isImageScanEnabled &&
     other.customInternalName == customInternalName &&
     other.customContainerNamePrefix == customContainerNamePrefix &&
     other.previewUrlTemplate == previewUrlTemplate &&
@@ -934,8 +1103,11 @@ class UpdateApplicationByUuidRequest {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (githubAppUuid == null ? 0 : githubAppUuid!.hashCode) +
+    (giteaAppUuid == null ? 0 : giteaAppUuid!.hashCode) +
     (gitRepository == null ? 0 : gitRepository!.hashCode) +
     (gitBranch == null ? 0 : gitBranch!.hashCode) +
+    (gitHttpsUsername == null ? 0 : gitHttpsUsername!.hashCode) +
+    (gitHttpsPassword == null ? 0 : gitHttpsPassword!.hashCode) +
     (portsExposes == null ? 0 : portsExposes!.hashCode) +
     (buildPack == null ? 0 : buildPack!.hashCode) +
     (name == null ? 0 : name!.hashCode) +
@@ -989,6 +1161,7 @@ class UpdateApplicationByUuidRequest {
     (instantDeploy == null ? 0 : instantDeploy!.hashCode) +
     (dockerfile == null ? 0 : dockerfile!.hashCode) +
     (dockerfileLocation == null ? 0 : dockerfileLocation!.hashCode) +
+    (dockerfileTargetBuild == null ? 0 : dockerfileTargetBuild!.hashCode) +
     (dockerComposeLocation == null ? 0 : dockerComposeLocation!.hashCode) +
     (dockerComposeCustomStartCommand == null ? 0 : dockerComposeCustomStartCommand!.hashCode) +
     (dockerComposeCustomBuildCommand == null ? 0 : dockerComposeCustomBuildCommand!.hashCode) +
@@ -996,19 +1169,31 @@ class UpdateApplicationByUuidRequest {
     (watchPaths == null ? 0 : watchPaths!.hashCode) +
     (useBuildServer == null ? 0 : useBuildServer!.hashCode) +
     (useBuildSecrets == null ? 0 : useBuildSecrets!.hashCode) +
+    (httpBasicAuthHashAlgorithm == null ? 0 : httpBasicAuthHashAlgorithm!.hashCode) +
+    (httpBasicAuthBcryptCost == null ? 0 : httpBasicAuthBcryptCost!.hashCode) +
+    (httpBasicAuthArgon2idMemoryCost == null ? 0 : httpBasicAuthArgon2idMemoryCost!.hashCode) +
+    (httpBasicAuthArgon2idTimeCost == null ? 0 : httpBasicAuthArgon2idTimeCost!.hashCode) +
     (isGitSubmodulesEnabled == null ? 0 : isGitSubmodulesEnabled!.hashCode) +
     (isGitLfsEnabled == null ? 0 : isGitLfsEnabled!.hashCode) +
     (isGitShallowCloneEnabled == null ? 0 : isGitShallowCloneEnabled!.hashCode) +
+    (isAutoCancelQueuedDeploymentsEnabled == null ? 0 : isAutoCancelQueuedDeploymentsEnabled!.hashCode) +
+    (isAutoCancelBuildingDeploymentsEnabled == null ? 0 : isAutoCancelBuildingDeploymentsEnabled!.hashCode) +
     (disableBuildCache == null ? 0 : disableBuildCache!.hashCode) +
     (injectBuildArgsToDockerfile == null ? 0 : injectBuildArgsToDockerfile!.hashCode) +
     (includeSourceCommitInBuild == null ? 0 : includeSourceCommitInBuild!.hashCode) +
+    (includeNetworkHostsInBuild == null ? 0 : includeNetworkHostsInBuild!.hashCode) +
     (isEnvSortingEnabled == null ? 0 : isEnvSortingEnabled!.hashCode) +
+    (redactAllEnvValuesInLogs == null ? 0 : redactAllEnvValuesInLogs!.hashCode) +
+    (includeCoolifyDefaultVariables.hashCode) +
     (isPrDeploymentsPublicEnabled == null ? 0 : isPrDeploymentsPublicEnabled!.hashCode) +
     (stopGracePeriod == null ? 0 : stopGracePeriod!.hashCode) +
+    (rollingUpdateDrainSeconds == null ? 0 : rollingUpdateDrainSeconds!.hashCode) +
     (dockerImagesToKeep == null ? 0 : dockerImagesToKeep!.hashCode) +
     (isGzipEnabled == null ? 0 : isGzipEnabled!.hashCode) +
     (isStripprefixEnabled == null ? 0 : isStripprefixEnabled!.hashCode) +
+    (isPermanentRedirectEnabled == null ? 0 : isPermanentRedirectEnabled!.hashCode) +
     (traefikCertificateResolver == null ? 0 : traefikCertificateResolver!.hashCode) +
+    (isContainerLabelReadonlyEnabled.hashCode) +
     (isRawComposeDeploymentEnabled == null ? 0 : isRawComposeDeploymentEnabled!.hashCode) +
     (isLogDrainEnabled == null ? 0 : isLogDrainEnabled!.hashCode) +
     (isGpuEnabled == null ? 0 : isGpuEnabled!.hashCode) +
@@ -1017,6 +1202,7 @@ class UpdateApplicationByUuidRequest {
     (gpuDeviceIds == null ? 0 : gpuDeviceIds!.hashCode) +
     (gpuOptions == null ? 0 : gpuOptions!.hashCode) +
     (isConsistentContainerNameEnabled == null ? 0 : isConsistentContainerNameEnabled!.hashCode) +
+    (isImageScanEnabled == null ? 0 : isImageScanEnabled!.hashCode) +
     (customInternalName == null ? 0 : customInternalName!.hashCode) +
     (customContainerNamePrefix == null ? 0 : customContainerNamePrefix!.hashCode) +
     (previewUrlTemplate == null ? 0 : previewUrlTemplate!.hashCode) +
@@ -1027,7 +1213,7 @@ class UpdateApplicationByUuidRequest {
     (isPreserveRepositoryEnabled == null ? 0 : isPreserveRepositoryEnabled!.hashCode);
 
   @override
-  String toString() => 'UpdateApplicationByUuidRequest[githubAppUuid=$githubAppUuid, gitRepository=$gitRepository, gitBranch=$gitBranch, portsExposes=$portsExposes, buildPack=$buildPack, name=$name, description=$description, domains=$domains, noindexDomains=$noindexDomains, gitCommitSha=$gitCommitSha, dockerRegistryImageName=$dockerRegistryImageName, dockerRegistryImageTag=$dockerRegistryImageTag, isStatic=$isStatic, isSpa=$isSpa, isAutoDeployEnabled=$isAutoDeployEnabled, isForceHttpsEnabled=$isForceHttpsEnabled, isPreviewDeploymentsEnabled=$isPreviewDeploymentsEnabled, installCommand=$installCommand, buildCommand=$buildCommand, startCommand=$startCommand, portsMappings=$portsMappings, baseDirectory=$baseDirectory, publishDirectory=$publishDirectory, healthCheckEnabled=$healthCheckEnabled, healthCheckPath=$healthCheckPath, healthCheckPort=$healthCheckPort, healthCheckHost=$healthCheckHost, healthCheckMethod=$healthCheckMethod, healthCheckReturnCode=$healthCheckReturnCode, healthCheckScheme=$healthCheckScheme, healthCheckResponseText=$healthCheckResponseText, healthCheckInterval=$healthCheckInterval, healthCheckTimeout=$healthCheckTimeout, healthCheckRetries=$healthCheckRetries, healthCheckStartPeriod=$healthCheckStartPeriod, limitsMemory=$limitsMemory, limitsMemorySwap=$limitsMemorySwap, limitsMemorySwappiness=$limitsMemorySwappiness, limitsMemoryReservation=$limitsMemoryReservation, limitsCpus=$limitsCpus, limitsCpuset=$limitsCpuset, limitsCpuShares=$limitsCpuShares, customLabels=$customLabels, customDockerRunOptions=$customDockerRunOptions, postDeploymentCommand=$postDeploymentCommand, postDeploymentCommandContainer=$postDeploymentCommandContainer, preDeploymentCommand=$preDeploymentCommand, preDeploymentCommandContainer=$preDeploymentCommandContainer, manualWebhookSecretGithub=$manualWebhookSecretGithub, manualWebhookSecretGitlab=$manualWebhookSecretGitlab, manualWebhookSecretBitbucket=$manualWebhookSecretBitbucket, manualWebhookSecretGitea=$manualWebhookSecretGitea, redirect=$redirect, instantDeploy=$instantDeploy, dockerfile=$dockerfile, dockerfileLocation=$dockerfileLocation, dockerComposeLocation=$dockerComposeLocation, dockerComposeCustomStartCommand=$dockerComposeCustomStartCommand, dockerComposeCustomBuildCommand=$dockerComposeCustomBuildCommand, dockerComposeDomains=$dockerComposeDomains, watchPaths=$watchPaths, useBuildServer=$useBuildServer, useBuildSecrets=$useBuildSecrets, isGitSubmodulesEnabled=$isGitSubmodulesEnabled, isGitLfsEnabled=$isGitLfsEnabled, isGitShallowCloneEnabled=$isGitShallowCloneEnabled, disableBuildCache=$disableBuildCache, injectBuildArgsToDockerfile=$injectBuildArgsToDockerfile, includeSourceCommitInBuild=$includeSourceCommitInBuild, isEnvSortingEnabled=$isEnvSortingEnabled, isPrDeploymentsPublicEnabled=$isPrDeploymentsPublicEnabled, stopGracePeriod=$stopGracePeriod, dockerImagesToKeep=$dockerImagesToKeep, isGzipEnabled=$isGzipEnabled, isStripprefixEnabled=$isStripprefixEnabled, traefikCertificateResolver=$traefikCertificateResolver, isRawComposeDeploymentEnabled=$isRawComposeDeploymentEnabled, isLogDrainEnabled=$isLogDrainEnabled, isGpuEnabled=$isGpuEnabled, gpuDriver=$gpuDriver, gpuCount=$gpuCount, gpuDeviceIds=$gpuDeviceIds, gpuOptions=$gpuOptions, isConsistentContainerNameEnabled=$isConsistentContainerNameEnabled, customInternalName=$customInternalName, customContainerNamePrefix=$customContainerNamePrefix, previewUrlTemplate=$previewUrlTemplate, maxRestartCount=$maxRestartCount, connectToDockerNetwork=$connectToDockerNetwork, forceDomainOverride=$forceDomainOverride, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, isPreserveRepositoryEnabled=$isPreserveRepositoryEnabled]';
+  String toString() => 'UpdateApplicationByUuidRequest[githubAppUuid=$githubAppUuid, giteaAppUuid=$giteaAppUuid, gitRepository=$gitRepository, gitBranch=$gitBranch, gitHttpsUsername=$gitHttpsUsername, gitHttpsPassword=$gitHttpsPassword, portsExposes=$portsExposes, buildPack=$buildPack, name=$name, description=$description, domains=$domains, noindexDomains=$noindexDomains, gitCommitSha=$gitCommitSha, dockerRegistryImageName=$dockerRegistryImageName, dockerRegistryImageTag=$dockerRegistryImageTag, isStatic=$isStatic, isSpa=$isSpa, isAutoDeployEnabled=$isAutoDeployEnabled, isForceHttpsEnabled=$isForceHttpsEnabled, isPreviewDeploymentsEnabled=$isPreviewDeploymentsEnabled, installCommand=$installCommand, buildCommand=$buildCommand, startCommand=$startCommand, portsMappings=$portsMappings, baseDirectory=$baseDirectory, publishDirectory=$publishDirectory, healthCheckEnabled=$healthCheckEnabled, healthCheckPath=$healthCheckPath, healthCheckPort=$healthCheckPort, healthCheckHost=$healthCheckHost, healthCheckMethod=$healthCheckMethod, healthCheckReturnCode=$healthCheckReturnCode, healthCheckScheme=$healthCheckScheme, healthCheckResponseText=$healthCheckResponseText, healthCheckInterval=$healthCheckInterval, healthCheckTimeout=$healthCheckTimeout, healthCheckRetries=$healthCheckRetries, healthCheckStartPeriod=$healthCheckStartPeriod, limitsMemory=$limitsMemory, limitsMemorySwap=$limitsMemorySwap, limitsMemorySwappiness=$limitsMemorySwappiness, limitsMemoryReservation=$limitsMemoryReservation, limitsCpus=$limitsCpus, limitsCpuset=$limitsCpuset, limitsCpuShares=$limitsCpuShares, customLabels=$customLabels, customDockerRunOptions=$customDockerRunOptions, postDeploymentCommand=$postDeploymentCommand, postDeploymentCommandContainer=$postDeploymentCommandContainer, preDeploymentCommand=$preDeploymentCommand, preDeploymentCommandContainer=$preDeploymentCommandContainer, manualWebhookSecretGithub=$manualWebhookSecretGithub, manualWebhookSecretGitlab=$manualWebhookSecretGitlab, manualWebhookSecretBitbucket=$manualWebhookSecretBitbucket, manualWebhookSecretGitea=$manualWebhookSecretGitea, redirect=$redirect, instantDeploy=$instantDeploy, dockerfile=$dockerfile, dockerfileLocation=$dockerfileLocation, dockerfileTargetBuild=$dockerfileTargetBuild, dockerComposeLocation=$dockerComposeLocation, dockerComposeCustomStartCommand=$dockerComposeCustomStartCommand, dockerComposeCustomBuildCommand=$dockerComposeCustomBuildCommand, dockerComposeDomains=$dockerComposeDomains, watchPaths=$watchPaths, useBuildServer=$useBuildServer, useBuildSecrets=$useBuildSecrets, httpBasicAuthHashAlgorithm=$httpBasicAuthHashAlgorithm, httpBasicAuthBcryptCost=$httpBasicAuthBcryptCost, httpBasicAuthArgon2idMemoryCost=$httpBasicAuthArgon2idMemoryCost, httpBasicAuthArgon2idTimeCost=$httpBasicAuthArgon2idTimeCost, isGitSubmodulesEnabled=$isGitSubmodulesEnabled, isGitLfsEnabled=$isGitLfsEnabled, isGitShallowCloneEnabled=$isGitShallowCloneEnabled, isAutoCancelQueuedDeploymentsEnabled=$isAutoCancelQueuedDeploymentsEnabled, isAutoCancelBuildingDeploymentsEnabled=$isAutoCancelBuildingDeploymentsEnabled, disableBuildCache=$disableBuildCache, injectBuildArgsToDockerfile=$injectBuildArgsToDockerfile, includeSourceCommitInBuild=$includeSourceCommitInBuild, includeNetworkHostsInBuild=$includeNetworkHostsInBuild, isEnvSortingEnabled=$isEnvSortingEnabled, redactAllEnvValuesInLogs=$redactAllEnvValuesInLogs, includeCoolifyDefaultVariables=$includeCoolifyDefaultVariables, isPrDeploymentsPublicEnabled=$isPrDeploymentsPublicEnabled, stopGracePeriod=$stopGracePeriod, rollingUpdateDrainSeconds=$rollingUpdateDrainSeconds, dockerImagesToKeep=$dockerImagesToKeep, isGzipEnabled=$isGzipEnabled, isStripprefixEnabled=$isStripprefixEnabled, isPermanentRedirectEnabled=$isPermanentRedirectEnabled, traefikCertificateResolver=$traefikCertificateResolver, isContainerLabelReadonlyEnabled=$isContainerLabelReadonlyEnabled, isRawComposeDeploymentEnabled=$isRawComposeDeploymentEnabled, isLogDrainEnabled=$isLogDrainEnabled, isGpuEnabled=$isGpuEnabled, gpuDriver=$gpuDriver, gpuCount=$gpuCount, gpuDeviceIds=$gpuDeviceIds, gpuOptions=$gpuOptions, isConsistentContainerNameEnabled=$isConsistentContainerNameEnabled, isImageScanEnabled=$isImageScanEnabled, customInternalName=$customInternalName, customContainerNamePrefix=$customContainerNamePrefix, previewUrlTemplate=$previewUrlTemplate, maxRestartCount=$maxRestartCount, connectToDockerNetwork=$connectToDockerNetwork, forceDomainOverride=$forceDomainOverride, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, isPreserveRepositoryEnabled=$isPreserveRepositoryEnabled]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -1035,6 +1221,11 @@ class UpdateApplicationByUuidRequest {
       json[r'github_app_uuid'] = this.githubAppUuid;
     } else {
       json[r'github_app_uuid'] = null;
+    }
+    if (this.giteaAppUuid != null) {
+      json[r'gitea_app_uuid'] = this.giteaAppUuid;
+    } else {
+      json[r'gitea_app_uuid'] = null;
     }
     if (this.gitRepository != null) {
       json[r'git_repository'] = this.gitRepository;
@@ -1045,6 +1236,16 @@ class UpdateApplicationByUuidRequest {
       json[r'git_branch'] = this.gitBranch;
     } else {
       json[r'git_branch'] = null;
+    }
+    if (this.gitHttpsUsername != null) {
+      json[r'git_https_username'] = this.gitHttpsUsername;
+    } else {
+      json[r'git_https_username'] = null;
+    }
+    if (this.gitHttpsPassword != null) {
+      json[r'git_https_password'] = this.gitHttpsPassword;
+    } else {
+      json[r'git_https_password'] = null;
     }
     if (this.portsExposes != null) {
       json[r'ports_exposes'] = this.portsExposes;
@@ -1307,6 +1508,11 @@ class UpdateApplicationByUuidRequest {
     } else {
       json[r'dockerfile_location'] = null;
     }
+    if (this.dockerfileTargetBuild != null) {
+      json[r'dockerfile_target_build'] = this.dockerfileTargetBuild;
+    } else {
+      json[r'dockerfile_target_build'] = null;
+    }
     if (this.dockerComposeLocation != null) {
       json[r'docker_compose_location'] = this.dockerComposeLocation;
     } else {
@@ -1338,6 +1544,26 @@ class UpdateApplicationByUuidRequest {
     } else {
       json[r'use_build_secrets'] = null;
     }
+    if (this.httpBasicAuthHashAlgorithm != null) {
+      json[r'http_basic_auth_hash_algorithm'] = this.httpBasicAuthHashAlgorithm;
+    } else {
+      json[r'http_basic_auth_hash_algorithm'] = null;
+    }
+    if (this.httpBasicAuthBcryptCost != null) {
+      json[r'http_basic_auth_bcrypt_cost'] = this.httpBasicAuthBcryptCost;
+    } else {
+      json[r'http_basic_auth_bcrypt_cost'] = null;
+    }
+    if (this.httpBasicAuthArgon2idMemoryCost != null) {
+      json[r'http_basic_auth_argon2id_memory_cost'] = this.httpBasicAuthArgon2idMemoryCost;
+    } else {
+      json[r'http_basic_auth_argon2id_memory_cost'] = null;
+    }
+    if (this.httpBasicAuthArgon2idTimeCost != null) {
+      json[r'http_basic_auth_argon2id_time_cost'] = this.httpBasicAuthArgon2idTimeCost;
+    } else {
+      json[r'http_basic_auth_argon2id_time_cost'] = null;
+    }
     if (this.isGitSubmodulesEnabled != null) {
       json[r'is_git_submodules_enabled'] = this.isGitSubmodulesEnabled;
     } else {
@@ -1352,6 +1578,16 @@ class UpdateApplicationByUuidRequest {
       json[r'is_git_shallow_clone_enabled'] = this.isGitShallowCloneEnabled;
     } else {
       json[r'is_git_shallow_clone_enabled'] = null;
+    }
+    if (this.isAutoCancelQueuedDeploymentsEnabled != null) {
+      json[r'is_auto_cancel_queued_deployments_enabled'] = this.isAutoCancelQueuedDeploymentsEnabled;
+    } else {
+      json[r'is_auto_cancel_queued_deployments_enabled'] = null;
+    }
+    if (this.isAutoCancelBuildingDeploymentsEnabled != null) {
+      json[r'is_auto_cancel_building_deployments_enabled'] = this.isAutoCancelBuildingDeploymentsEnabled;
+    } else {
+      json[r'is_auto_cancel_building_deployments_enabled'] = null;
     }
     if (this.disableBuildCache != null) {
       json[r'disable_build_cache'] = this.disableBuildCache;
@@ -1368,11 +1604,22 @@ class UpdateApplicationByUuidRequest {
     } else {
       json[r'include_source_commit_in_build'] = null;
     }
+    if (this.includeNetworkHostsInBuild != null) {
+      json[r'include_network_hosts_in_build'] = this.includeNetworkHostsInBuild;
+    } else {
+      json[r'include_network_hosts_in_build'] = null;
+    }
     if (this.isEnvSortingEnabled != null) {
       json[r'is_env_sorting_enabled'] = this.isEnvSortingEnabled;
     } else {
       json[r'is_env_sorting_enabled'] = null;
     }
+    if (this.redactAllEnvValuesInLogs != null) {
+      json[r'redact_all_env_values_in_logs'] = this.redactAllEnvValuesInLogs;
+    } else {
+      json[r'redact_all_env_values_in_logs'] = null;
+    }
+      json[r'include_coolify_default_variables'] = this.includeCoolifyDefaultVariables;
     if (this.isPrDeploymentsPublicEnabled != null) {
       json[r'is_pr_deployments_public_enabled'] = this.isPrDeploymentsPublicEnabled;
     } else {
@@ -1382,6 +1629,11 @@ class UpdateApplicationByUuidRequest {
       json[r'stop_grace_period'] = this.stopGracePeriod;
     } else {
       json[r'stop_grace_period'] = null;
+    }
+    if (this.rollingUpdateDrainSeconds != null) {
+      json[r'rolling_update_drain_seconds'] = this.rollingUpdateDrainSeconds;
+    } else {
+      json[r'rolling_update_drain_seconds'] = null;
     }
     if (this.dockerImagesToKeep != null) {
       json[r'docker_images_to_keep'] = this.dockerImagesToKeep;
@@ -1398,11 +1650,17 @@ class UpdateApplicationByUuidRequest {
     } else {
       json[r'is_stripprefix_enabled'] = null;
     }
+    if (this.isPermanentRedirectEnabled != null) {
+      json[r'is_permanent_redirect_enabled'] = this.isPermanentRedirectEnabled;
+    } else {
+      json[r'is_permanent_redirect_enabled'] = null;
+    }
     if (this.traefikCertificateResolver != null) {
       json[r'traefik_certificate_resolver'] = this.traefikCertificateResolver;
     } else {
       json[r'traefik_certificate_resolver'] = null;
     }
+      json[r'is_container_label_readonly_enabled'] = this.isContainerLabelReadonlyEnabled;
     if (this.isRawComposeDeploymentEnabled != null) {
       json[r'is_raw_compose_deployment_enabled'] = this.isRawComposeDeploymentEnabled;
     } else {
@@ -1442,6 +1700,11 @@ class UpdateApplicationByUuidRequest {
       json[r'is_consistent_container_name_enabled'] = this.isConsistentContainerNameEnabled;
     } else {
       json[r'is_consistent_container_name_enabled'] = null;
+    }
+    if (this.isImageScanEnabled != null) {
+      json[r'is_image_scan_enabled'] = this.isImageScanEnabled;
+    } else {
+      json[r'is_image_scan_enabled'] = null;
     }
     if (this.customInternalName != null) {
       json[r'custom_internal_name'] = this.customInternalName;
@@ -1502,8 +1765,11 @@ class UpdateApplicationByUuidRequest {
 
       return UpdateApplicationByUuidRequest(
         githubAppUuid: mapValueOfType<String>(json, r'github_app_uuid'),
+        giteaAppUuid: mapValueOfType<String>(json, r'gitea_app_uuid'),
         gitRepository: mapValueOfType<String>(json, r'git_repository'),
         gitBranch: mapValueOfType<String>(json, r'git_branch'),
+        gitHttpsUsername: mapValueOfType<String>(json, r'git_https_username'),
+        gitHttpsPassword: mapValueOfType<String>(json, r'git_https_password'),
         portsExposes: mapValueOfType<String>(json, r'ports_exposes'),
         buildPack: UpdateApplicationByUuidRequestBuildPackEnum.fromJson(json[r'build_pack']),
         name: mapValueOfType<String>(json, r'name'),
@@ -1559,6 +1825,7 @@ class UpdateApplicationByUuidRequest {
         instantDeploy: mapValueOfType<bool>(json, r'instant_deploy'),
         dockerfile: mapValueOfType<String>(json, r'dockerfile'),
         dockerfileLocation: mapValueOfType<String>(json, r'dockerfile_location'),
+        dockerfileTargetBuild: mapValueOfType<String>(json, r'dockerfile_target_build'),
         dockerComposeLocation: mapValueOfType<String>(json, r'docker_compose_location'),
         dockerComposeCustomStartCommand: mapValueOfType<String>(json, r'docker_compose_custom_start_command'),
         dockerComposeCustomBuildCommand: mapValueOfType<String>(json, r'docker_compose_custom_build_command'),
@@ -1566,19 +1833,31 @@ class UpdateApplicationByUuidRequest {
         watchPaths: mapValueOfType<String>(json, r'watch_paths'),
         useBuildServer: mapValueOfType<bool>(json, r'use_build_server'),
         useBuildSecrets: mapValueOfType<bool>(json, r'use_build_secrets'),
+        httpBasicAuthHashAlgorithm: UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum.fromJson(json[r'http_basic_auth_hash_algorithm']),
+        httpBasicAuthBcryptCost: mapValueOfType<int>(json, r'http_basic_auth_bcrypt_cost'),
+        httpBasicAuthArgon2idMemoryCost: mapValueOfType<int>(json, r'http_basic_auth_argon2id_memory_cost'),
+        httpBasicAuthArgon2idTimeCost: mapValueOfType<int>(json, r'http_basic_auth_argon2id_time_cost'),
         isGitSubmodulesEnabled: mapValueOfType<bool>(json, r'is_git_submodules_enabled'),
         isGitLfsEnabled: mapValueOfType<bool>(json, r'is_git_lfs_enabled'),
         isGitShallowCloneEnabled: mapValueOfType<bool>(json, r'is_git_shallow_clone_enabled'),
+        isAutoCancelQueuedDeploymentsEnabled: mapValueOfType<bool>(json, r'is_auto_cancel_queued_deployments_enabled'),
+        isAutoCancelBuildingDeploymentsEnabled: mapValueOfType<bool>(json, r'is_auto_cancel_building_deployments_enabled'),
         disableBuildCache: mapValueOfType<bool>(json, r'disable_build_cache'),
         injectBuildArgsToDockerfile: mapValueOfType<bool>(json, r'inject_build_args_to_dockerfile'),
         includeSourceCommitInBuild: mapValueOfType<bool>(json, r'include_source_commit_in_build'),
+        includeNetworkHostsInBuild: mapValueOfType<bool>(json, r'include_network_hosts_in_build'),
         isEnvSortingEnabled: mapValueOfType<bool>(json, r'is_env_sorting_enabled'),
+        redactAllEnvValuesInLogs: mapValueOfType<bool>(json, r'redact_all_env_values_in_logs'),
+        includeCoolifyDefaultVariables: mapValueOfType<bool>(json, r'include_coolify_default_variables') ?? true,
         isPrDeploymentsPublicEnabled: mapValueOfType<bool>(json, r'is_pr_deployments_public_enabled'),
         stopGracePeriod: mapValueOfType<int>(json, r'stop_grace_period'),
+        rollingUpdateDrainSeconds: mapValueOfType<int>(json, r'rolling_update_drain_seconds'),
         dockerImagesToKeep: mapValueOfType<int>(json, r'docker_images_to_keep'),
         isGzipEnabled: mapValueOfType<bool>(json, r'is_gzip_enabled'),
         isStripprefixEnabled: mapValueOfType<bool>(json, r'is_stripprefix_enabled'),
+        isPermanentRedirectEnabled: mapValueOfType<bool>(json, r'is_permanent_redirect_enabled'),
         traefikCertificateResolver: mapValueOfType<String>(json, r'traefik_certificate_resolver'),
+        isContainerLabelReadonlyEnabled: mapValueOfType<bool>(json, r'is_container_label_readonly_enabled') ?? true,
         isRawComposeDeploymentEnabled: mapValueOfType<bool>(json, r'is_raw_compose_deployment_enabled'),
         isLogDrainEnabled: mapValueOfType<bool>(json, r'is_log_drain_enabled'),
         isGpuEnabled: mapValueOfType<bool>(json, r'is_gpu_enabled'),
@@ -1587,6 +1866,7 @@ class UpdateApplicationByUuidRequest {
         gpuDeviceIds: mapValueOfType<String>(json, r'gpu_device_ids'),
         gpuOptions: mapValueOfType<String>(json, r'gpu_options'),
         isConsistentContainerNameEnabled: mapValueOfType<bool>(json, r'is_consistent_container_name_enabled'),
+        isImageScanEnabled: mapValueOfType<bool>(json, r'is_image_scan_enabled'),
         customInternalName: mapValueOfType<String>(json, r'custom_internal_name'),
         customContainerNamePrefix: mapValueOfType<String>(json, r'custom_container_name_prefix'),
         previewUrlTemplate: mapValueOfType<String>(json, r'preview_url_template'),
@@ -1802,6 +2082,80 @@ class UpdateApplicationByUuidRequestRedirectEnumTypeTransformer {
 
   /// Singleton [UpdateApplicationByUuidRequestRedirectEnumTypeTransformer] instance.
   static UpdateApplicationByUuidRequestRedirectEnumTypeTransformer? _instance;
+}
+
+
+/// Hash algorithm for the HTTP Basic Authentication password. Argon2id needs the Caddy proxy, version 2.11 or newer.
+class UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum {
+  /// Instantiate a new enum with the provided [value].
+  const UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const bcrypt = UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum._(r'bcrypt');
+  static const argon2id = UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum._(r'argon2id');
+
+  /// List of all possible values in this [enum][UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum].
+  static const values = <UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum>[
+    bcrypt,
+    argon2id,
+  ];
+
+  static UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum? fromJson(dynamic value) => UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnumTypeTransformer().decode(value);
+
+  static List<UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum] to String,
+/// and [decode] dynamic data back to [UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum].
+class UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnumTypeTransformer {
+  factory UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnumTypeTransformer() => _instance ??= const UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnumTypeTransformer._();
+
+  const UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnumTypeTransformer._();
+
+  String encode(UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'bcrypt': return UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum.bcrypt;
+        case r'argon2id': return UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnum.argon2id;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnumTypeTransformer] instance.
+  static UpdateApplicationByUuidRequestHttpBasicAuthHashAlgorithmEnumTypeTransformer? _instance;
 }
 
 

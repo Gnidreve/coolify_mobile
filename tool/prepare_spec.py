@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Turns docs/openapi.json into a spec the Dart generator can digest.
+"""Turns openapi.yaml (or a .json spec) into a spec the Dart generator can digest.
 
 The Coolify spec is OpenAPI 3.1 but only uses 3.0 constructs, and the Dart
 generator of openapi-generator 7.x crashes on 3.1. A few schemas are also too
 loose or wrong for it; each fix below documents why.
 
-Usage: prepare_spec.py <in.json> <out.json>
+Usage: prepare_spec.py <in.yaml|in.json> <out.json>  (YAML needs PyYAML)
 """
 import json
 import sys
@@ -22,7 +22,11 @@ def walk(node, fn):
 
 
 def main(src, dst):
-    spec = json.load(open(src))
+    if src.endswith(('.yaml', '.yml')):
+        import yaml
+        spec = yaml.safe_load(open(src))
+    else:
+        spec = json.load(open(src))
     spec['openapi'] = '3.0.3'
 
     # `lines` is `oneOf [integer, "all"]`, which the generator turns into an
@@ -59,6 +63,36 @@ def main(src, dst):
             errors['additionalProperties'] = True
 
     walk(spec, loosen)
+
+    # The generator cannot digest three kinds of enums and emits code that does
+    # not compile: an enum with a default (`Object` instead of the enum type),
+    # numeric enums (the values become strings in a `num` constructor) and an
+    # array of enums (a missing enum class). Keep the values as plain text in
+    # the description and drop the enum, so the field is a plain string,
+    # number or list of strings. The server validates the values anyway.
+    def drop_unsupported_enum(node):
+        values = node.get('enum')
+        if not isinstance(values, list):
+            return
+        numeric = node.get('type') in ('number', 'integer')
+        if numeric or 'default' in node:
+            del node['enum']
+            node['description'] = (
+                f"{node.get('description', '')} Allowed: "
+                + ', '.join(str(v) for v in values) + '.'
+            ).strip()
+
+    def drop_array_enum(node):
+        items = node.get('items')
+        if node.get('type') == 'array' and isinstance(items, dict) \
+                and 'enum' in items:
+            allowed = ', '.join(str(v) for v in items.pop('enum'))
+            node['description'] = (
+                f"{node.get('description', '')} Allowed items: {allowed}."
+            ).strip()
+
+    walk(spec, drop_unsupported_enum)
+    walk(spec, drop_array_enum)
 
     # Documented as returning `Application`, but it returns deployments.
     # (The app additionally decodes this endpoint by hand, see DeploymentsApi.)

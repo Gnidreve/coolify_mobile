@@ -194,7 +194,7 @@ class S3StoragesApi {
 
   /// List S3 Storages
   ///
-  /// List all S3 storages for the authenticated team.
+  /// List all backup storages (S3, SFTP, FTPS, and WebDAV) for the authenticated team.
   ///
   /// Note: This method returns the HTTP [Response].
   Future<Response> listS3StoragesWithHttpInfo() async {
@@ -224,7 +224,7 @@ class S3StoragesApi {
 
   /// List S3 Storages
   ///
-  /// List all S3 storages for the authenticated team.
+  /// List all backup storages (S3, SFTP, FTPS, and WebDAV) for the authenticated team.
   Future<List<ListS3Storages200ResponseInner>?> listS3Storages() async {
     final response = await listS3StoragesWithHttpInfo();
     if (response.statusCode >= HttpStatus.badRequest) {
@@ -245,7 +245,7 @@ class S3StoragesApi {
 
   /// Update S3 Storage
   ///
-  /// Update S3 storage by UUID.
+  /// Update S3 storage by UUID. The type cannot change, and only the fields of the storage type are accepted.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -284,7 +284,7 @@ class S3StoragesApi {
 
   /// Update S3 Storage
   ///
-  /// Update S3 storage by UUID.
+  /// Update S3 storage by UUID. The type cannot change, and only the fields of the storage type are accepted.
   ///
   /// Parameters:
   ///
@@ -310,7 +310,7 @@ class S3StoragesApi {
 
   /// Validate S3 Storage
   ///
-  /// Validate an S3 storage connection using ListObjectsV2.
+  /// Validate a storage connection. S3: lists the bucket (ListObjectsV2). SFTP, FTPS, and WebDAV: lists the backup directory; for SFTP, the first successful validation pins the host key of the server.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -346,7 +346,7 @@ class S3StoragesApi {
 
   /// Validate S3 Storage
   ///
-  /// Validate an S3 storage connection using ListObjectsV2.
+  /// Validate a storage connection. S3: lists the bucket (ListObjectsV2). SFTP, FTPS, and WebDAV: lists the backup directory; for SFTP, the first successful validation pins the host key of the server.
   ///
   /// Parameters:
   ///

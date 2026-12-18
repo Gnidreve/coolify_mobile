@@ -16,6 +16,7 @@ class ListApplicationRollbackImages200ResponseImagesInner {
     this.tag,
     this.createdAt,
     this.isCurrent,
+    this.source_,
   });
 
   ///
@@ -42,21 +43,25 @@ class ListApplicationRollbackImages200ResponseImagesInner {
   ///
   bool? isCurrent;
 
+  ListApplicationRollbackImages200ResponseImagesInnerSource_Enum? source_;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is ListApplicationRollbackImages200ResponseImagesInner &&
     other.tag == tag &&
     other.createdAt == createdAt &&
-    other.isCurrent == isCurrent;
+    other.isCurrent == isCurrent &&
+    other.source_ == source_;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (tag == null ? 0 : tag!.hashCode) +
     (createdAt == null ? 0 : createdAt!.hashCode) +
-    (isCurrent == null ? 0 : isCurrent!.hashCode);
+    (isCurrent == null ? 0 : isCurrent!.hashCode) +
+    (source_ == null ? 0 : source_!.hashCode);
 
   @override
-  String toString() => 'ListApplicationRollbackImages200ResponseImagesInner[tag=$tag, createdAt=$createdAt, isCurrent=$isCurrent]';
+  String toString() => 'ListApplicationRollbackImages200ResponseImagesInner[tag=$tag, createdAt=$createdAt, isCurrent=$isCurrent, source_=$source_]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -74,6 +79,11 @@ class ListApplicationRollbackImages200ResponseImagesInner {
       json[r'is_current'] = this.isCurrent;
     } else {
       json[r'is_current'] = null;
+    }
+    if (this.source_ != null) {
+      json[r'source'] = this.source_;
+    } else {
+      json[r'source'] = null;
     }
     return json;
   }
@@ -100,6 +110,7 @@ class ListApplicationRollbackImages200ResponseImagesInner {
         tag: mapValueOfType<String>(json, r'tag'),
         createdAt: mapValueOfType<String>(json, r'created_at'),
         isCurrent: mapValueOfType<bool>(json, r'is_current'),
+        source_: ListApplicationRollbackImages200ResponseImagesInnerSource_Enum.fromJson(json[r'source']),
       );
     }
     return null;
@@ -149,4 +160,78 @@ class ListApplicationRollbackImages200ResponseImagesInner {
   static const requiredKeys = <String>{
   };
 }
+
+
+class ListApplicationRollbackImages200ResponseImagesInnerSource_Enum {
+  /// Instantiate a new enum with the provided [value].
+  const ListApplicationRollbackImages200ResponseImagesInnerSource_Enum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const local = ListApplicationRollbackImages200ResponseImagesInnerSource_Enum._(r'local');
+  static const registry = ListApplicationRollbackImages200ResponseImagesInnerSource_Enum._(r'registry');
+
+  /// List of all possible values in this [enum][ListApplicationRollbackImages200ResponseImagesInnerSource_Enum].
+  static const values = <ListApplicationRollbackImages200ResponseImagesInnerSource_Enum>[
+    local,
+    registry,
+  ];
+
+  static ListApplicationRollbackImages200ResponseImagesInnerSource_Enum? fromJson(dynamic value) => ListApplicationRollbackImages200ResponseImagesInnerSource_EnumTypeTransformer().decode(value);
+
+  static List<ListApplicationRollbackImages200ResponseImagesInnerSource_Enum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <ListApplicationRollbackImages200ResponseImagesInnerSource_Enum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = ListApplicationRollbackImages200ResponseImagesInnerSource_Enum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [ListApplicationRollbackImages200ResponseImagesInnerSource_Enum] to String,
+/// and [decode] dynamic data back to [ListApplicationRollbackImages200ResponseImagesInnerSource_Enum].
+class ListApplicationRollbackImages200ResponseImagesInnerSource_EnumTypeTransformer {
+  factory ListApplicationRollbackImages200ResponseImagesInnerSource_EnumTypeTransformer() => _instance ??= const ListApplicationRollbackImages200ResponseImagesInnerSource_EnumTypeTransformer._();
+
+  const ListApplicationRollbackImages200ResponseImagesInnerSource_EnumTypeTransformer._();
+
+  String encode(ListApplicationRollbackImages200ResponseImagesInnerSource_Enum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a ListApplicationRollbackImages200ResponseImagesInnerSource_Enum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  ListApplicationRollbackImages200ResponseImagesInnerSource_Enum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'local': return ListApplicationRollbackImages200ResponseImagesInnerSource_Enum.local;
+        case r'registry': return ListApplicationRollbackImages200ResponseImagesInnerSource_Enum.registry;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [ListApplicationRollbackImages200ResponseImagesInnerSource_EnumTypeTransformer] instance.
+  static ListApplicationRollbackImages200ResponseImagesInnerSource_EnumTypeTransformer? _instance;
+}
+
 

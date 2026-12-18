@@ -25,8 +25,8 @@ class ServerSetting {
     this.isCloudflareTunnel,
     this.isJumpServer,
     this.isLogdrainAxiomEnabled,
+    this.isLogdrainCloudwatchEnabled,
     this.isLogdrainCustomEnabled,
-    this.isLogdrainHighlightEnabled,
     this.isLogdrainNewrelicEnabled,
     this.isMetricsEnabled,
     this.isTrafficAnalyticsEnabled,
@@ -38,7 +38,17 @@ class ServerSetting {
     this.geoipRefreshDays,
     this.trafficIpMode,
     this.traefikCertificateResolver,
+    this.publicIpv4,
+    this.publicIpv6,
     this.isReachable,
+    this.sshHostKey,
+    this.sshHostKeySource,
+    this.sshHostKeyTrustedAt,
+    this.sshHostKeyPending,
+    this.isSshHostKeyCheckDisabled,
+    this.isSshHostKeyCheckEnforced,
+    this.sshHostKeyFingerprints = const [],
+    this.sshHostKeyPendingFingerprints = const [],
     this.isSentinelEnabled,
     this.isSwarmManager,
     this.isSwarmWorker,
@@ -46,9 +56,12 @@ class ServerSetting {
     this.isUsable,
     this.logdrainAxiomApiKey,
     this.logdrainAxiomDatasetName,
+    this.logdrainAxiomDomain,
+    this.logdrainCloudwatchRegion,
+    this.logdrainCloudwatchGroup,
+    this.logdrainCloudwatchStreamPrefix,
     this.logdrainCustomConfig,
     this.logdrainCustomConfigParser,
-    this.logdrainHighlightProjectId,
     this.logdrainNewrelicBaseUri,
     this.logdrainNewrelicLicenseKey,
     this.sentinelMetricsHistoryDays,
@@ -166,7 +179,7 @@ class ServerSetting {
   /// source code must fall back to having a nullable type.
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
-  bool? isLogdrainCustomEnabled;
+  bool? isLogdrainCloudwatchEnabled;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -174,7 +187,7 @@ class ServerSetting {
   /// source code must fall back to having a nullable type.
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
-  bool? isLogdrainHighlightEnabled;
+  bool? isLogdrainCustomEnabled;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -253,6 +266,12 @@ class ServerSetting {
   /// Traefik certificate resolver for generated HTTPS routers. Null when the proxy uses its own certificates.
   String? traefikCertificateResolver;
 
+  /// Public IPv4 address that DNS records of resources on this server point to. Null uses the server IP.
+  String? publicIpv4;
+
+  /// Public IPv6 address that DNS records of resources on this server point to. Null uses the server IP.
+  String? publicIpv6;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -260,6 +279,39 @@ class ServerSetting {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   bool? isReachable;
+
+  /// Pinned SSH host key(s) of the server, one \"type base64\" line per key.
+  String? sshHostKey;
+
+  ServerSettingSshHostKeySourceEnum? sshHostKeySource;
+
+  DateTime? sshHostKeyTrustedAt;
+
+  /// Host key that the server sent when it did not match the pinned key.
+  String? sshHostKeyPending;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isSshHostKeyCheckDisabled;
+
+  /// Refuse a changed host key on this server, also when the instance only warns.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isSshHostKeyCheckEnforced;
+
+  /// SHA256 fingerprints of the pinned host keys, as `ssh-keygen -lf` shows them.
+  List<String> sshHostKeyFingerprints;
+
+  /// SHA256 fingerprints of the host key that did not match.
+  List<String> sshHostKeyPendingFingerprints;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -317,6 +369,39 @@ class ServerSetting {
   ///
   String? logdrainAxiomDatasetName;
 
+  /// Base domain of the Axiom edge deployment, for example us-east-1.aws.edge.axiom.co or eu-central-1.aws.edge.axiom.co.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? logdrainAxiomDomain;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? logdrainCloudwatchRegion;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? logdrainCloudwatchGroup;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? logdrainCloudwatchStreamPrefix;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -332,14 +417,6 @@ class ServerSetting {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   String? logdrainCustomConfigParser;
-
-  ///
-  /// Please note: This property should have been non-nullable! Since the specification file
-  /// does not include a default value (using the "default:" property), however, the generated
-  /// source code must fall back to having a nullable type.
-  /// Consider adding a "default:" property in the specification file to hide this note.
-  ///
-  String? logdrainHighlightProjectId;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -482,8 +559,8 @@ class ServerSetting {
     other.isCloudflareTunnel == isCloudflareTunnel &&
     other.isJumpServer == isJumpServer &&
     other.isLogdrainAxiomEnabled == isLogdrainAxiomEnabled &&
+    other.isLogdrainCloudwatchEnabled == isLogdrainCloudwatchEnabled &&
     other.isLogdrainCustomEnabled == isLogdrainCustomEnabled &&
-    other.isLogdrainHighlightEnabled == isLogdrainHighlightEnabled &&
     other.isLogdrainNewrelicEnabled == isLogdrainNewrelicEnabled &&
     other.isMetricsEnabled == isMetricsEnabled &&
     other.isTrafficAnalyticsEnabled == isTrafficAnalyticsEnabled &&
@@ -495,7 +572,17 @@ class ServerSetting {
     other.geoipRefreshDays == geoipRefreshDays &&
     other.trafficIpMode == trafficIpMode &&
     other.traefikCertificateResolver == traefikCertificateResolver &&
+    other.publicIpv4 == publicIpv4 &&
+    other.publicIpv6 == publicIpv6 &&
     other.isReachable == isReachable &&
+    other.sshHostKey == sshHostKey &&
+    other.sshHostKeySource == sshHostKeySource &&
+    other.sshHostKeyTrustedAt == sshHostKeyTrustedAt &&
+    other.sshHostKeyPending == sshHostKeyPending &&
+    other.isSshHostKeyCheckDisabled == isSshHostKeyCheckDisabled &&
+    other.isSshHostKeyCheckEnforced == isSshHostKeyCheckEnforced &&
+    _deepEquality.equals(other.sshHostKeyFingerprints, sshHostKeyFingerprints) &&
+    _deepEquality.equals(other.sshHostKeyPendingFingerprints, sshHostKeyPendingFingerprints) &&
     other.isSentinelEnabled == isSentinelEnabled &&
     other.isSwarmManager == isSwarmManager &&
     other.isSwarmWorker == isSwarmWorker &&
@@ -503,9 +590,12 @@ class ServerSetting {
     other.isUsable == isUsable &&
     other.logdrainAxiomApiKey == logdrainAxiomApiKey &&
     other.logdrainAxiomDatasetName == logdrainAxiomDatasetName &&
+    other.logdrainAxiomDomain == logdrainAxiomDomain &&
+    other.logdrainCloudwatchRegion == logdrainCloudwatchRegion &&
+    other.logdrainCloudwatchGroup == logdrainCloudwatchGroup &&
+    other.logdrainCloudwatchStreamPrefix == logdrainCloudwatchStreamPrefix &&
     other.logdrainCustomConfig == logdrainCustomConfig &&
     other.logdrainCustomConfigParser == logdrainCustomConfigParser &&
-    other.logdrainHighlightProjectId == logdrainHighlightProjectId &&
     other.logdrainNewrelicBaseUri == logdrainNewrelicBaseUri &&
     other.logdrainNewrelicLicenseKey == logdrainNewrelicLicenseKey &&
     other.sentinelMetricsHistoryDays == sentinelMetricsHistoryDays &&
@@ -540,8 +630,8 @@ class ServerSetting {
     (isCloudflareTunnel == null ? 0 : isCloudflareTunnel!.hashCode) +
     (isJumpServer == null ? 0 : isJumpServer!.hashCode) +
     (isLogdrainAxiomEnabled == null ? 0 : isLogdrainAxiomEnabled!.hashCode) +
+    (isLogdrainCloudwatchEnabled == null ? 0 : isLogdrainCloudwatchEnabled!.hashCode) +
     (isLogdrainCustomEnabled == null ? 0 : isLogdrainCustomEnabled!.hashCode) +
-    (isLogdrainHighlightEnabled == null ? 0 : isLogdrainHighlightEnabled!.hashCode) +
     (isLogdrainNewrelicEnabled == null ? 0 : isLogdrainNewrelicEnabled!.hashCode) +
     (isMetricsEnabled == null ? 0 : isMetricsEnabled!.hashCode) +
     (isTrafficAnalyticsEnabled == null ? 0 : isTrafficAnalyticsEnabled!.hashCode) +
@@ -553,7 +643,17 @@ class ServerSetting {
     (geoipRefreshDays == null ? 0 : geoipRefreshDays!.hashCode) +
     (trafficIpMode == null ? 0 : trafficIpMode!.hashCode) +
     (traefikCertificateResolver == null ? 0 : traefikCertificateResolver!.hashCode) +
+    (publicIpv4 == null ? 0 : publicIpv4!.hashCode) +
+    (publicIpv6 == null ? 0 : publicIpv6!.hashCode) +
     (isReachable == null ? 0 : isReachable!.hashCode) +
+    (sshHostKey == null ? 0 : sshHostKey!.hashCode) +
+    (sshHostKeySource == null ? 0 : sshHostKeySource!.hashCode) +
+    (sshHostKeyTrustedAt == null ? 0 : sshHostKeyTrustedAt!.hashCode) +
+    (sshHostKeyPending == null ? 0 : sshHostKeyPending!.hashCode) +
+    (isSshHostKeyCheckDisabled == null ? 0 : isSshHostKeyCheckDisabled!.hashCode) +
+    (isSshHostKeyCheckEnforced == null ? 0 : isSshHostKeyCheckEnforced!.hashCode) +
+    (sshHostKeyFingerprints.hashCode) +
+    (sshHostKeyPendingFingerprints.hashCode) +
     (isSentinelEnabled == null ? 0 : isSentinelEnabled!.hashCode) +
     (isSwarmManager == null ? 0 : isSwarmManager!.hashCode) +
     (isSwarmWorker == null ? 0 : isSwarmWorker!.hashCode) +
@@ -561,9 +661,12 @@ class ServerSetting {
     (isUsable == null ? 0 : isUsable!.hashCode) +
     (logdrainAxiomApiKey == null ? 0 : logdrainAxiomApiKey!.hashCode) +
     (logdrainAxiomDatasetName == null ? 0 : logdrainAxiomDatasetName!.hashCode) +
+    (logdrainAxiomDomain == null ? 0 : logdrainAxiomDomain!.hashCode) +
+    (logdrainCloudwatchRegion == null ? 0 : logdrainCloudwatchRegion!.hashCode) +
+    (logdrainCloudwatchGroup == null ? 0 : logdrainCloudwatchGroup!.hashCode) +
+    (logdrainCloudwatchStreamPrefix == null ? 0 : logdrainCloudwatchStreamPrefix!.hashCode) +
     (logdrainCustomConfig == null ? 0 : logdrainCustomConfig!.hashCode) +
     (logdrainCustomConfigParser == null ? 0 : logdrainCustomConfigParser!.hashCode) +
-    (logdrainHighlightProjectId == null ? 0 : logdrainHighlightProjectId!.hashCode) +
     (logdrainNewrelicBaseUri == null ? 0 : logdrainNewrelicBaseUri!.hashCode) +
     (logdrainNewrelicLicenseKey == null ? 0 : logdrainNewrelicLicenseKey!.hashCode) +
     (sentinelMetricsHistoryDays == null ? 0 : sentinelMetricsHistoryDays!.hashCode) +
@@ -584,7 +687,7 @@ class ServerSetting {
     (composeVersionCheckedAt == null ? 0 : composeVersionCheckedAt!.hashCode);
 
   @override
-  String toString() => 'ServerSetting[id=$id, concurrentBuilds=$concurrentBuilds, deploymentQueueLimit=$deploymentQueueLimit, backupCompressionCpuPercentage=$backupCompressionCpuPercentage, dynamicTimeout=$dynamicTimeout, forceDisabled=$forceDisabled, forceServerCleanup=$forceServerCleanup, serverRole=$serverRole, isBuildServer=$isBuildServer, isCloudflareTunnel=$isCloudflareTunnel, isJumpServer=$isJumpServer, isLogdrainAxiomEnabled=$isLogdrainAxiomEnabled, isLogdrainCustomEnabled=$isLogdrainCustomEnabled, isLogdrainHighlightEnabled=$isLogdrainHighlightEnabled, isLogdrainNewrelicEnabled=$isLogdrainNewrelicEnabled, isMetricsEnabled=$isMetricsEnabled, isTrafficAnalyticsEnabled=$isTrafficAnalyticsEnabled, trafficTopn=$trafficTopn, trafficSampleThreshold=$trafficSampleThreshold, trafficRetention1hDays=$trafficRetention1hDays, trafficRetention1dDays=$trafficRetention1dDays, isGeoipEnabled=$isGeoipEnabled, geoipRefreshDays=$geoipRefreshDays, trafficIpMode=$trafficIpMode, traefikCertificateResolver=$traefikCertificateResolver, isReachable=$isReachable, isSentinelEnabled=$isSentinelEnabled, isSwarmManager=$isSwarmManager, isSwarmWorker=$isSwarmWorker, isTerminalEnabled=$isTerminalEnabled, isUsable=$isUsable, logdrainAxiomApiKey=$logdrainAxiomApiKey, logdrainAxiomDatasetName=$logdrainAxiomDatasetName, logdrainCustomConfig=$logdrainCustomConfig, logdrainCustomConfigParser=$logdrainCustomConfigParser, logdrainHighlightProjectId=$logdrainHighlightProjectId, logdrainNewrelicBaseUri=$logdrainNewrelicBaseUri, logdrainNewrelicLicenseKey=$logdrainNewrelicLicenseKey, sentinelMetricsHistoryDays=$sentinelMetricsHistoryDays, sentinelMetricsRefreshRateSeconds=$sentinelMetricsRefreshRateSeconds, sentinelToken=$sentinelToken, dockerCleanupFrequency=$dockerCleanupFrequency, dockerCleanupThreshold=$dockerCleanupThreshold, serverId=$serverId, wildcardDomain=$wildcardDomain, createdAt=$createdAt, updatedAt=$updatedAt, deleteUnusedVolumes=$deleteUnusedVolumes, deleteUnusedNetworks=$deleteUnusedNetworks, connectionTimeout=$connectionTimeout, dockerVersion=$dockerVersion, dockerVersionCheckedAt=$dockerVersionCheckedAt, composeVersion=$composeVersion, composeVersionCheckedAt=$composeVersionCheckedAt]';
+  String toString() => 'ServerSetting[id=$id, concurrentBuilds=$concurrentBuilds, deploymentQueueLimit=$deploymentQueueLimit, backupCompressionCpuPercentage=$backupCompressionCpuPercentage, dynamicTimeout=$dynamicTimeout, forceDisabled=$forceDisabled, forceServerCleanup=$forceServerCleanup, serverRole=$serverRole, isBuildServer=$isBuildServer, isCloudflareTunnel=$isCloudflareTunnel, isJumpServer=$isJumpServer, isLogdrainAxiomEnabled=$isLogdrainAxiomEnabled, isLogdrainCloudwatchEnabled=$isLogdrainCloudwatchEnabled, isLogdrainCustomEnabled=$isLogdrainCustomEnabled, isLogdrainNewrelicEnabled=$isLogdrainNewrelicEnabled, isMetricsEnabled=$isMetricsEnabled, isTrafficAnalyticsEnabled=$isTrafficAnalyticsEnabled, trafficTopn=$trafficTopn, trafficSampleThreshold=$trafficSampleThreshold, trafficRetention1hDays=$trafficRetention1hDays, trafficRetention1dDays=$trafficRetention1dDays, isGeoipEnabled=$isGeoipEnabled, geoipRefreshDays=$geoipRefreshDays, trafficIpMode=$trafficIpMode, traefikCertificateResolver=$traefikCertificateResolver, publicIpv4=$publicIpv4, publicIpv6=$publicIpv6, isReachable=$isReachable, sshHostKey=$sshHostKey, sshHostKeySource=$sshHostKeySource, sshHostKeyTrustedAt=$sshHostKeyTrustedAt, sshHostKeyPending=$sshHostKeyPending, isSshHostKeyCheckDisabled=$isSshHostKeyCheckDisabled, isSshHostKeyCheckEnforced=$isSshHostKeyCheckEnforced, sshHostKeyFingerprints=$sshHostKeyFingerprints, sshHostKeyPendingFingerprints=$sshHostKeyPendingFingerprints, isSentinelEnabled=$isSentinelEnabled, isSwarmManager=$isSwarmManager, isSwarmWorker=$isSwarmWorker, isTerminalEnabled=$isTerminalEnabled, isUsable=$isUsable, logdrainAxiomApiKey=$logdrainAxiomApiKey, logdrainAxiomDatasetName=$logdrainAxiomDatasetName, logdrainAxiomDomain=$logdrainAxiomDomain, logdrainCloudwatchRegion=$logdrainCloudwatchRegion, logdrainCloudwatchGroup=$logdrainCloudwatchGroup, logdrainCloudwatchStreamPrefix=$logdrainCloudwatchStreamPrefix, logdrainCustomConfig=$logdrainCustomConfig, logdrainCustomConfigParser=$logdrainCustomConfigParser, logdrainNewrelicBaseUri=$logdrainNewrelicBaseUri, logdrainNewrelicLicenseKey=$logdrainNewrelicLicenseKey, sentinelMetricsHistoryDays=$sentinelMetricsHistoryDays, sentinelMetricsRefreshRateSeconds=$sentinelMetricsRefreshRateSeconds, sentinelToken=$sentinelToken, dockerCleanupFrequency=$dockerCleanupFrequency, dockerCleanupThreshold=$dockerCleanupThreshold, serverId=$serverId, wildcardDomain=$wildcardDomain, createdAt=$createdAt, updatedAt=$updatedAt, deleteUnusedVolumes=$deleteUnusedVolumes, deleteUnusedNetworks=$deleteUnusedNetworks, connectionTimeout=$connectionTimeout, dockerVersion=$dockerVersion, dockerVersionCheckedAt=$dockerVersionCheckedAt, composeVersion=$composeVersion, composeVersionCheckedAt=$composeVersionCheckedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -648,15 +751,15 @@ class ServerSetting {
     } else {
       json[r'is_logdrain_axiom_enabled'] = null;
     }
+    if (this.isLogdrainCloudwatchEnabled != null) {
+      json[r'is_logdrain_cloudwatch_enabled'] = this.isLogdrainCloudwatchEnabled;
+    } else {
+      json[r'is_logdrain_cloudwatch_enabled'] = null;
+    }
     if (this.isLogdrainCustomEnabled != null) {
       json[r'is_logdrain_custom_enabled'] = this.isLogdrainCustomEnabled;
     } else {
       json[r'is_logdrain_custom_enabled'] = null;
-    }
-    if (this.isLogdrainHighlightEnabled != null) {
-      json[r'is_logdrain_highlight_enabled'] = this.isLogdrainHighlightEnabled;
-    } else {
-      json[r'is_logdrain_highlight_enabled'] = null;
     }
     if (this.isLogdrainNewrelicEnabled != null) {
       json[r'is_logdrain_newrelic_enabled'] = this.isLogdrainNewrelicEnabled;
@@ -713,11 +816,53 @@ class ServerSetting {
     } else {
       json[r'traefik_certificate_resolver'] = null;
     }
+    if (this.publicIpv4 != null) {
+      json[r'public_ipv4'] = this.publicIpv4;
+    } else {
+      json[r'public_ipv4'] = null;
+    }
+    if (this.publicIpv6 != null) {
+      json[r'public_ipv6'] = this.publicIpv6;
+    } else {
+      json[r'public_ipv6'] = null;
+    }
     if (this.isReachable != null) {
       json[r'is_reachable'] = this.isReachable;
     } else {
       json[r'is_reachable'] = null;
     }
+    if (this.sshHostKey != null) {
+      json[r'ssh_host_key'] = this.sshHostKey;
+    } else {
+      json[r'ssh_host_key'] = null;
+    }
+    if (this.sshHostKeySource != null) {
+      json[r'ssh_host_key_source'] = this.sshHostKeySource;
+    } else {
+      json[r'ssh_host_key_source'] = null;
+    }
+    if (this.sshHostKeyTrustedAt != null) {
+      json[r'ssh_host_key_trusted_at'] = this.sshHostKeyTrustedAt!.toUtc().toIso8601String();
+    } else {
+      json[r'ssh_host_key_trusted_at'] = null;
+    }
+    if (this.sshHostKeyPending != null) {
+      json[r'ssh_host_key_pending'] = this.sshHostKeyPending;
+    } else {
+      json[r'ssh_host_key_pending'] = null;
+    }
+    if (this.isSshHostKeyCheckDisabled != null) {
+      json[r'is_ssh_host_key_check_disabled'] = this.isSshHostKeyCheckDisabled;
+    } else {
+      json[r'is_ssh_host_key_check_disabled'] = null;
+    }
+    if (this.isSshHostKeyCheckEnforced != null) {
+      json[r'is_ssh_host_key_check_enforced'] = this.isSshHostKeyCheckEnforced;
+    } else {
+      json[r'is_ssh_host_key_check_enforced'] = null;
+    }
+      json[r'ssh_host_key_fingerprints'] = this.sshHostKeyFingerprints;
+      json[r'ssh_host_key_pending_fingerprints'] = this.sshHostKeyPendingFingerprints;
     if (this.isSentinelEnabled != null) {
       json[r'is_sentinel_enabled'] = this.isSentinelEnabled;
     } else {
@@ -753,6 +898,26 @@ class ServerSetting {
     } else {
       json[r'logdrain_axiom_dataset_name'] = null;
     }
+    if (this.logdrainAxiomDomain != null) {
+      json[r'logdrain_axiom_domain'] = this.logdrainAxiomDomain;
+    } else {
+      json[r'logdrain_axiom_domain'] = null;
+    }
+    if (this.logdrainCloudwatchRegion != null) {
+      json[r'logdrain_cloudwatch_region'] = this.logdrainCloudwatchRegion;
+    } else {
+      json[r'logdrain_cloudwatch_region'] = null;
+    }
+    if (this.logdrainCloudwatchGroup != null) {
+      json[r'logdrain_cloudwatch_group'] = this.logdrainCloudwatchGroup;
+    } else {
+      json[r'logdrain_cloudwatch_group'] = null;
+    }
+    if (this.logdrainCloudwatchStreamPrefix != null) {
+      json[r'logdrain_cloudwatch_stream_prefix'] = this.logdrainCloudwatchStreamPrefix;
+    } else {
+      json[r'logdrain_cloudwatch_stream_prefix'] = null;
+    }
     if (this.logdrainCustomConfig != null) {
       json[r'logdrain_custom_config'] = this.logdrainCustomConfig;
     } else {
@@ -762,11 +927,6 @@ class ServerSetting {
       json[r'logdrain_custom_config_parser'] = this.logdrainCustomConfigParser;
     } else {
       json[r'logdrain_custom_config_parser'] = null;
-    }
-    if (this.logdrainHighlightProjectId != null) {
-      json[r'logdrain_highlight_project_id'] = this.logdrainHighlightProjectId;
-    } else {
-      json[r'logdrain_highlight_project_id'] = null;
     }
     if (this.logdrainNewrelicBaseUri != null) {
       json[r'logdrain_newrelic_base_uri'] = this.logdrainNewrelicBaseUri;
@@ -892,8 +1052,8 @@ class ServerSetting {
         isCloudflareTunnel: mapValueOfType<bool>(json, r'is_cloudflare_tunnel'),
         isJumpServer: mapValueOfType<bool>(json, r'is_jump_server'),
         isLogdrainAxiomEnabled: mapValueOfType<bool>(json, r'is_logdrain_axiom_enabled'),
+        isLogdrainCloudwatchEnabled: mapValueOfType<bool>(json, r'is_logdrain_cloudwatch_enabled'),
         isLogdrainCustomEnabled: mapValueOfType<bool>(json, r'is_logdrain_custom_enabled'),
-        isLogdrainHighlightEnabled: mapValueOfType<bool>(json, r'is_logdrain_highlight_enabled'),
         isLogdrainNewrelicEnabled: mapValueOfType<bool>(json, r'is_logdrain_newrelic_enabled'),
         isMetricsEnabled: mapValueOfType<bool>(json, r'is_metrics_enabled'),
         isTrafficAnalyticsEnabled: mapValueOfType<bool>(json, r'is_traffic_analytics_enabled'),
@@ -905,7 +1065,21 @@ class ServerSetting {
         geoipRefreshDays: mapValueOfType<int>(json, r'geoip_refresh_days'),
         trafficIpMode: ServerSettingTrafficIpModeEnum.fromJson(json[r'traffic_ip_mode']),
         traefikCertificateResolver: mapValueOfType<String>(json, r'traefik_certificate_resolver'),
+        publicIpv4: mapValueOfType<String>(json, r'public_ipv4'),
+        publicIpv6: mapValueOfType<String>(json, r'public_ipv6'),
         isReachable: mapValueOfType<bool>(json, r'is_reachable'),
+        sshHostKey: mapValueOfType<String>(json, r'ssh_host_key'),
+        sshHostKeySource: ServerSettingSshHostKeySourceEnum.fromJson(json[r'ssh_host_key_source']),
+        sshHostKeyTrustedAt: mapDateTime(json, r'ssh_host_key_trusted_at', r''),
+        sshHostKeyPending: mapValueOfType<String>(json, r'ssh_host_key_pending'),
+        isSshHostKeyCheckDisabled: mapValueOfType<bool>(json, r'is_ssh_host_key_check_disabled'),
+        isSshHostKeyCheckEnforced: mapValueOfType<bool>(json, r'is_ssh_host_key_check_enforced'),
+        sshHostKeyFingerprints: json[r'ssh_host_key_fingerprints'] is Iterable
+            ? (json[r'ssh_host_key_fingerprints'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
+        sshHostKeyPendingFingerprints: json[r'ssh_host_key_pending_fingerprints'] is Iterable
+            ? (json[r'ssh_host_key_pending_fingerprints'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
         isSentinelEnabled: mapValueOfType<bool>(json, r'is_sentinel_enabled'),
         isSwarmManager: mapValueOfType<bool>(json, r'is_swarm_manager'),
         isSwarmWorker: mapValueOfType<bool>(json, r'is_swarm_worker'),
@@ -913,9 +1087,12 @@ class ServerSetting {
         isUsable: mapValueOfType<bool>(json, r'is_usable'),
         logdrainAxiomApiKey: mapValueOfType<String>(json, r'logdrain_axiom_api_key'),
         logdrainAxiomDatasetName: mapValueOfType<String>(json, r'logdrain_axiom_dataset_name'),
+        logdrainAxiomDomain: mapValueOfType<String>(json, r'logdrain_axiom_domain'),
+        logdrainCloudwatchRegion: mapValueOfType<String>(json, r'logdrain_cloudwatch_region'),
+        logdrainCloudwatchGroup: mapValueOfType<String>(json, r'logdrain_cloudwatch_group'),
+        logdrainCloudwatchStreamPrefix: mapValueOfType<String>(json, r'logdrain_cloudwatch_stream_prefix'),
         logdrainCustomConfig: mapValueOfType<String>(json, r'logdrain_custom_config'),
         logdrainCustomConfigParser: mapValueOfType<String>(json, r'logdrain_custom_config_parser'),
-        logdrainHighlightProjectId: mapValueOfType<String>(json, r'logdrain_highlight_project_id'),
         logdrainNewrelicBaseUri: mapValueOfType<String>(json, r'logdrain_newrelic_base_uri'),
         logdrainNewrelicLicenseKey: mapValueOfType<String>(json, r'logdrain_newrelic_license_key'),
         sentinelMetricsHistoryDays: mapValueOfType<int>(json, r'sentinel_metrics_history_days'),
@@ -1135,6 +1312,86 @@ class ServerSettingTrafficIpModeEnumTypeTransformer {
 
   /// Singleton [ServerSettingTrafficIpModeEnumTypeTransformer] instance.
   static ServerSettingTrafficIpModeEnumTypeTransformer? _instance;
+}
+
+
+
+class ServerSettingSshHostKeySourceEnum {
+  /// Instantiate a new enum with the provided [value].
+  const ServerSettingSshHostKeySourceEnum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const tofu = ServerSettingSshHostKeySourceEnum._(r'tofu');
+  static const upgrade = ServerSettingSshHostKeySourceEnum._(r'upgrade');
+  static const transfer = ServerSettingSshHostKeySourceEnum._(r'transfer');
+  static const manual = ServerSettingSshHostKeySourceEnum._(r'manual');
+
+  /// List of all possible values in this [enum][ServerSettingSshHostKeySourceEnum].
+  static const values = <ServerSettingSshHostKeySourceEnum>[
+    tofu,
+    upgrade,
+    transfer,
+    manual,
+  ];
+
+  static ServerSettingSshHostKeySourceEnum? fromJson(dynamic value) => ServerSettingSshHostKeySourceEnumTypeTransformer().decode(value);
+
+  static List<ServerSettingSshHostKeySourceEnum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <ServerSettingSshHostKeySourceEnum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = ServerSettingSshHostKeySourceEnum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [ServerSettingSshHostKeySourceEnum] to String,
+/// and [decode] dynamic data back to [ServerSettingSshHostKeySourceEnum].
+class ServerSettingSshHostKeySourceEnumTypeTransformer {
+  factory ServerSettingSshHostKeySourceEnumTypeTransformer() => _instance ??= const ServerSettingSshHostKeySourceEnumTypeTransformer._();
+
+  const ServerSettingSshHostKeySourceEnumTypeTransformer._();
+
+  String encode(ServerSettingSshHostKeySourceEnum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a ServerSettingSshHostKeySourceEnum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  ServerSettingSshHostKeySourceEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'tofu': return ServerSettingSshHostKeySourceEnum.tofu;
+        case r'upgrade': return ServerSettingSshHostKeySourceEnum.upgrade;
+        case r'transfer': return ServerSettingSshHostKeySourceEnum.transfer;
+        case r'manual': return ServerSettingSshHostKeySourceEnum.manual;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [ServerSettingSshHostKeySourceEnumTypeTransformer] instance.
+  static ServerSettingSshHostKeySourceEnumTypeTransformer? _instance;
 }
 
 

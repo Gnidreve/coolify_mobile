@@ -60,6 +60,9 @@ class UpdateDatabaseByUuidRequest {
     this.healthCheckTimeout = 5,
     this.healthCheckRetries = 5,
     this.healthCheckStartPeriod = 5,
+    this.redactAllEnvValuesInLogs,
+    this.includeCoolifyDefaultVariables,
+    this.isLogDrainEnabled,
   });
 
   /// Name of the database
@@ -463,6 +466,33 @@ class UpdateDatabaseByUuidRequest {
   /// Minimum value: 0
   int healthCheckStartPeriod;
 
+  /// Redact all environment variable values in logs. When false, only locked (shown once) values, database passwords, and remote secrets are redacted. Requires team admin permissions.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? redactAllEnvValuesInLogs;
+
+  /// Add the predefined COOLIFY_* variables (COOLIFY_URL, COOLIFY_FQDN, ...) to the environment. Requires team admin permissions. Restart the database to apply it.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? includeCoolifyDefaultVariables;
+
+  /// Send the database logs to the log drain of the server. Log drain must be enabled on the server. Restart the database to apply it.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isLogDrainEnabled;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is UpdateDatabaseByUuidRequest &&
     other.name == name &&
@@ -511,7 +541,10 @@ class UpdateDatabaseByUuidRequest {
     other.healthCheckInterval == healthCheckInterval &&
     other.healthCheckTimeout == healthCheckTimeout &&
     other.healthCheckRetries == healthCheckRetries &&
-    other.healthCheckStartPeriod == healthCheckStartPeriod;
+    other.healthCheckStartPeriod == healthCheckStartPeriod &&
+    other.redactAllEnvValuesInLogs == redactAllEnvValuesInLogs &&
+    other.includeCoolifyDefaultVariables == includeCoolifyDefaultVariables &&
+    other.isLogDrainEnabled == isLogDrainEnabled;
 
   @override
   int get hashCode =>
@@ -562,10 +595,13 @@ class UpdateDatabaseByUuidRequest {
     (healthCheckInterval.hashCode) +
     (healthCheckTimeout.hashCode) +
     (healthCheckRetries.hashCode) +
-    (healthCheckStartPeriod.hashCode);
+    (healthCheckStartPeriod.hashCode) +
+    (redactAllEnvValuesInLogs == null ? 0 : redactAllEnvValuesInLogs!.hashCode) +
+    (includeCoolifyDefaultVariables == null ? 0 : includeCoolifyDefaultVariables!.hashCode) +
+    (isLogDrainEnabled == null ? 0 : isLogDrainEnabled!.hashCode);
 
   @override
-  String toString() => 'UpdateDatabaseByUuidRequest[name=$name, description=$description, image=$image, isPublic=$isPublic, publicPort=$publicPort, publicPortTimeout=$publicPortTimeout, limitsMemory=$limitsMemory, limitsMemorySwap=$limitsMemorySwap, limitsMemorySwappiness=$limitsMemorySwappiness, limitsMemoryReservation=$limitsMemoryReservation, limitsCpus=$limitsCpus, limitsCpuset=$limitsCpuset, limitsCpuShares=$limitsCpuShares, instantDeploy=$instantDeploy, postgresUser=$postgresUser, postgresPassword=$postgresPassword, postgresDb=$postgresDb, postgresInitdbArgs=$postgresInitdbArgs, postgresHostAuthMethod=$postgresHostAuthMethod, postgresConf=$postgresConf, clickhouseAdminUser=$clickhouseAdminUser, clickhouseAdminPassword=$clickhouseAdminPassword, dragonflyPassword=$dragonflyPassword, redisPassword=$redisPassword, redisConf=$redisConf, keydbPassword=$keydbPassword, keydbConf=$keydbConf, mariadbConf=$mariadbConf, mariadbRootPassword=$mariadbRootPassword, mariadbUser=$mariadbUser, mariadbPassword=$mariadbPassword, mariadbDatabase=$mariadbDatabase, mongoConf=$mongoConf, mongoInitdbRootUsername=$mongoInitdbRootUsername, mongoInitdbRootPassword=$mongoInitdbRootPassword, mongoInitdbDatabase=$mongoInitdbDatabase, mysqlRootPassword=$mysqlRootPassword, mysqlPassword=$mysqlPassword, mysqlUser=$mysqlUser, mysqlDatabase=$mysqlDatabase, mysqlConf=$mysqlConf, sqliteDatabases=$sqliteDatabases, healthCheckEnabled=$healthCheckEnabled, healthCheckInterval=$healthCheckInterval, healthCheckTimeout=$healthCheckTimeout, healthCheckRetries=$healthCheckRetries, healthCheckStartPeriod=$healthCheckStartPeriod]';
+  String toString() => 'UpdateDatabaseByUuidRequest[name=$name, description=$description, image=$image, isPublic=$isPublic, publicPort=$publicPort, publicPortTimeout=$publicPortTimeout, limitsMemory=$limitsMemory, limitsMemorySwap=$limitsMemorySwap, limitsMemorySwappiness=$limitsMemorySwappiness, limitsMemoryReservation=$limitsMemoryReservation, limitsCpus=$limitsCpus, limitsCpuset=$limitsCpuset, limitsCpuShares=$limitsCpuShares, instantDeploy=$instantDeploy, postgresUser=$postgresUser, postgresPassword=$postgresPassword, postgresDb=$postgresDb, postgresInitdbArgs=$postgresInitdbArgs, postgresHostAuthMethod=$postgresHostAuthMethod, postgresConf=$postgresConf, clickhouseAdminUser=$clickhouseAdminUser, clickhouseAdminPassword=$clickhouseAdminPassword, dragonflyPassword=$dragonflyPassword, redisPassword=$redisPassword, redisConf=$redisConf, keydbPassword=$keydbPassword, keydbConf=$keydbConf, mariadbConf=$mariadbConf, mariadbRootPassword=$mariadbRootPassword, mariadbUser=$mariadbUser, mariadbPassword=$mariadbPassword, mariadbDatabase=$mariadbDatabase, mongoConf=$mongoConf, mongoInitdbRootUsername=$mongoInitdbRootUsername, mongoInitdbRootPassword=$mongoInitdbRootPassword, mongoInitdbDatabase=$mongoInitdbDatabase, mysqlRootPassword=$mysqlRootPassword, mysqlPassword=$mysqlPassword, mysqlUser=$mysqlUser, mysqlDatabase=$mysqlDatabase, mysqlConf=$mysqlConf, sqliteDatabases=$sqliteDatabases, healthCheckEnabled=$healthCheckEnabled, healthCheckInterval=$healthCheckInterval, healthCheckTimeout=$healthCheckTimeout, healthCheckRetries=$healthCheckRetries, healthCheckStartPeriod=$healthCheckStartPeriod, redactAllEnvValuesInLogs=$redactAllEnvValuesInLogs, includeCoolifyDefaultVariables=$includeCoolifyDefaultVariables, isLogDrainEnabled=$isLogDrainEnabled]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -784,6 +820,21 @@ class UpdateDatabaseByUuidRequest {
       json[r'health_check_timeout'] = this.healthCheckTimeout;
       json[r'health_check_retries'] = this.healthCheckRetries;
       json[r'health_check_start_period'] = this.healthCheckStartPeriod;
+    if (this.redactAllEnvValuesInLogs != null) {
+      json[r'redact_all_env_values_in_logs'] = this.redactAllEnvValuesInLogs;
+    } else {
+      json[r'redact_all_env_values_in_logs'] = null;
+    }
+    if (this.includeCoolifyDefaultVariables != null) {
+      json[r'include_coolify_default_variables'] = this.includeCoolifyDefaultVariables;
+    } else {
+      json[r'include_coolify_default_variables'] = null;
+    }
+    if (this.isLogDrainEnabled != null) {
+      json[r'is_log_drain_enabled'] = this.isLogDrainEnabled;
+    } else {
+      json[r'is_log_drain_enabled'] = null;
+    }
     return json;
   }
 
@@ -853,6 +904,9 @@ class UpdateDatabaseByUuidRequest {
         healthCheckTimeout: mapValueOfType<int>(json, r'health_check_timeout') ?? 5,
         healthCheckRetries: mapValueOfType<int>(json, r'health_check_retries') ?? 5,
         healthCheckStartPeriod: mapValueOfType<int>(json, r'health_check_start_period') ?? 5,
+        redactAllEnvValuesInLogs: mapValueOfType<bool>(json, r'redact_all_env_values_in_logs'),
+        includeCoolifyDefaultVariables: mapValueOfType<bool>(json, r'include_coolify_default_variables'),
+        isLogDrainEnabled: mapValueOfType<bool>(json, r'is_log_drain_enabled'),
       );
     }
     return null;

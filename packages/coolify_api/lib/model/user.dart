@@ -52,12 +52,6 @@ class User {
   String? email;
 
   /// The date when the user email was verified.
-  ///
-  /// Please note: This property should have been non-nullable! Since the specification file
-  /// does not include a default value (using the "default:" property), however, the generated
-  /// source code must fall back to having a nullable type.
-  /// Consider adding a "default:" property in the specification file to hide this note.
-  ///
   String? emailVerifiedAt;
 
   /// The date when the user was created.
@@ -78,16 +72,10 @@ class User {
   ///
   String? updatedAt;
 
-  /// The date when the user two factor was confirmed.
-  ///
-  /// Please note: This property should have been non-nullable! Since the specification file
-  /// does not include a default value (using the "default:" property), however, the generated
-  /// source code must fall back to having a nullable type.
-  /// Consider adding a "default:" property in the specification file to hide this note.
-  ///
+  /// The date when the user two factor was confirmed. Only returned to team admins and owners.
   String? twoFactorConfirmedAt;
 
-  /// The flag to force the user to reset the password.
+  /// The flag to force the user to reset the password. Only returned to team admins and owners.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated

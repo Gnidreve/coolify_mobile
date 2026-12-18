@@ -31,7 +31,7 @@ class CreatePreviewDeploymentByApplicationUuidRequest {
   /// Git provider that hosts the pull request. Sets the ref Coolify fetches (pull/{id}/head or merge-requests/{id}/head).
   CreatePreviewDeploymentByApplicationUuidRequestGitTypeEnum? gitType;
 
-  /// Commit SHA to deploy. Required for Bitbucket.
+  /// Commit SHA to deploy. Required for a new Bitbucket preview. Needs the write permission.
   Object? commit;
 
   /// Docker image tag. Docker Image applications only.

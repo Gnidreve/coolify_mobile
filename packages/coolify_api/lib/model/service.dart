@@ -25,6 +25,7 @@ class Service {
     this.destinationId,
     this.connectToDockerNetwork,
     this.isContainerLabelEscapeEnabled,
+    this.redactAllEnvValuesInLogs,
     this.isContainerLabelReadonlyEnabled,
     this.configHash,
     this.serviceType,
@@ -141,6 +142,15 @@ class Service {
   ///
   bool? isContainerLabelEscapeEnabled;
 
+  /// Hide every environment variable value in logs. When false, only locked values are hidden.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? redactAllEnvValuesInLogs;
+
   /// The flag to enable the container label readonly.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -209,6 +219,7 @@ class Service {
     other.destinationId == destinationId &&
     other.connectToDockerNetwork == connectToDockerNetwork &&
     other.isContainerLabelEscapeEnabled == isContainerLabelEscapeEnabled &&
+    other.redactAllEnvValuesInLogs == redactAllEnvValuesInLogs &&
     other.isContainerLabelReadonlyEnabled == isContainerLabelReadonlyEnabled &&
     other.configHash == configHash &&
     other.serviceType == serviceType &&
@@ -231,6 +242,7 @@ class Service {
     (destinationId == null ? 0 : destinationId!.hashCode) +
     (connectToDockerNetwork == null ? 0 : connectToDockerNetwork!.hashCode) +
     (isContainerLabelEscapeEnabled == null ? 0 : isContainerLabelEscapeEnabled!.hashCode) +
+    (redactAllEnvValuesInLogs == null ? 0 : redactAllEnvValuesInLogs!.hashCode) +
     (isContainerLabelReadonlyEnabled == null ? 0 : isContainerLabelReadonlyEnabled!.hashCode) +
     (configHash == null ? 0 : configHash!.hashCode) +
     (serviceType == null ? 0 : serviceType!.hashCode) +
@@ -239,7 +251,7 @@ class Service {
     (deletedAt == null ? 0 : deletedAt!.hashCode);
 
   @override
-  String toString() => 'Service[id=$id, uuid=$uuid, name=$name, environmentId=$environmentId, serverId=$serverId, description=$description, dockerComposeRaw=$dockerComposeRaw, dockerCompose=$dockerCompose, destinationType=$destinationType, destinationId=$destinationId, connectToDockerNetwork=$connectToDockerNetwork, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, isContainerLabelReadonlyEnabled=$isContainerLabelReadonlyEnabled, configHash=$configHash, serviceType=$serviceType, createdAt=$createdAt, updatedAt=$updatedAt, deletedAt=$deletedAt]';
+  String toString() => 'Service[id=$id, uuid=$uuid, name=$name, environmentId=$environmentId, serverId=$serverId, description=$description, dockerComposeRaw=$dockerComposeRaw, dockerCompose=$dockerCompose, destinationType=$destinationType, destinationId=$destinationId, connectToDockerNetwork=$connectToDockerNetwork, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, redactAllEnvValuesInLogs=$redactAllEnvValuesInLogs, isContainerLabelReadonlyEnabled=$isContainerLabelReadonlyEnabled, configHash=$configHash, serviceType=$serviceType, createdAt=$createdAt, updatedAt=$updatedAt, deletedAt=$deletedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -302,6 +314,11 @@ class Service {
       json[r'is_container_label_escape_enabled'] = this.isContainerLabelEscapeEnabled;
     } else {
       json[r'is_container_label_escape_enabled'] = null;
+    }
+    if (this.redactAllEnvValuesInLogs != null) {
+      json[r'redact_all_env_values_in_logs'] = this.redactAllEnvValuesInLogs;
+    } else {
+      json[r'redact_all_env_values_in_logs'] = null;
     }
     if (this.isContainerLabelReadonlyEnabled != null) {
       json[r'is_container_label_readonly_enabled'] = this.isContainerLabelReadonlyEnabled;
@@ -367,6 +384,7 @@ class Service {
         destinationId: mapValueOfType<int>(json, r'destination_id'),
         connectToDockerNetwork: mapValueOfType<bool>(json, r'connect_to_docker_network'),
         isContainerLabelEscapeEnabled: mapValueOfType<bool>(json, r'is_container_label_escape_enabled'),
+        redactAllEnvValuesInLogs: mapValueOfType<bool>(json, r'redact_all_env_values_in_logs'),
         isContainerLabelReadonlyEnabled: mapValueOfType<bool>(json, r'is_container_label_readonly_enabled'),
         configHash: mapValueOfType<String>(json, r'config_hash'),
         serviceType: mapValueOfType<String>(json, r'service_type'),

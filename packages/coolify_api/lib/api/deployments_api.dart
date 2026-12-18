@@ -84,10 +84,10 @@ class DeploymentsApi {
   /// Parameters:
   ///
   /// * [String] tag:
-  ///   Tag name(s). Comma separated list is also accepted.
+  ///   Tag name(s). Comma separated list of at most 100 tags is also accepted.
   ///
   /// * [String] uuid:
-  ///   Resource UUID(s). Comma separated list is also accepted.
+  ///   Resource UUID(s). Comma separated list of at most 100 UUIDs is also accepted.
   ///
   /// * [bool] force:
   ///   Force rebuild (without cache)
@@ -99,8 +99,11 @@ class DeploymentsApi {
   ///   Preview deployment identifier. Alias of pr.
   ///
   /// * [String] dockerTag:
-  ///   Docker image tag for Docker Image preview deployments. Requires pull_request_id.
-  Future<Response> deployByTagOrUuidWithHttpInfo({ String? tag, String? uuid, bool? force, int? pr, int? pullRequestId, String? dockerTag, }) async {
+  ///   Docker image tag for Docker Image preview deployments. Requires pull_request_id. Opening a preview or changing its tag also needs the write permission.
+  ///
+  /// * [String] cancelPrevious:
+  ///   Cancel the older webhook, API, and MCP deployments of the same application, pull request, and server. `queued` cancels the ones that wait in the queue. `building` also stops the ones that are still building; a deployment that already started to replace containers always finishes. Manual, restart, and rollback deployments are never cancelled. Default: `none`.
+  Future<Response> deployByTagOrUuidWithHttpInfo({ String? tag, String? uuid, bool? force, int? pr, int? pullRequestId, String? dockerTag, String? cancelPrevious, }) async {
     // ignore: prefer_const_declarations
     final path = r'/deploy';
 
@@ -129,6 +132,9 @@ class DeploymentsApi {
     if (dockerTag != null) {
       queryParams.addAll(_queryParams('', 'docker_tag', dockerTag));
     }
+    if (cancelPrevious != null) {
+      queryParams.addAll(_queryParams('', 'cancel_previous', cancelPrevious));
+    }
 
     const contentTypes = <String>[];
 
@@ -151,10 +157,10 @@ class DeploymentsApi {
   /// Parameters:
   ///
   /// * [String] tag:
-  ///   Tag name(s). Comma separated list is also accepted.
+  ///   Tag name(s). Comma separated list of at most 100 tags is also accepted.
   ///
   /// * [String] uuid:
-  ///   Resource UUID(s). Comma separated list is also accepted.
+  ///   Resource UUID(s). Comma separated list of at most 100 UUIDs is also accepted.
   ///
   /// * [bool] force:
   ///   Force rebuild (without cache)
@@ -166,9 +172,12 @@ class DeploymentsApi {
   ///   Preview deployment identifier. Alias of pr.
   ///
   /// * [String] dockerTag:
-  ///   Docker image tag for Docker Image preview deployments. Requires pull_request_id.
-  Future<DeployByTagOrUuid200Response?> deployByTagOrUuid({ String? tag, String? uuid, bool? force, int? pr, int? pullRequestId, String? dockerTag, }) async {
-    final response = await deployByTagOrUuidWithHttpInfo( tag: tag, uuid: uuid, force: force, pr: pr, pullRequestId: pullRequestId, dockerTag: dockerTag, );
+  ///   Docker image tag for Docker Image preview deployments. Requires pull_request_id. Opening a preview or changing its tag also needs the write permission.
+  ///
+  /// * [String] cancelPrevious:
+  ///   Cancel the older webhook, API, and MCP deployments of the same application, pull request, and server. `queued` cancels the ones that wait in the queue. `building` also stops the ones that are still building; a deployment that already started to replace containers always finishes. Manual, restart, and rollback deployments are never cancelled. Default: `none`.
+  Future<DeployByTagOrUuid200Response?> deployByTagOrUuid({ String? tag, String? uuid, bool? force, int? pr, int? pullRequestId, String? dockerTag, String? cancelPrevious, }) async {
+    final response = await deployByTagOrUuidWithHttpInfo( tag: tag, uuid: uuid, force: force, pr: pr, pullRequestId: pullRequestId, dockerTag: dockerTag, cancelPrevious: cancelPrevious, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

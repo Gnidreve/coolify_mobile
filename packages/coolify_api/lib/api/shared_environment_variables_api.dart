@@ -29,20 +29,22 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [String] environmentNameOrUuid (required):
   ///   Environment name or UUID
-  Future<Response> createEnvironmentSharedEnvWithHttpInfo(String uuid, String environmentNameOrUuid,) async {
+  ///
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<Response> createEnvironmentSharedEnvWithHttpInfo(String uuid, String environmentNameOrUuid, SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/projects/{uuid}/environments/{environment_name_or_uuid}/envs'
       .replaceAll('{uuid}', uuid)
       .replaceAll('{environment_name_or_uuid}', environmentNameOrUuid);
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = sharedEnvironmentVariableCreateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -67,8 +69,10 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [String] environmentNameOrUuid (required):
   ///   Environment name or UUID
-  Future<void> createEnvironmentSharedEnv(String uuid, String environmentNameOrUuid,) async {
-    final response = await createEnvironmentSharedEnvWithHttpInfo(uuid, environmentNameOrUuid,);
+  ///
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<void> createEnvironmentSharedEnv(String uuid, String environmentNameOrUuid, SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
+    final response = await createEnvironmentSharedEnvWithHttpInfo(uuid, environmentNameOrUuid, sharedEnvironmentVariableCreateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -84,19 +88,21 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [String] uuid (required):
   ///   Project UUID
-  Future<Response> createProjectSharedEnvWithHttpInfo(String uuid,) async {
+  ///
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<Response> createProjectSharedEnvWithHttpInfo(String uuid, SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/projects/{uuid}/envs'
       .replaceAll('{uuid}', uuid);
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = sharedEnvironmentVariableCreateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -118,8 +124,10 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [String] uuid (required):
   ///   Project UUID
-  Future<void> createProjectSharedEnv(String uuid,) async {
-    final response = await createProjectSharedEnvWithHttpInfo(uuid,);
+  ///
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<void> createProjectSharedEnv(String uuid, SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
+    final response = await createProjectSharedEnvWithHttpInfo(uuid, sharedEnvironmentVariableCreateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -135,19 +143,21 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [String] uuid (required):
   ///   Server UUID
-  Future<Response> createServerSharedEnvWithHttpInfo(String uuid,) async {
+  ///
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<Response> createServerSharedEnvWithHttpInfo(String uuid, SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/servers/{uuid}/envs'
       .replaceAll('{uuid}', uuid);
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = sharedEnvironmentVariableCreateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -169,8 +179,10 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [String] uuid (required):
   ///   Server UUID
-  Future<void> createServerSharedEnv(String uuid,) async {
-    final response = await createServerSharedEnvWithHttpInfo(uuid,);
+  ///
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<void> createServerSharedEnv(String uuid, SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
+    final response = await createServerSharedEnvWithHttpInfo(uuid, sharedEnvironmentVariableCreateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -184,13 +196,13 @@ class SharedEnvironmentVariablesApi {
   ///
   /// Parameters:
   ///
-  /// * [CreateTeamSharedEnvRequest] createTeamSharedEnvRequest (required):
-  Future<Response> createTeamSharedEnvWithHttpInfo(CreateTeamSharedEnvRequest createTeamSharedEnvRequest,) async {
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<Response> createTeamSharedEnvWithHttpInfo(SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/team/envs';
 
     // ignore: prefer_final_locals
-    Object? postBody = createTeamSharedEnvRequest;
+    Object? postBody = sharedEnvironmentVariableCreateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
@@ -216,9 +228,9 @@ class SharedEnvironmentVariablesApi {
   ///
   /// Parameters:
   ///
-  /// * [CreateTeamSharedEnvRequest] createTeamSharedEnvRequest (required):
-  Future<void> createTeamSharedEnv(CreateTeamSharedEnvRequest createTeamSharedEnvRequest,) async {
-    final response = await createTeamSharedEnvWithHttpInfo(createTeamSharedEnvRequest,);
+  /// * [SharedEnvironmentVariableCreateRequest] sharedEnvironmentVariableCreateRequest (required):
+  Future<void> createTeamSharedEnv(SharedEnvironmentVariableCreateRequest sharedEnvironmentVariableCreateRequest,) async {
+    final response = await createTeamSharedEnvWithHttpInfo(sharedEnvironmentVariableCreateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -672,7 +684,9 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<Response> updateEnvironmentSharedEnvWithHttpInfo(String uuid, String environmentNameOrUuid, int envId,) async {
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<Response> updateEnvironmentSharedEnvWithHttpInfo(String uuid, String environmentNameOrUuid, int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/projects/{uuid}/environments/{environment_name_or_uuid}/envs/{env_id}'
       .replaceAll('{uuid}', uuid)
@@ -680,13 +694,13 @@ class SharedEnvironmentVariablesApi {
       .replaceAll('{env_id}', envId.toString());
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = sharedEnvironmentVariableUpdateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -714,8 +728,10 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<void> updateEnvironmentSharedEnv(String uuid, String environmentNameOrUuid, int envId,) async {
-    final response = await updateEnvironmentSharedEnvWithHttpInfo(uuid, environmentNameOrUuid, envId,);
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<void> updateEnvironmentSharedEnv(String uuid, String environmentNameOrUuid, int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
+    final response = await updateEnvironmentSharedEnvWithHttpInfo(uuid, environmentNameOrUuid, envId, sharedEnvironmentVariableUpdateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -734,20 +750,22 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<Response> updateProjectSharedEnvWithHttpInfo(String uuid, int envId,) async {
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<Response> updateProjectSharedEnvWithHttpInfo(String uuid, int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/projects/{uuid}/envs/{env_id}'
       .replaceAll('{uuid}', uuid)
       .replaceAll('{env_id}', envId.toString());
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = sharedEnvironmentVariableUpdateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -772,8 +790,10 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<void> updateProjectSharedEnv(String uuid, int envId,) async {
-    final response = await updateProjectSharedEnvWithHttpInfo(uuid, envId,);
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<void> updateProjectSharedEnv(String uuid, int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
+    final response = await updateProjectSharedEnvWithHttpInfo(uuid, envId, sharedEnvironmentVariableUpdateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -792,20 +812,22 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<Response> updateServerSharedEnvWithHttpInfo(String uuid, int envId,) async {
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<Response> updateServerSharedEnvWithHttpInfo(String uuid, int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/servers/{uuid}/envs/{env_id}'
       .replaceAll('{uuid}', uuid)
       .replaceAll('{env_id}', envId.toString());
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = sharedEnvironmentVariableUpdateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -830,8 +852,10 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<void> updateServerSharedEnv(String uuid, int envId,) async {
-    final response = await updateServerSharedEnvWithHttpInfo(uuid, envId,);
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<void> updateServerSharedEnv(String uuid, int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
+    final response = await updateServerSharedEnvWithHttpInfo(uuid, envId, sharedEnvironmentVariableUpdateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -847,19 +871,21 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<Response> updateTeamSharedEnvWithHttpInfo(int envId,) async {
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<Response> updateTeamSharedEnvWithHttpInfo(int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
     // ignore: prefer_const_declarations
     final path = r'/team/envs/{env_id}'
       .replaceAll('{env_id}', envId.toString());
 
     // ignore: prefer_final_locals
-    Object? postBody;
+    Object? postBody = sharedEnvironmentVariableUpdateRequest;
 
     final queryParams = <QueryParam>[];
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['application/json'];
 
 
     return apiClient.invokeAPI(
@@ -881,8 +907,10 @@ class SharedEnvironmentVariablesApi {
   ///
   /// * [int] envId (required):
   ///   Shared env id (integer).
-  Future<void> updateTeamSharedEnv(int envId,) async {
-    final response = await updateTeamSharedEnvWithHttpInfo(envId,);
+  ///
+  /// * [SharedEnvironmentVariableUpdateRequest] sharedEnvironmentVariableUpdateRequest (required):
+  Future<void> updateTeamSharedEnv(int envId, SharedEnvironmentVariableUpdateRequest sharedEnvironmentVariableUpdateRequest,) async {
+    final response = await updateTeamSharedEnvWithHttpInfo(envId, sharedEnvironmentVariableUpdateRequest,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

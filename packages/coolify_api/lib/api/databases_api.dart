@@ -541,9 +541,9 @@ class DatabasesApi {
     }
   }
 
-  /// Create (Redis)
+  /// Create (Redis / Valkey)
   ///
-  /// Create a new Redis database.
+  /// Create a new Redis or Valkey database. Valkey (valkey/valkey:9-alpine) is the default. Set image to a Redis image (for example redis:8) for Redis.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -576,9 +576,9 @@ class DatabasesApi {
     );
   }
 
-  /// Create (Redis)
+  /// Create (Redis / Valkey)
   ///
-  /// Create a new Redis database.
+  /// Create a new Redis or Valkey database. Valkey (valkey/valkey:9-alpine) is the default. Set image to a Redis image (for example redis:8) for Redis.
   ///
   /// Parameters:
   ///
@@ -837,7 +837,7 @@ class DatabasesApi {
 
   /// Delete backup configuration
   ///
-  /// Deletes a backup configuration and all its executions.
+  /// Deletes a backup configuration and all its executions. When the server is not reachable, the local backup files stay on the server.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -884,7 +884,7 @@ class DatabasesApi {
 
   /// Delete backup configuration
   ///
-  /// Deletes a backup configuration and all its executions.
+  /// Deletes a backup configuration and all its executions. When the server is not reachable, the local backup files stay on the server.
   ///
   /// Parameters:
   ///
@@ -913,7 +913,7 @@ class DatabasesApi {
 
   /// Delete backup execution
   ///
-  /// Deletes a specific backup execution.
+  /// Deletes a specific backup execution. When the server is not reachable, the local backup file stays on the server.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -964,7 +964,7 @@ class DatabasesApi {
 
   /// Delete backup execution
   ///
-  /// Deletes a specific backup execution.
+  /// Deletes a specific backup execution. When the server is not reachable, the local backup file stays on the server.
   ///
   /// Parameters:
   ///
@@ -1016,7 +1016,10 @@ class DatabasesApi {
   ///
   /// * [bool] deleteConnectedNetworks:
   ///   Delete connected networks.
-  Future<Response> deleteDatabaseByUuidWithHttpInfo(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, }) async {
+  ///
+  /// * [bool] deleteBackups:
+  ///   Delete the database and storage backups, on the server and on S3.
+  Future<Response> deleteDatabaseByUuidWithHttpInfo(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteBackups, }) async {
     // ignore: prefer_const_declarations
     final path = r'/databases/{uuid}'
       .replaceAll('{uuid}', uuid);
@@ -1039,6 +1042,9 @@ class DatabasesApi {
     }
     if (deleteConnectedNetworks != null) {
       queryParams.addAll(_queryParams('', 'delete_connected_networks', deleteConnectedNetworks));
+    }
+    if (deleteBackups != null) {
+      queryParams.addAll(_queryParams('', 'delete_backups', deleteBackups));
     }
 
     const contentTypes = <String>[];
@@ -1075,8 +1081,11 @@ class DatabasesApi {
   ///
   /// * [bool] deleteConnectedNetworks:
   ///   Delete connected networks.
-  Future<DeleteDatabaseByUuid200Response?> deleteDatabaseByUuid(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, }) async {
-    final response = await deleteDatabaseByUuidWithHttpInfo(uuid,  deleteConfigurations: deleteConfigurations, deleteVolumes: deleteVolumes, dockerCleanup: dockerCleanup, deleteConnectedNetworks: deleteConnectedNetworks, );
+  ///
+  /// * [bool] deleteBackups:
+  ///   Delete the database and storage backups, on the server and on S3.
+  Future<DeleteDatabaseByUuid200Response?> deleteDatabaseByUuid(String uuid, { bool? deleteConfigurations, bool? deleteVolumes, bool? dockerCleanup, bool? deleteConnectedNetworks, bool? deleteBackups, }) async {
+    final response = await deleteDatabaseByUuidWithHttpInfo(uuid,  deleteConfigurations: deleteConfigurations, deleteVolumes: deleteVolumes, dockerCleanup: dockerCleanup, deleteConnectedNetworks: deleteConnectedNetworks, deleteBackups: deleteBackups, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -1437,7 +1446,7 @@ class DatabasesApi {
   ///
   /// * [String] uuid (required):
   ///   UUID of the database.
-  Future<String?> getDatabaseByUuid(String uuid,) async {
+  Future<Database?> getDatabaseByUuid(String uuid,) async {
     final response = await getDatabaseByUuidWithHttpInfo(uuid,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -1446,7 +1455,7 @@ class DatabasesApi {
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'String',) as String;
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Database',) as Database;
     
     }
     return null;
@@ -1525,12 +1534,18 @@ class DatabasesApi {
   /// * [String] uuid (required):
   ///   UUID of the database.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
   /// * [bool] showTimestamps:
   ///   Show timestamps in the logs.
-  Future<Response> getDatabaseLogsByUuidWithHttpInfo(String uuid, { String? lines, bool? showTimestamps, }) async {
+  Future<Response> getDatabaseLogsByUuidWithHttpInfo(String uuid, { String? since, String? until, String? lines, bool? showTimestamps, }) async {
     // ignore: prefer_const_declarations
     final path = r'/databases/{uuid}/logs'
       .replaceAll('{uuid}', uuid);
@@ -1542,6 +1557,12 @@ class DatabasesApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
+    if (since != null) {
+      queryParams.addAll(_queryParams('', 'since', since));
+    }
+    if (until != null) {
+      queryParams.addAll(_queryParams('', 'until', until));
+    }
     if (lines != null) {
       queryParams.addAll(_queryParams('', 'lines', lines));
     }
@@ -1572,13 +1593,19 @@ class DatabasesApi {
   /// * [String] uuid (required):
   ///   UUID of the database.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
   ///
   /// * [bool] showTimestamps:
   ///   Show timestamps in the logs.
-  Future<GetApplicationLogsByUuid200Response?> getDatabaseLogsByUuid(String uuid, { String? lines, bool? showTimestamps, }) async {
-    final response = await getDatabaseLogsByUuidWithHttpInfo(uuid,  lines: lines, showTimestamps: showTimestamps, );
+  Future<GetApplicationLogsByUuid200Response?> getDatabaseLogsByUuid(String uuid, { String? since, String? until, String? lines, bool? showTimestamps, }) async {
+    final response = await getDatabaseLogsByUuidWithHttpInfo(uuid,  since: since, until: until, lines: lines, showTimestamps: showTimestamps, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -1594,7 +1621,7 @@ class DatabasesApi {
 
   /// List backup executions
   ///
-  /// Get all executions for a specific backup configuration.
+  /// Get all executions for a specific backup configuration. The execution `message` is only returned (redacted) to tokens with the `read:sensitive` or `root` ability; otherwise it is `null`.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1634,7 +1661,7 @@ class DatabasesApi {
 
   /// List backup executions
   ///
-  /// Get all executions for a specific backup configuration.
+  /// Get all executions for a specific backup configuration. The execution `message` is only returned (redacted) to tokens with the `read:sensitive` or `root` ability; otherwise it is `null`.
   ///
   /// Parameters:
   ///
@@ -1653,6 +1680,83 @@ class DatabasesApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListBackupExecutions200Response',) as ListBackupExecutions200Response;
+    
+    }
+    return null;
+  }
+
+  /// List database storage backup executions
+  ///
+  /// List the runs of the backup schedule of a database storage, newest first. message is returned only for tokens with the read:sensitive or root permission.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [String] storageUuid (required):
+  ///
+  /// * [int] page:
+  ///
+  /// * [int] perPage:
+  Future<Response> listDatabaseStorageBackupExecutionsWithHttpInfo(String uuid, String storageUuid, { int? page, int? perPage, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/databases/{uuid}/storages/{storage_uuid}/backups/executions'
+      .replaceAll('{uuid}', uuid)
+      .replaceAll('{storage_uuid}', storageUuid);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (page != null) {
+      queryParams.addAll(_queryParams('', 'page', page));
+    }
+    if (perPage != null) {
+      queryParams.addAll(_queryParams('', 'per_page', perPage));
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// List database storage backup executions
+  ///
+  /// List the runs of the backup schedule of a database storage, newest first. message is returned only for tokens with the read:sensitive or root permission.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] uuid (required):
+  ///
+  /// * [String] storageUuid (required):
+  ///
+  /// * [int] page:
+  ///
+  /// * [int] perPage:
+  Future<VolumeBackupExecutionList?> listDatabaseStorageBackupExecutions(String uuid, String storageUuid, { int? page, int? perPage, }) async {
+    final response = await listDatabaseStorageBackupExecutionsWithHttpInfo(uuid, storageUuid,  page: page, perPage: perPage, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'VolumeBackupExecutionList',) as VolumeBackupExecutionList;
     
     }
     return null;
@@ -1691,7 +1795,7 @@ class DatabasesApi {
   /// List
   ///
   /// List all databases.
-  Future<String?> listDatabases() async {
+  Future<List<Database>?> listDatabases() async {
     final response = await listDatabasesWithHttpInfo();
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -1700,8 +1804,11 @@ class DatabasesApi {
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'String',) as String;
-    
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<Database>') as List)
+        .cast<Database>()
+        .toList(growable: false);
+
     }
     return null;
   }
@@ -2115,11 +2222,19 @@ class DatabasesApi {
   /// * [String] uuid (required):
   ///
   /// * [String] storageUuid (required):
-  Future<void> runDatabaseStorageBackup(String uuid, String storageUuid,) async {
+  Future<RunApplicationStorageBackup200Response?> runDatabaseStorageBackup(String uuid, String storageUuid,) async {
     final response = await runDatabaseStorageBackupWithHttpInfo(uuid, storageUuid,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'RunApplicationStorageBackup200Response',) as RunApplicationStorageBackup200Response;
+    
+    }
+    return null;
   }
 
   /// Set database storage backup schedule
@@ -2576,7 +2691,7 @@ class DatabasesApi {
 
   /// Update Storage
   ///
-  /// Update a persistent storage or file storage by database UUID.
+  /// Update a persistent storage or file storage by database UUID. Changed file content is saved right away and written to the server in the background, so a failed write does not change the response.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -2615,7 +2730,7 @@ class DatabasesApi {
 
   /// Update Storage
   ///
-  /// Update a persistent storage or file storage by database UUID.
+  /// Update a persistent storage or file storage by database UUID. Changed file content is saved right away and written to the server in the background, so a failed write does not change the response.
   ///
   /// Parameters:
   ///
@@ -2647,7 +2762,30 @@ class DatabasesApi {
   ///
   /// * [String] uuid (required):
   ///   UUID of the database.
-  Future<Response> uploadDatabaseImportWithHttpInfo(String uuid,) async {
+  ///
+  /// * [String] uploadId (required):
+  ///
+  /// * [MultipartFile] file (required):
+  ///   The chunk. The file name must have a supported backup extension.
+  ///
+  /// * [String] dzuuid:
+  ///   Ignored. The API uses upload_id as the chunk upload ID.
+  ///
+  /// * [int] dzchunkindex:
+  ///   Zero-based index of the chunk.
+  ///
+  /// * [int] dztotalchunkcount:
+  ///   Number of chunks.
+  ///
+  /// * [int] dzchunksize:
+  ///   Chunk size in bytes.
+  ///
+  /// * [int] dzchunkbyteoffset:
+  ///   Byte offset of the chunk in the file.
+  ///
+  /// * [int] dztotalfilesize:
+  ///   Total file size in bytes. Required when dztotalchunkcount is more than 1. Uploads above 10 GiB are refused.
+  Future<Response> uploadDatabaseImportWithHttpInfo(String uuid, String uploadId, MultipartFile file, { String? dzuuid, int? dzchunkindex, int? dztotalchunkcount, int? dzchunksize, int? dzchunkbyteoffset, int? dztotalfilesize, }) async {
     // ignore: prefer_const_declarations
     final path = r'/databases/{uuid}/imports/uploads'
       .replaceAll('{uuid}', uuid);
@@ -2659,8 +2797,46 @@ class DatabasesApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
-    const contentTypes = <String>[];
+    const contentTypes = <String>['multipart/form-data'];
 
+    bool hasFields = false;
+    final mp = MultipartRequest('POST', Uri.parse(path));
+    if (uploadId != null) {
+      hasFields = true;
+      mp.fields[r'upload_id'] = parameterToString(uploadId);
+    }
+    if (file != null) {
+      hasFields = true;
+      mp.fields[r'file'] = file.field;
+      mp.files.add(file);
+    }
+    if (dzuuid != null) {
+      hasFields = true;
+      mp.fields[r'dzuuid'] = parameterToString(dzuuid);
+    }
+    if (dzchunkindex != null) {
+      hasFields = true;
+      mp.fields[r'dzchunkindex'] = parameterToString(dzchunkindex);
+    }
+    if (dztotalchunkcount != null) {
+      hasFields = true;
+      mp.fields[r'dztotalchunkcount'] = parameterToString(dztotalchunkcount);
+    }
+    if (dzchunksize != null) {
+      hasFields = true;
+      mp.fields[r'dzchunksize'] = parameterToString(dzchunksize);
+    }
+    if (dzchunkbyteoffset != null) {
+      hasFields = true;
+      mp.fields[r'dzchunkbyteoffset'] = parameterToString(dzchunkbyteoffset);
+    }
+    if (dztotalfilesize != null) {
+      hasFields = true;
+      mp.fields[r'dztotalfilesize'] = parameterToString(dztotalfilesize);
+    }
+    if (hasFields) {
+      postBody = mp;
+    }
 
     return apiClient.invokeAPI(
       path,
@@ -2679,8 +2855,31 @@ class DatabasesApi {
   ///
   /// * [String] uuid (required):
   ///   UUID of the database.
-  Future<void> uploadDatabaseImport(String uuid,) async {
-    final response = await uploadDatabaseImportWithHttpInfo(uuid,);
+  ///
+  /// * [String] uploadId (required):
+  ///
+  /// * [MultipartFile] file (required):
+  ///   The chunk. The file name must have a supported backup extension.
+  ///
+  /// * [String] dzuuid:
+  ///   Ignored. The API uses upload_id as the chunk upload ID.
+  ///
+  /// * [int] dzchunkindex:
+  ///   Zero-based index of the chunk.
+  ///
+  /// * [int] dztotalchunkcount:
+  ///   Number of chunks.
+  ///
+  /// * [int] dzchunksize:
+  ///   Chunk size in bytes.
+  ///
+  /// * [int] dzchunkbyteoffset:
+  ///   Byte offset of the chunk in the file.
+  ///
+  /// * [int] dztotalfilesize:
+  ///   Total file size in bytes. Required when dztotalchunkcount is more than 1. Uploads above 10 GiB are refused.
+  Future<void> uploadDatabaseImport(String uuid, String uploadId, MultipartFile file, { String? dzuuid, int? dzchunkindex, int? dztotalchunkcount, int? dzchunksize, int? dzchunkbyteoffset, int? dztotalfilesize, }) async {
+    final response = await uploadDatabaseImportWithHttpInfo(uuid, uploadId, file,  dzuuid: dzuuid, dzchunkindex: dzchunkindex, dztotalchunkcount: dztotalchunkcount, dzchunksize: dzchunksize, dzchunkbyteoffset: dzchunkbyteoffset, dztotalfilesize: dztotalfilesize, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

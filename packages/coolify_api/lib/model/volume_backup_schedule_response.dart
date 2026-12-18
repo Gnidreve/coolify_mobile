@@ -23,6 +23,7 @@ class VolumeBackupScheduleResponse {
     required this.disableLocalBackup,
     required this.stopDuringBackup,
     this.s3StorageUuid,
+    this.s3StorageUuids = const [],
     required this.retentionAmountLocally,
     required this.retentionDaysLocally,
     required this.retentionMaxStorageLocally,
@@ -51,7 +52,11 @@ class VolumeBackupScheduleResponse {
 
   bool stopDuringBackup;
 
+  /// Primary S3 destination.
   Object? s3StorageUuid;
+
+  /// Every S3 destination, primary first.
+  List<String> s3StorageUuids;
 
   int retentionAmountLocally;
 
@@ -81,6 +86,7 @@ class VolumeBackupScheduleResponse {
     other.disableLocalBackup == disableLocalBackup &&
     other.stopDuringBackup == stopDuringBackup &&
     other.s3StorageUuid == s3StorageUuid &&
+    _deepEquality.equals(other.s3StorageUuids, s3StorageUuids) &&
     other.retentionAmountLocally == retentionAmountLocally &&
     other.retentionDaysLocally == retentionDaysLocally &&
     other.retentionMaxStorageLocally == retentionMaxStorageLocally &&
@@ -103,6 +109,7 @@ class VolumeBackupScheduleResponse {
     (disableLocalBackup.hashCode) +
     (stopDuringBackup.hashCode) +
     (s3StorageUuid == null ? 0 : s3StorageUuid!.hashCode) +
+    (s3StorageUuids.hashCode) +
     (retentionAmountLocally.hashCode) +
     (retentionDaysLocally.hashCode) +
     (retentionMaxStorageLocally.hashCode) +
@@ -113,7 +120,7 @@ class VolumeBackupScheduleResponse {
     (missingBackupNotificationDays.hashCode);
 
   @override
-  String toString() => 'VolumeBackupScheduleResponse[uuid=$uuid, message=$message, storageUuid=$storageUuid, storageType=$storageType, frequency=$frequency, enabled=$enabled, saveS3=$saveS3, disableLocalBackup=$disableLocalBackup, stopDuringBackup=$stopDuringBackup, s3StorageUuid=$s3StorageUuid, retentionAmountLocally=$retentionAmountLocally, retentionDaysLocally=$retentionDaysLocally, retentionMaxStorageLocally=$retentionMaxStorageLocally, retentionAmountS3=$retentionAmountS3, retentionDaysS3=$retentionDaysS3, retentionMaxStorageS3=$retentionMaxStorageS3, timeout=$timeout, missingBackupNotificationDays=$missingBackupNotificationDays]';
+  String toString() => 'VolumeBackupScheduleResponse[uuid=$uuid, message=$message, storageUuid=$storageUuid, storageType=$storageType, frequency=$frequency, enabled=$enabled, saveS3=$saveS3, disableLocalBackup=$disableLocalBackup, stopDuringBackup=$stopDuringBackup, s3StorageUuid=$s3StorageUuid, s3StorageUuids=$s3StorageUuids, retentionAmountLocally=$retentionAmountLocally, retentionDaysLocally=$retentionDaysLocally, retentionMaxStorageLocally=$retentionMaxStorageLocally, retentionAmountS3=$retentionAmountS3, retentionDaysS3=$retentionDaysS3, retentionMaxStorageS3=$retentionMaxStorageS3, timeout=$timeout, missingBackupNotificationDays=$missingBackupNotificationDays]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -131,6 +138,7 @@ class VolumeBackupScheduleResponse {
     } else {
       json[r's3_storage_uuid'] = null;
     }
+      json[r's3_storage_uuids'] = this.s3StorageUuids;
       json[r'retention_amount_locally'] = this.retentionAmountLocally;
       json[r'retention_days_locally'] = this.retentionDaysLocally;
       json[r'retention_max_storage_locally'] = this.retentionMaxStorageLocally;
@@ -171,6 +179,9 @@ class VolumeBackupScheduleResponse {
         disableLocalBackup: mapValueOfType<bool>(json, r'disable_local_backup')!,
         stopDuringBackup: mapValueOfType<bool>(json, r'stop_during_backup')!,
         s3StorageUuid: mapValueOfType<Object>(json, r's3_storage_uuid'),
+        s3StorageUuids: json[r's3_storage_uuids'] is Iterable
+            ? (json[r's3_storage_uuids'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
         retentionAmountLocally: mapValueOfType<int>(json, r'retention_amount_locally')!,
         retentionDaysLocally: mapValueOfType<int>(json, r'retention_days_locally')!,
         retentionMaxStorageLocally: mapValueOfType<double>(json, r'retention_max_storage_locally')!,

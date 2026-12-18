@@ -10,9 +10,9 @@
 
 part of openapi.api;
 
-class CreateTeamSharedEnvRequest {
-  /// Returns a new [CreateTeamSharedEnvRequest] instance.
-  CreateTeamSharedEnvRequest({
+class SharedEnvironmentVariableCreateRequest {
+  /// Returns a new [SharedEnvironmentVariableCreateRequest] instance.
+  SharedEnvironmentVariableCreateRequest({
     required this.key,
     this.value,
     this.isLiteral,
@@ -41,7 +41,7 @@ class CreateTeamSharedEnvRequest {
   ///
   bool? isMultiline;
 
-  /// If true, the saved value is hidden in the UI and API responses. MCP never returns environment variable values.
+  /// If true, the saved value is hidden in the UI and API responses. A lock is permanent: false does not unlock a locked variable, but a new value can still replace the locked one. MCP never returns environment variable values.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -53,7 +53,7 @@ class CreateTeamSharedEnvRequest {
   Object? comment;
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is CreateTeamSharedEnvRequest &&
+  bool operator ==(Object other) => identical(this, other) || other is SharedEnvironmentVariableCreateRequest &&
     other.key == key &&
     other.value == value &&
     other.isLiteral == isLiteral &&
@@ -72,7 +72,7 @@ class CreateTeamSharedEnvRequest {
     (comment == null ? 0 : comment!.hashCode);
 
   @override
-  String toString() => 'CreateTeamSharedEnvRequest[key=$key, value=$value, isLiteral=$isLiteral, isMultiline=$isMultiline, isShownOnce=$isShownOnce, comment=$comment]';
+  String toString() => 'SharedEnvironmentVariableCreateRequest[key=$key, value=$value, isLiteral=$isLiteral, isMultiline=$isMultiline, isShownOnce=$isShownOnce, comment=$comment]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -105,10 +105,10 @@ class CreateTeamSharedEnvRequest {
     return json;
   }
 
-  /// Returns a new [CreateTeamSharedEnvRequest] instance and imports its values from
+  /// Returns a new [SharedEnvironmentVariableCreateRequest] instance and imports its values from
   /// [value] if it's a [Map], null otherwise.
   // ignore: prefer_constructors_over_static_methods
-  static CreateTeamSharedEnvRequest? fromJson(dynamic value) {
+  static SharedEnvironmentVariableCreateRequest? fromJson(dynamic value) {
     if (value is Map) {
       final json = value.cast<String, dynamic>();
 
@@ -117,13 +117,13 @@ class CreateTeamSharedEnvRequest {
       // Note 2: this code is stripped in release mode!
       assert(() {
         requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "CreateTeamSharedEnvRequest[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "CreateTeamSharedEnvRequest[$key]" has a null value in JSON.');
+          assert(json.containsKey(key), 'Required key "SharedEnvironmentVariableCreateRequest[$key]" is missing from JSON.');
+          assert(json[key] != null, 'Required key "SharedEnvironmentVariableCreateRequest[$key]" has a null value in JSON.');
         });
         return true;
       }());
 
-      return CreateTeamSharedEnvRequest(
+      return SharedEnvironmentVariableCreateRequest(
         key: mapValueOfType<String>(json, r'key')!,
         value: mapValueOfType<Object>(json, r'value'),
         isLiteral: mapValueOfType<bool>(json, r'is_literal'),
@@ -135,11 +135,11 @@ class CreateTeamSharedEnvRequest {
     return null;
   }
 
-  static List<CreateTeamSharedEnvRequest> listFromJson(dynamic json, {bool growable = false,}) {
-    final result = <CreateTeamSharedEnvRequest>[];
+  static List<SharedEnvironmentVariableCreateRequest> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <SharedEnvironmentVariableCreateRequest>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
-        final value = CreateTeamSharedEnvRequest.fromJson(row);
+        final value = SharedEnvironmentVariableCreateRequest.fromJson(row);
         if (value != null) {
           result.add(value);
         }
@@ -148,12 +148,12 @@ class CreateTeamSharedEnvRequest {
     return result.toList(growable: growable);
   }
 
-  static Map<String, CreateTeamSharedEnvRequest> mapFromJson(dynamic json) {
-    final map = <String, CreateTeamSharedEnvRequest>{};
+  static Map<String, SharedEnvironmentVariableCreateRequest> mapFromJson(dynamic json) {
+    final map = <String, SharedEnvironmentVariableCreateRequest>{};
     if (json is Map && json.isNotEmpty) {
       json = json.cast<String, dynamic>(); // ignore: parameter_assignments
       for (final entry in json.entries) {
-        final value = CreateTeamSharedEnvRequest.fromJson(entry.value);
+        final value = SharedEnvironmentVariableCreateRequest.fromJson(entry.value);
         if (value != null) {
           map[entry.key] = value;
         }
@@ -162,14 +162,14 @@ class CreateTeamSharedEnvRequest {
     return map;
   }
 
-  // maps a json object with a list of CreateTeamSharedEnvRequest-objects as value to a dart map
-  static Map<String, List<CreateTeamSharedEnvRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
-    final map = <String, List<CreateTeamSharedEnvRequest>>{};
+  // maps a json object with a list of SharedEnvironmentVariableCreateRequest-objects as value to a dart map
+  static Map<String, List<SharedEnvironmentVariableCreateRequest>> mapListFromJson(dynamic json, {bool growable = false,}) {
+    final map = <String, List<SharedEnvironmentVariableCreateRequest>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = CreateTeamSharedEnvRequest.listFromJson(entry.value, growable: growable,);
+        map[entry.key] = SharedEnvironmentVariableCreateRequest.listFromJson(entry.value, growable: growable,);
       }
     }
     return map;

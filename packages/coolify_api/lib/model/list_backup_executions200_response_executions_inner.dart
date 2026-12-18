@@ -53,13 +53,8 @@ class ListBackupExecutions200ResponseExecutionsInner {
   ///
   String? createdAt;
 
-  ///
-  /// Please note: This property should have been non-nullable! Since the specification file
-  /// does not include a default value (using the "default:" property), however, the generated
-  /// source code must fall back to having a nullable type.
-  /// Consider adding a "default:" property in the specification file to hide this note.
-  ///
-  String? message;
+  /// Redacted execution output. Null unless the token has the `read:sensitive` or `root` ability.
+  Object? message;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -149,7 +144,7 @@ class ListBackupExecutions200ResponseExecutionsInner {
         filename: mapValueOfType<String>(json, r'filename'),
         size: mapValueOfType<int>(json, r'size'),
         createdAt: mapValueOfType<String>(json, r'created_at'),
-        message: mapValueOfType<String>(json, r'message'),
+        message: mapValueOfType<Object>(json, r'message'),
         status: mapValueOfType<String>(json, r'status'),
       );
     }

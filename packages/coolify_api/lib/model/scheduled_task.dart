@@ -21,6 +21,10 @@ class ScheduledTask {
     this.frequency,
     this.container,
     this.timeout,
+    this.useShell,
+    this.consecutiveFailures,
+    this.failingSince,
+    this.disabledReason,
     this.createdAt,
     this.updatedAt,
   });
@@ -91,6 +95,30 @@ class ScheduledTask {
   ///
   int? timeout;
 
+  /// Run the command with `sh -c` in the container. Set it to false for containers without a shell: the command is then split into arguments and run directly, without shell features such as variables, pipes, or redirects.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? useShell;
+
+  /// The number of failed runs since the last successful run.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? consecutiveFailures;
+
+  /// The date and time of the first failed run since the last successful run.
+  DateTime? failingSince;
+
+  /// Why Coolify disabled the task automatically. It is cleared when the task is enabled again.
+  String? disabledReason;
+
   /// The date and time when the scheduled task was created.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -119,6 +147,10 @@ class ScheduledTask {
     other.frequency == frequency &&
     other.container == container &&
     other.timeout == timeout &&
+    other.useShell == useShell &&
+    other.consecutiveFailures == consecutiveFailures &&
+    other.failingSince == failingSince &&
+    other.disabledReason == disabledReason &&
     other.createdAt == createdAt &&
     other.updatedAt == updatedAt;
 
@@ -133,11 +165,15 @@ class ScheduledTask {
     (frequency == null ? 0 : frequency!.hashCode) +
     (container == null ? 0 : container!.hashCode) +
     (timeout == null ? 0 : timeout!.hashCode) +
+    (useShell == null ? 0 : useShell!.hashCode) +
+    (consecutiveFailures == null ? 0 : consecutiveFailures!.hashCode) +
+    (failingSince == null ? 0 : failingSince!.hashCode) +
+    (disabledReason == null ? 0 : disabledReason!.hashCode) +
     (createdAt == null ? 0 : createdAt!.hashCode) +
     (updatedAt == null ? 0 : updatedAt!.hashCode);
 
   @override
-  String toString() => 'ScheduledTask[id=$id, uuid=$uuid, enabled=$enabled, name=$name, command=$command, frequency=$frequency, container=$container, timeout=$timeout, createdAt=$createdAt, updatedAt=$updatedAt]';
+  String toString() => 'ScheduledTask[id=$id, uuid=$uuid, enabled=$enabled, name=$name, command=$command, frequency=$frequency, container=$container, timeout=$timeout, useShell=$useShell, consecutiveFailures=$consecutiveFailures, failingSince=$failingSince, disabledReason=$disabledReason, createdAt=$createdAt, updatedAt=$updatedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -181,6 +217,26 @@ class ScheduledTask {
     } else {
       json[r'timeout'] = null;
     }
+    if (this.useShell != null) {
+      json[r'use_shell'] = this.useShell;
+    } else {
+      json[r'use_shell'] = null;
+    }
+    if (this.consecutiveFailures != null) {
+      json[r'consecutive_failures'] = this.consecutiveFailures;
+    } else {
+      json[r'consecutive_failures'] = null;
+    }
+    if (this.failingSince != null) {
+      json[r'failing_since'] = this.failingSince!.toUtc().toIso8601String();
+    } else {
+      json[r'failing_since'] = null;
+    }
+    if (this.disabledReason != null) {
+      json[r'disabled_reason'] = this.disabledReason;
+    } else {
+      json[r'disabled_reason'] = null;
+    }
     if (this.createdAt != null) {
       json[r'created_at'] = this.createdAt!.toUtc().toIso8601String();
     } else {
@@ -221,6 +277,10 @@ class ScheduledTask {
         frequency: mapValueOfType<String>(json, r'frequency'),
         container: mapValueOfType<String>(json, r'container'),
         timeout: mapValueOfType<int>(json, r'timeout'),
+        useShell: mapValueOfType<bool>(json, r'use_shell'),
+        consecutiveFailures: mapValueOfType<int>(json, r'consecutive_failures'),
+        failingSince: mapDateTime(json, r'failing_since', r''),
+        disabledReason: mapValueOfType<String>(json, r'disabled_reason'),
         createdAt: mapDateTime(json, r'created_at', r''),
         updatedAt: mapDateTime(json, r'updated_at', r''),
       );

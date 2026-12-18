@@ -17,6 +17,7 @@ class UpdateServerProxy200Response {
     this.status,
     this.redirectEnabled,
     this.redirectUrl,
+    this.proxyErrorPage,
     this.generateExactLabels,
     this.traefikCertificateResolver,
     this.configuration,
@@ -36,6 +37,8 @@ class UpdateServerProxy200Response {
 
   Object? redirectUrl;
 
+  Object? proxyErrorPage;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -54,6 +57,7 @@ class UpdateServerProxy200Response {
     other.status == status &&
     other.redirectEnabled == redirectEnabled &&
     other.redirectUrl == redirectUrl &&
+    other.proxyErrorPage == proxyErrorPage &&
     other.generateExactLabels == generateExactLabels &&
     other.traefikCertificateResolver == traefikCertificateResolver &&
     other.configuration == configuration;
@@ -65,12 +69,13 @@ class UpdateServerProxy200Response {
     (status == null ? 0 : status!.hashCode) +
     (redirectEnabled == null ? 0 : redirectEnabled!.hashCode) +
     (redirectUrl == null ? 0 : redirectUrl!.hashCode) +
+    (proxyErrorPage == null ? 0 : proxyErrorPage!.hashCode) +
     (generateExactLabels == null ? 0 : generateExactLabels!.hashCode) +
     (traefikCertificateResolver == null ? 0 : traefikCertificateResolver!.hashCode) +
     (configuration == null ? 0 : configuration!.hashCode);
 
   @override
-  String toString() => 'UpdateServerProxy200Response[proxyType=$proxyType, status=$status, redirectEnabled=$redirectEnabled, redirectUrl=$redirectUrl, generateExactLabels=$generateExactLabels, traefikCertificateResolver=$traefikCertificateResolver, configuration=$configuration]';
+  String toString() => 'UpdateServerProxy200Response[proxyType=$proxyType, status=$status, redirectEnabled=$redirectEnabled, redirectUrl=$redirectUrl, proxyErrorPage=$proxyErrorPage, generateExactLabels=$generateExactLabels, traefikCertificateResolver=$traefikCertificateResolver, configuration=$configuration]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -93,6 +98,11 @@ class UpdateServerProxy200Response {
       json[r'redirect_url'] = this.redirectUrl;
     } else {
       json[r'redirect_url'] = null;
+    }
+    if (this.proxyErrorPage != null) {
+      json[r'proxy_error_page'] = this.proxyErrorPage;
+    } else {
+      json[r'proxy_error_page'] = null;
     }
     if (this.generateExactLabels != null) {
       json[r'generate_exact_labels'] = this.generateExactLabels;
@@ -135,6 +145,7 @@ class UpdateServerProxy200Response {
         status: mapValueOfType<Object>(json, r'status'),
         redirectEnabled: mapValueOfType<bool>(json, r'redirect_enabled'),
         redirectUrl: mapValueOfType<Object>(json, r'redirect_url'),
+        proxyErrorPage: mapValueOfType<Object>(json, r'proxy_error_page'),
         generateExactLabels: mapValueOfType<bool>(json, r'generate_exact_labels'),
         traefikCertificateResolver: mapValueOfType<Object>(json, r'traefik_certificate_resolver'),
         configuration: mapValueOfType<Object>(json, r'configuration'),

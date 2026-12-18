@@ -96,9 +96,15 @@ class ServiceApplicationsApi {
   /// * [String] appUuid (required):
   ///   Service application UUID.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
-  Future<Response> getServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(String uuid, String appUuid, { String? lines, }) async {
+  Future<Response> getServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(String uuid, String appUuid, { String? since, String? until, String? lines, }) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/applications/{app_uuid}/logs'
       .replaceAll('{uuid}', uuid)
@@ -111,6 +117,12 @@ class ServiceApplicationsApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
+    if (since != null) {
+      queryParams.addAll(_queryParams('', 'since', since));
+    }
+    if (until != null) {
+      queryParams.addAll(_queryParams('', 'until', until));
+    }
     if (lines != null) {
       queryParams.addAll(_queryParams('', 'lines', lines));
     }
@@ -141,10 +153,16 @@ class ServiceApplicationsApi {
   /// * [String] appUuid (required):
   ///   Service application UUID.
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
-  Future<GetApplicationLogsByUuid200Response?> getServiceApplicationLogsByServiceAndAppUuid(String uuid, String appUuid, { String? lines, }) async {
-    final response = await getServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(uuid, appUuid,  lines: lines, );
+  Future<GetApplicationLogsByUuid200Response?> getServiceApplicationLogsByServiceAndAppUuid(String uuid, String appUuid, { String? since, String? until, String? lines, }) async {
+    final response = await getServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(uuid, appUuid,  since: since, until: until, lines: lines, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -371,9 +389,15 @@ class ServiceApplicationsApi {
   ///
   /// * [String] appUuid (required):
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
-  Future<Response> postServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(String uuid, String appUuid, { String? lines, }) async {
+  Future<Response> postServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(String uuid, String appUuid, { String? since, String? until, String? lines, }) async {
     // ignore: prefer_const_declarations
     final path = r'/services/{uuid}/applications/{app_uuid}/logs'
       .replaceAll('{uuid}', uuid)
@@ -386,6 +410,12 @@ class ServiceApplicationsApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
+    if (since != null) {
+      queryParams.addAll(_queryParams('', 'since', since));
+    }
+    if (until != null) {
+      queryParams.addAll(_queryParams('', 'until', until));
+    }
     if (lines != null) {
       queryParams.addAll(_queryParams('', 'lines', lines));
     }
@@ -414,10 +444,16 @@ class ServiceApplicationsApi {
   ///
   /// * [String] appUuid (required):
   ///
+  /// * [String] since:
+  ///   Only return logs after this time: an RFC 3339 timestamp such as `2026-12-17T19:15:00Z`, a Unix timestamp, or a duration before now such as `2h`.
+  ///
+  /// * [String] until:
+  ///   Only return logs before this time, in the same formats as `since`. `lines` then counts back from this time.
+  ///
   /// * [String] lines:
   ///   Number of lines to show from the end of the logs. Use `all` to return all logs. `-1` remains available as a compatibility alias.
-  Future<GetApplicationLogsByUuid200Response?> postServiceApplicationLogsByServiceAndAppUuid(String uuid, String appUuid, { String? lines, }) async {
-    final response = await postServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(uuid, appUuid,  lines: lines, );
+  Future<GetApplicationLogsByUuid200Response?> postServiceApplicationLogsByServiceAndAppUuid(String uuid, String appUuid, { String? since, String? until, String? lines, }) async {
+    final response = await postServiceApplicationLogsByServiceAndAppUuidWithHttpInfo(uuid, appUuid,  since: since, until: until, lines: lines, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

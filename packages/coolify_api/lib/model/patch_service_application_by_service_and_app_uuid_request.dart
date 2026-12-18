@@ -24,6 +24,8 @@ class PatchServiceApplicationByServiceAndAppUuidRequest {
     this.traefikCertificateResolver,
     this.isStripprefixEnabled,
     this.isForceHttpsEnabled,
+    this.isPermanentRedirectEnabled,
+    this.redirect,
     this.maxRestartCount,
   });
 
@@ -52,6 +54,12 @@ class PatchServiceApplicationByServiceAndAppUuidRequest {
 
   Object? isForceHttpsEnabled;
 
+  /// Use permanent redirects (301/308) instead of temporary (302/307) for the HTTP to HTTPS and www redirects. Defaults to false.
+  Object? isPermanentRedirectEnabled;
+
+  /// How to handle www and non-www domains. \"www\" redirects non-www to www, \"non-www\" redirects www to non-www. Both need a www and a non-www domain in url.
+  PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum? redirect;
+
   /// Maximum Docker restart count before Coolify stops the container. Set to 0 to disable the limit.
   ///
   /// Minimum value: 0
@@ -70,6 +78,8 @@ class PatchServiceApplicationByServiceAndAppUuidRequest {
     other.traefikCertificateResolver == traefikCertificateResolver &&
     other.isStripprefixEnabled == isStripprefixEnabled &&
     other.isForceHttpsEnabled == isForceHttpsEnabled &&
+    other.isPermanentRedirectEnabled == isPermanentRedirectEnabled &&
+    other.redirect == redirect &&
     other.maxRestartCount == maxRestartCount;
 
   @override
@@ -86,10 +96,12 @@ class PatchServiceApplicationByServiceAndAppUuidRequest {
     (traefikCertificateResolver == null ? 0 : traefikCertificateResolver!.hashCode) +
     (isStripprefixEnabled == null ? 0 : isStripprefixEnabled!.hashCode) +
     (isForceHttpsEnabled == null ? 0 : isForceHttpsEnabled!.hashCode) +
+    (isPermanentRedirectEnabled == null ? 0 : isPermanentRedirectEnabled!.hashCode) +
+    (redirect == null ? 0 : redirect!.hashCode) +
     (maxRestartCount == null ? 0 : maxRestartCount!.hashCode);
 
   @override
-  String toString() => 'PatchServiceApplicationByServiceAndAppUuidRequest[url=$url, noindexDomains=$noindexDomains, humanName=$humanName, description=$description, image=$image, excludeFromStatus=$excludeFromStatus, isLogDrainEnabled=$isLogDrainEnabled, isGzipEnabled=$isGzipEnabled, traefikCertificateResolver=$traefikCertificateResolver, isStripprefixEnabled=$isStripprefixEnabled, isForceHttpsEnabled=$isForceHttpsEnabled, maxRestartCount=$maxRestartCount]';
+  String toString() => 'PatchServiceApplicationByServiceAndAppUuidRequest[url=$url, noindexDomains=$noindexDomains, humanName=$humanName, description=$description, image=$image, excludeFromStatus=$excludeFromStatus, isLogDrainEnabled=$isLogDrainEnabled, isGzipEnabled=$isGzipEnabled, traefikCertificateResolver=$traefikCertificateResolver, isStripprefixEnabled=$isStripprefixEnabled, isForceHttpsEnabled=$isForceHttpsEnabled, isPermanentRedirectEnabled=$isPermanentRedirectEnabled, redirect=$redirect, maxRestartCount=$maxRestartCount]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -144,6 +156,16 @@ class PatchServiceApplicationByServiceAndAppUuidRequest {
     } else {
       json[r'is_force_https_enabled'] = null;
     }
+    if (this.isPermanentRedirectEnabled != null) {
+      json[r'is_permanent_redirect_enabled'] = this.isPermanentRedirectEnabled;
+    } else {
+      json[r'is_permanent_redirect_enabled'] = null;
+    }
+    if (this.redirect != null) {
+      json[r'redirect'] = this.redirect;
+    } else {
+      json[r'redirect'] = null;
+    }
     if (this.maxRestartCount != null) {
       json[r'max_restart_count'] = this.maxRestartCount;
     } else {
@@ -184,6 +206,8 @@ class PatchServiceApplicationByServiceAndAppUuidRequest {
         traefikCertificateResolver: mapValueOfType<Object>(json, r'traefik_certificate_resolver'),
         isStripprefixEnabled: mapValueOfType<Object>(json, r'is_stripprefix_enabled'),
         isForceHttpsEnabled: mapValueOfType<Object>(json, r'is_force_https_enabled'),
+        isPermanentRedirectEnabled: mapValueOfType<Object>(json, r'is_permanent_redirect_enabled'),
+        redirect: PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum.fromJson(json[r'redirect']),
         maxRestartCount: mapValueOfType<Object>(json, r'max_restart_count'),
       );
     }
@@ -234,4 +258,81 @@ class PatchServiceApplicationByServiceAndAppUuidRequest {
   static const requiredKeys = <String>{
   };
 }
+
+/// How to handle www and non-www domains. \"www\" redirects non-www to www, \"non-www\" redirects www to non-www. Both need a www and a non-www domain in url.
+class PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum {
+  /// Instantiate a new enum with the provided [value].
+  const PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const both = PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum._(r'both');
+  static const www = PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum._(r'www');
+  static const nonWww = PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum._(r'non-www');
+
+  /// List of all possible values in this [enum][PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum].
+  static const values = <PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum>[
+    both,
+    www,
+    nonWww,
+  ];
+
+  static PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum? fromJson(dynamic value) => PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnumTypeTransformer().decode(value);
+
+  static List<PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum] to String,
+/// and [decode] dynamic data back to [PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum].
+class PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnumTypeTransformer {
+  factory PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnumTypeTransformer() => _instance ??= const PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnumTypeTransformer._();
+
+  const PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnumTypeTransformer._();
+
+  String encode(PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'both': return PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum.both;
+        case r'www': return PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum.www;
+        case r'non-www': return PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnum.nonWww;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnumTypeTransformer] instance.
+  static PatchServiceApplicationByServiceAndAppUuidRequestRedirectEnumTypeTransformer? _instance;
+}
+
 

@@ -228,12 +228,14 @@ class ListCloudTokens200ResponseInnerProviderEnum {
   static const hetzner = ListCloudTokens200ResponseInnerProviderEnum._(r'hetzner');
   static const digitalocean = ListCloudTokens200ResponseInnerProviderEnum._(r'digitalocean');
   static const vultr = ListCloudTokens200ResponseInnerProviderEnum._(r'vultr');
+  static const hostinger = ListCloudTokens200ResponseInnerProviderEnum._(r'hostinger');
 
   /// List of all possible values in this [enum][ListCloudTokens200ResponseInnerProviderEnum].
   static const values = <ListCloudTokens200ResponseInnerProviderEnum>[
     hetzner,
     digitalocean,
     vultr,
+    hostinger,
   ];
 
   static ListCloudTokens200ResponseInnerProviderEnum? fromJson(dynamic value) => ListCloudTokens200ResponseInnerProviderEnumTypeTransformer().decode(value);
@@ -275,6 +277,7 @@ class ListCloudTokens200ResponseInnerProviderEnumTypeTransformer {
         case r'hetzner': return ListCloudTokens200ResponseInnerProviderEnum.hetzner;
         case r'digitalocean': return ListCloudTokens200ResponseInnerProviderEnum.digitalocean;
         case r'vultr': return ListCloudTokens200ResponseInnerProviderEnum.vultr;
+        case r'hostinger': return ListCloudTokens200ResponseInnerProviderEnum.hostinger;
         default:
           if (!allowNull) {
             throw ArgumentError('Unknown enum value to decode: $data');

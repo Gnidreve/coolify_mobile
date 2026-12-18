@@ -66,7 +66,7 @@ class CreateEnvByApplicationUuidRequest {
   ///
   bool? isMultiline;
 
-  /// If true, the saved value is hidden in the UI and API responses. MCP never returns environment variable values.
+  /// If true, the saved value is hidden in the UI and API responses. A lock is permanent: false does not unlock a locked variable, but a new value can still replace the locked one. MCP never returns environment variable values.
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated

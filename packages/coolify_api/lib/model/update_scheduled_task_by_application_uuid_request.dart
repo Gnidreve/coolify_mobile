@@ -18,6 +18,7 @@ class UpdateScheduledTaskByApplicationUuidRequest {
     this.frequency,
     this.container,
     this.timeout = 300,
+    this.useShell = true,
     this.enabled = true,
   });
 
@@ -56,6 +57,9 @@ class UpdateScheduledTaskByApplicationUuidRequest {
   /// Maximum value: 36000
   int timeout;
 
+  /// Run the command with `sh -c` in the container. Set it to false for containers without a shell: the command is then split into arguments and run directly, without shell features such as variables, pipes, or redirects.
+  bool useShell;
+
   /// The flag to indicate if the scheduled task is enabled. An enabled task requires the deploy ability.
   bool enabled;
 
@@ -66,6 +70,7 @@ class UpdateScheduledTaskByApplicationUuidRequest {
     other.frequency == frequency &&
     other.container == container &&
     other.timeout == timeout &&
+    other.useShell == useShell &&
     other.enabled == enabled;
 
   @override
@@ -76,10 +81,11 @@ class UpdateScheduledTaskByApplicationUuidRequest {
     (frequency == null ? 0 : frequency!.hashCode) +
     (container == null ? 0 : container!.hashCode) +
     (timeout.hashCode) +
+    (useShell.hashCode) +
     (enabled.hashCode);
 
   @override
-  String toString() => 'UpdateScheduledTaskByApplicationUuidRequest[name=$name, command=$command, frequency=$frequency, container=$container, timeout=$timeout, enabled=$enabled]';
+  String toString() => 'UpdateScheduledTaskByApplicationUuidRequest[name=$name, command=$command, frequency=$frequency, container=$container, timeout=$timeout, useShell=$useShell, enabled=$enabled]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -104,6 +110,7 @@ class UpdateScheduledTaskByApplicationUuidRequest {
       json[r'container'] = null;
     }
       json[r'timeout'] = this.timeout;
+      json[r'use_shell'] = this.useShell;
       json[r'enabled'] = this.enabled;
     return json;
   }
@@ -132,6 +139,7 @@ class UpdateScheduledTaskByApplicationUuidRequest {
         frequency: mapValueOfType<String>(json, r'frequency'),
         container: mapValueOfType<String>(json, r'container'),
         timeout: mapValueOfType<int>(json, r'timeout') ?? 300,
+        useShell: mapValueOfType<bool>(json, r'use_shell') ?? true,
         enabled: mapValueOfType<bool>(json, r'enabled') ?? true,
       );
     }

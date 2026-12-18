@@ -372,18 +372,21 @@ class HetznerApi {
 
   /// Get Hetzner Server Types
   ///
-  /// Get all available Hetzner server types (instance sizes).
+  /// Get the Hetzner server types (instance sizes) that can be ordered now. Each type lists only the locations where it is in stock and not deprecated.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
   /// Parameters:
+  ///
+  /// * [String] location:
+  ///   Return only the server types that can be ordered in this location, for example nbg1.
   ///
   /// * [String] cloudProviderTokenUuid:
   ///   Cloud provider token UUID. Required if cloud_provider_token_id is not provided.
   ///
   /// * [String] cloudProviderTokenId:
   ///   Deprecated: Use cloud_provider_token_uuid instead. Cloud provider token UUID.
-  Future<Response> getHetznerServerTypesWithHttpInfo({ String? cloudProviderTokenUuid, String? cloudProviderTokenId, }) async {
+  Future<Response> getHetznerServerTypesWithHttpInfo({ String? location, String? cloudProviderTokenUuid, String? cloudProviderTokenId, }) async {
     // ignore: prefer_const_declarations
     final path = r'/hetzner/server-types';
 
@@ -394,6 +397,9 @@ class HetznerApi {
     final headerParams = <String, String>{};
     final formParams = <String, String>{};
 
+    if (location != null) {
+      queryParams.addAll(_queryParams('', 'location', location));
+    }
     if (cloudProviderTokenUuid != null) {
       queryParams.addAll(_queryParams('', 'cloud_provider_token_uuid', cloudProviderTokenUuid));
     }
@@ -417,17 +423,20 @@ class HetznerApi {
 
   /// Get Hetzner Server Types
   ///
-  /// Get all available Hetzner server types (instance sizes).
+  /// Get the Hetzner server types (instance sizes) that can be ordered now. Each type lists only the locations where it is in stock and not deprecated.
   ///
   /// Parameters:
+  ///
+  /// * [String] location:
+  ///   Return only the server types that can be ordered in this location, for example nbg1.
   ///
   /// * [String] cloudProviderTokenUuid:
   ///   Cloud provider token UUID. Required if cloud_provider_token_id is not provided.
   ///
   /// * [String] cloudProviderTokenId:
   ///   Deprecated: Use cloud_provider_token_uuid instead. Cloud provider token UUID.
-  Future<List<GetHetznerServerTypes200ResponseInner>?> getHetznerServerTypes({ String? cloudProviderTokenUuid, String? cloudProviderTokenId, }) async {
-    final response = await getHetznerServerTypesWithHttpInfo( cloudProviderTokenUuid: cloudProviderTokenUuid, cloudProviderTokenId: cloudProviderTokenId, );
+  Future<List<GetHetznerServerTypes200ResponseInner>?> getHetznerServerTypes({ String? location, String? cloudProviderTokenUuid, String? cloudProviderTokenId, }) async {
+    final response = await getHetznerServerTypesWithHttpInfo( location: location, cloudProviderTokenUuid: cloudProviderTokenUuid, cloudProviderTokenId: cloudProviderTokenId, );
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

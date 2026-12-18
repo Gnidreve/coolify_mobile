@@ -70,7 +70,7 @@ class UpdateStorageByApplicationUuidRequest {
   ///
   String? mountPath;
 
-  /// The file content (file only, not allowed for read-only storages). Changing the content of a file outside the resource directory needs the deploy permission.
+  /// The file content (file only, not allowed for read-only storages). Changing the content needs the deploy permission.
   String? content;
 
   @override

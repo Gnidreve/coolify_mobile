@@ -18,10 +18,15 @@ class GetServerLogDrains200Response {
     this.logdrainNewrelicBaseUri,
     this.isLogdrainAxiomEnabled,
     this.logdrainAxiomDatasetName,
+    this.logdrainAxiomDomain,
     this.logdrainAxiomApiKey,
     this.isLogdrainCustomEnabled,
     this.logdrainCustomConfig,
     this.logdrainCustomConfigParser,
+    this.isLogdrainCloudwatchEnabled,
+    this.logdrainCloudwatchRegion,
+    this.logdrainCloudwatchGroup,
+    this.logdrainCloudwatchStreamPrefix,
   });
 
   ///
@@ -52,6 +57,8 @@ class GetServerLogDrains200Response {
   bool? isLogdrainAxiomEnabled;
 
   Object? logdrainAxiomDatasetName;
+
+  Object? logdrainAxiomDomain;
 
   /// Only present with read:sensitive.
   ///
@@ -88,6 +95,21 @@ class GetServerLogDrains200Response {
   ///
   String? logdrainCustomConfigParser;
 
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isLogdrainCloudwatchEnabled;
+
+  Object? logdrainCloudwatchRegion;
+
+  Object? logdrainCloudwatchGroup;
+
+  /// Prepended to the container name to form the log stream name.
+  Object? logdrainCloudwatchStreamPrefix;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is GetServerLogDrains200Response &&
     other.isLogdrainNewrelicEnabled == isLogdrainNewrelicEnabled &&
@@ -95,10 +117,15 @@ class GetServerLogDrains200Response {
     other.logdrainNewrelicBaseUri == logdrainNewrelicBaseUri &&
     other.isLogdrainAxiomEnabled == isLogdrainAxiomEnabled &&
     other.logdrainAxiomDatasetName == logdrainAxiomDatasetName &&
+    other.logdrainAxiomDomain == logdrainAxiomDomain &&
     other.logdrainAxiomApiKey == logdrainAxiomApiKey &&
     other.isLogdrainCustomEnabled == isLogdrainCustomEnabled &&
     other.logdrainCustomConfig == logdrainCustomConfig &&
-    other.logdrainCustomConfigParser == logdrainCustomConfigParser;
+    other.logdrainCustomConfigParser == logdrainCustomConfigParser &&
+    other.isLogdrainCloudwatchEnabled == isLogdrainCloudwatchEnabled &&
+    other.logdrainCloudwatchRegion == logdrainCloudwatchRegion &&
+    other.logdrainCloudwatchGroup == logdrainCloudwatchGroup &&
+    other.logdrainCloudwatchStreamPrefix == logdrainCloudwatchStreamPrefix;
 
   @override
   int get hashCode =>
@@ -108,13 +135,18 @@ class GetServerLogDrains200Response {
     (logdrainNewrelicBaseUri == null ? 0 : logdrainNewrelicBaseUri!.hashCode) +
     (isLogdrainAxiomEnabled == null ? 0 : isLogdrainAxiomEnabled!.hashCode) +
     (logdrainAxiomDatasetName == null ? 0 : logdrainAxiomDatasetName!.hashCode) +
+    (logdrainAxiomDomain == null ? 0 : logdrainAxiomDomain!.hashCode) +
     (logdrainAxiomApiKey == null ? 0 : logdrainAxiomApiKey!.hashCode) +
     (isLogdrainCustomEnabled == null ? 0 : isLogdrainCustomEnabled!.hashCode) +
     (logdrainCustomConfig == null ? 0 : logdrainCustomConfig!.hashCode) +
-    (logdrainCustomConfigParser == null ? 0 : logdrainCustomConfigParser!.hashCode);
+    (logdrainCustomConfigParser == null ? 0 : logdrainCustomConfigParser!.hashCode) +
+    (isLogdrainCloudwatchEnabled == null ? 0 : isLogdrainCloudwatchEnabled!.hashCode) +
+    (logdrainCloudwatchRegion == null ? 0 : logdrainCloudwatchRegion!.hashCode) +
+    (logdrainCloudwatchGroup == null ? 0 : logdrainCloudwatchGroup!.hashCode) +
+    (logdrainCloudwatchStreamPrefix == null ? 0 : logdrainCloudwatchStreamPrefix!.hashCode);
 
   @override
-  String toString() => 'GetServerLogDrains200Response[isLogdrainNewrelicEnabled=$isLogdrainNewrelicEnabled, logdrainNewrelicLicenseKey=$logdrainNewrelicLicenseKey, logdrainNewrelicBaseUri=$logdrainNewrelicBaseUri, isLogdrainAxiomEnabled=$isLogdrainAxiomEnabled, logdrainAxiomDatasetName=$logdrainAxiomDatasetName, logdrainAxiomApiKey=$logdrainAxiomApiKey, isLogdrainCustomEnabled=$isLogdrainCustomEnabled, logdrainCustomConfig=$logdrainCustomConfig, logdrainCustomConfigParser=$logdrainCustomConfigParser]';
+  String toString() => 'GetServerLogDrains200Response[isLogdrainNewrelicEnabled=$isLogdrainNewrelicEnabled, logdrainNewrelicLicenseKey=$logdrainNewrelicLicenseKey, logdrainNewrelicBaseUri=$logdrainNewrelicBaseUri, isLogdrainAxiomEnabled=$isLogdrainAxiomEnabled, logdrainAxiomDatasetName=$logdrainAxiomDatasetName, logdrainAxiomDomain=$logdrainAxiomDomain, logdrainAxiomApiKey=$logdrainAxiomApiKey, isLogdrainCustomEnabled=$isLogdrainCustomEnabled, logdrainCustomConfig=$logdrainCustomConfig, logdrainCustomConfigParser=$logdrainCustomConfigParser, isLogdrainCloudwatchEnabled=$isLogdrainCloudwatchEnabled, logdrainCloudwatchRegion=$logdrainCloudwatchRegion, logdrainCloudwatchGroup=$logdrainCloudwatchGroup, logdrainCloudwatchStreamPrefix=$logdrainCloudwatchStreamPrefix]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -143,6 +175,11 @@ class GetServerLogDrains200Response {
     } else {
       json[r'logdrain_axiom_dataset_name'] = null;
     }
+    if (this.logdrainAxiomDomain != null) {
+      json[r'logdrain_axiom_domain'] = this.logdrainAxiomDomain;
+    } else {
+      json[r'logdrain_axiom_domain'] = null;
+    }
     if (this.logdrainAxiomApiKey != null) {
       json[r'logdrain_axiom_api_key'] = this.logdrainAxiomApiKey;
     } else {
@@ -162,6 +199,26 @@ class GetServerLogDrains200Response {
       json[r'logdrain_custom_config_parser'] = this.logdrainCustomConfigParser;
     } else {
       json[r'logdrain_custom_config_parser'] = null;
+    }
+    if (this.isLogdrainCloudwatchEnabled != null) {
+      json[r'is_logdrain_cloudwatch_enabled'] = this.isLogdrainCloudwatchEnabled;
+    } else {
+      json[r'is_logdrain_cloudwatch_enabled'] = null;
+    }
+    if (this.logdrainCloudwatchRegion != null) {
+      json[r'logdrain_cloudwatch_region'] = this.logdrainCloudwatchRegion;
+    } else {
+      json[r'logdrain_cloudwatch_region'] = null;
+    }
+    if (this.logdrainCloudwatchGroup != null) {
+      json[r'logdrain_cloudwatch_group'] = this.logdrainCloudwatchGroup;
+    } else {
+      json[r'logdrain_cloudwatch_group'] = null;
+    }
+    if (this.logdrainCloudwatchStreamPrefix != null) {
+      json[r'logdrain_cloudwatch_stream_prefix'] = this.logdrainCloudwatchStreamPrefix;
+    } else {
+      json[r'logdrain_cloudwatch_stream_prefix'] = null;
     }
     return json;
   }
@@ -190,10 +247,15 @@ class GetServerLogDrains200Response {
         logdrainNewrelicBaseUri: mapValueOfType<Object>(json, r'logdrain_newrelic_base_uri'),
         isLogdrainAxiomEnabled: mapValueOfType<bool>(json, r'is_logdrain_axiom_enabled'),
         logdrainAxiomDatasetName: mapValueOfType<Object>(json, r'logdrain_axiom_dataset_name'),
+        logdrainAxiomDomain: mapValueOfType<Object>(json, r'logdrain_axiom_domain'),
         logdrainAxiomApiKey: mapValueOfType<String>(json, r'logdrain_axiom_api_key'),
         isLogdrainCustomEnabled: mapValueOfType<bool>(json, r'is_logdrain_custom_enabled'),
         logdrainCustomConfig: mapValueOfType<String>(json, r'logdrain_custom_config'),
         logdrainCustomConfigParser: mapValueOfType<String>(json, r'logdrain_custom_config_parser'),
+        isLogdrainCloudwatchEnabled: mapValueOfType<bool>(json, r'is_logdrain_cloudwatch_enabled'),
+        logdrainCloudwatchRegion: mapValueOfType<Object>(json, r'logdrain_cloudwatch_region'),
+        logdrainCloudwatchGroup: mapValueOfType<Object>(json, r'logdrain_cloudwatch_group'),
+        logdrainCloudwatchStreamPrefix: mapValueOfType<Object>(json, r'logdrain_cloudwatch_stream_prefix'),
       );
     }
     return null;

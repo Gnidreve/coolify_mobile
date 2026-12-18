@@ -20,6 +20,9 @@ class PrivateKey {
     this.privateKey,
     this.publicKey,
     this.fingerprint,
+    this.keyType,
+    this.keyBits,
+    this.isWeak,
     this.isGitRelated,
     this.teamId,
     this.createdAt,
@@ -84,6 +87,21 @@ class PrivateKey {
   ///
   String? fingerprint;
 
+  /// The type of the key. Null when the key cannot be loaded.
+  PrivateKeyKeyTypeEnum? keyType;
+
+  /// The size of the key in bits. Null when the key cannot be loaded.
+  int? keyBits;
+
+  /// True for RSA keys with fewer than 3072 bits and for DSA keys. Rotate these keys.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isWeak;
+
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
   /// does not include a default value (using the "default:" property), however, the generated
@@ -125,6 +143,9 @@ class PrivateKey {
     other.privateKey == privateKey &&
     other.publicKey == publicKey &&
     other.fingerprint == fingerprint &&
+    other.keyType == keyType &&
+    other.keyBits == keyBits &&
+    other.isWeak == isWeak &&
     other.isGitRelated == isGitRelated &&
     other.teamId == teamId &&
     other.createdAt == createdAt &&
@@ -140,13 +161,16 @@ class PrivateKey {
     (privateKey == null ? 0 : privateKey!.hashCode) +
     (publicKey == null ? 0 : publicKey!.hashCode) +
     (fingerprint == null ? 0 : fingerprint!.hashCode) +
+    (keyType == null ? 0 : keyType!.hashCode) +
+    (keyBits == null ? 0 : keyBits!.hashCode) +
+    (isWeak == null ? 0 : isWeak!.hashCode) +
     (isGitRelated == null ? 0 : isGitRelated!.hashCode) +
     (teamId == null ? 0 : teamId!.hashCode) +
     (createdAt == null ? 0 : createdAt!.hashCode) +
     (updatedAt == null ? 0 : updatedAt!.hashCode);
 
   @override
-  String toString() => 'PrivateKey[id=$id, uuid=$uuid, name=$name, description=$description, privateKey=$privateKey, publicKey=$publicKey, fingerprint=$fingerprint, isGitRelated=$isGitRelated, teamId=$teamId, createdAt=$createdAt, updatedAt=$updatedAt]';
+  String toString() => 'PrivateKey[id=$id, uuid=$uuid, name=$name, description=$description, privateKey=$privateKey, publicKey=$publicKey, fingerprint=$fingerprint, keyType=$keyType, keyBits=$keyBits, isWeak=$isWeak, isGitRelated=$isGitRelated, teamId=$teamId, createdAt=$createdAt, updatedAt=$updatedAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -184,6 +208,21 @@ class PrivateKey {
       json[r'fingerprint'] = this.fingerprint;
     } else {
       json[r'fingerprint'] = null;
+    }
+    if (this.keyType != null) {
+      json[r'key_type'] = this.keyType;
+    } else {
+      json[r'key_type'] = null;
+    }
+    if (this.keyBits != null) {
+      json[r'key_bits'] = this.keyBits;
+    } else {
+      json[r'key_bits'] = null;
+    }
+    if (this.isWeak != null) {
+      json[r'is_weak'] = this.isWeak;
+    } else {
+      json[r'is_weak'] = null;
     }
     if (this.isGitRelated != null) {
       json[r'is_git_related'] = this.isGitRelated;
@@ -234,6 +273,9 @@ class PrivateKey {
         privateKey: mapValueOfType<String>(json, r'private_key'),
         publicKey: mapValueOfType<String>(json, r'public_key'),
         fingerprint: mapValueOfType<String>(json, r'fingerprint'),
+        keyType: PrivateKeyKeyTypeEnum.fromJson(json[r'key_type']),
+        keyBits: mapValueOfType<int>(json, r'key_bits'),
+        isWeak: mapValueOfType<bool>(json, r'is_weak'),
         isGitRelated: mapValueOfType<bool>(json, r'is_git_related'),
         teamId: mapValueOfType<int>(json, r'team_id'),
         createdAt: mapValueOfType<String>(json, r'created_at'),
@@ -287,4 +329,84 @@ class PrivateKey {
   static const requiredKeys = <String>{
   };
 }
+
+/// The type of the key. Null when the key cannot be loaded.
+class PrivateKeyKeyTypeEnum {
+  /// Instantiate a new enum with the provided [value].
+  const PrivateKeyKeyTypeEnum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const ed25519 = PrivateKeyKeyTypeEnum._(r'ed25519');
+  static const ecdsa = PrivateKeyKeyTypeEnum._(r'ecdsa');
+  static const rsa = PrivateKeyKeyTypeEnum._(r'rsa');
+  static const dsa = PrivateKeyKeyTypeEnum._(r'dsa');
+
+  /// List of all possible values in this [enum][PrivateKeyKeyTypeEnum].
+  static const values = <PrivateKeyKeyTypeEnum>[
+    ed25519,
+    ecdsa,
+    rsa,
+    dsa,
+  ];
+
+  static PrivateKeyKeyTypeEnum? fromJson(dynamic value) => PrivateKeyKeyTypeEnumTypeTransformer().decode(value);
+
+  static List<PrivateKeyKeyTypeEnum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <PrivateKeyKeyTypeEnum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = PrivateKeyKeyTypeEnum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [PrivateKeyKeyTypeEnum] to String,
+/// and [decode] dynamic data back to [PrivateKeyKeyTypeEnum].
+class PrivateKeyKeyTypeEnumTypeTransformer {
+  factory PrivateKeyKeyTypeEnumTypeTransformer() => _instance ??= const PrivateKeyKeyTypeEnumTypeTransformer._();
+
+  const PrivateKeyKeyTypeEnumTypeTransformer._();
+
+  String encode(PrivateKeyKeyTypeEnum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a PrivateKeyKeyTypeEnum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  PrivateKeyKeyTypeEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'ed25519': return PrivateKeyKeyTypeEnum.ed25519;
+        case r'ecdsa': return PrivateKeyKeyTypeEnum.ecdsa;
+        case r'rsa': return PrivateKeyKeyTypeEnum.rsa;
+        case r'dsa': return PrivateKeyKeyTypeEnum.dsa;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [PrivateKeyKeyTypeEnumTypeTransformer] instance.
+  static PrivateKeyKeyTypeEnumTypeTransformer? _instance;
+}
+
 

@@ -17,8 +17,8 @@ class CreateServiceRequest {
     this.name,
     this.description,
     required this.projectUuid,
-    required this.environmentName,
-    required this.environmentUuid,
+    this.environmentName,
+    this.environmentUuid,
     required this.serverUuid,
     this.destinationUuid,
     this.instantDeploy = false,
@@ -27,6 +27,7 @@ class CreateServiceRequest {
     this.urls = const [],
     this.forceDomainOverride = false,
     this.isContainerLabelEscapeEnabled = true,
+    this.redactAllEnvValuesInLogs = true,
     this.tags = const [],
   });
 
@@ -55,10 +56,22 @@ class CreateServiceRequest {
   String projectUuid;
 
   /// Environment name. You need to provide at least one of environment_name or environment_uuid.
-  String environmentName;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? environmentName;
 
   /// Environment UUID. You need to provide at least one of environment_name or environment_uuid.
-  String environmentUuid;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? environmentUuid;
 
   /// Server UUID.
   String serverUuid;
@@ -96,6 +109,9 @@ class CreateServiceRequest {
   /// Escape special characters in labels. By default, $ (and other chars) is escaped. If you want to use env variables inside the labels, turn this off.
   bool isContainerLabelEscapeEnabled;
 
+  /// Redact all environment variable values in logs. When false, only locked (shown once) values are redacted. Requires team admin permissions.
+  bool redactAllEnvValuesInLogs;
+
   /// Tags to assign to the service.
   List<String> tags;
 
@@ -115,6 +131,7 @@ class CreateServiceRequest {
     _deepEquality.equals(other.urls, urls) &&
     other.forceDomainOverride == forceDomainOverride &&
     other.isContainerLabelEscapeEnabled == isContainerLabelEscapeEnabled &&
+    other.redactAllEnvValuesInLogs == redactAllEnvValuesInLogs &&
     _deepEquality.equals(other.tags, tags);
 
   @override
@@ -124,8 +141,8 @@ class CreateServiceRequest {
     (name == null ? 0 : name!.hashCode) +
     (description == null ? 0 : description!.hashCode) +
     (projectUuid.hashCode) +
-    (environmentName.hashCode) +
-    (environmentUuid.hashCode) +
+    (environmentName == null ? 0 : environmentName!.hashCode) +
+    (environmentUuid == null ? 0 : environmentUuid!.hashCode) +
     (serverUuid.hashCode) +
     (destinationUuid == null ? 0 : destinationUuid!.hashCode) +
     (instantDeploy.hashCode) +
@@ -134,10 +151,11 @@ class CreateServiceRequest {
     (urls.hashCode) +
     (forceDomainOverride.hashCode) +
     (isContainerLabelEscapeEnabled.hashCode) +
+    (redactAllEnvValuesInLogs.hashCode) +
     (tags.hashCode);
 
   @override
-  String toString() => 'CreateServiceRequest[type=$type, name=$name, description=$description, projectUuid=$projectUuid, environmentName=$environmentName, environmentUuid=$environmentUuid, serverUuid=$serverUuid, destinationUuid=$destinationUuid, instantDeploy=$instantDeploy, dockerComposeRaw=$dockerComposeRaw, connectToDockerNetwork=$connectToDockerNetwork, urls=$urls, forceDomainOverride=$forceDomainOverride, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, tags=$tags]';
+  String toString() => 'CreateServiceRequest[type=$type, name=$name, description=$description, projectUuid=$projectUuid, environmentName=$environmentName, environmentUuid=$environmentUuid, serverUuid=$serverUuid, destinationUuid=$destinationUuid, instantDeploy=$instantDeploy, dockerComposeRaw=$dockerComposeRaw, connectToDockerNetwork=$connectToDockerNetwork, urls=$urls, forceDomainOverride=$forceDomainOverride, isContainerLabelEscapeEnabled=$isContainerLabelEscapeEnabled, redactAllEnvValuesInLogs=$redactAllEnvValuesInLogs, tags=$tags]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -157,8 +175,16 @@ class CreateServiceRequest {
       json[r'description'] = null;
     }
       json[r'project_uuid'] = this.projectUuid;
+    if (this.environmentName != null) {
       json[r'environment_name'] = this.environmentName;
+    } else {
+      json[r'environment_name'] = null;
+    }
+    if (this.environmentUuid != null) {
       json[r'environment_uuid'] = this.environmentUuid;
+    } else {
+      json[r'environment_uuid'] = null;
+    }
       json[r'server_uuid'] = this.serverUuid;
     if (this.destinationUuid != null) {
       json[r'destination_uuid'] = this.destinationUuid;
@@ -175,6 +201,7 @@ class CreateServiceRequest {
       json[r'urls'] = this.urls;
       json[r'force_domain_override'] = this.forceDomainOverride;
       json[r'is_container_label_escape_enabled'] = this.isContainerLabelEscapeEnabled;
+      json[r'redact_all_env_values_in_logs'] = this.redactAllEnvValuesInLogs;
       json[r'tags'] = this.tags;
     return json;
   }
@@ -202,8 +229,8 @@ class CreateServiceRequest {
         name: mapValueOfType<String>(json, r'name'),
         description: mapValueOfType<String>(json, r'description'),
         projectUuid: mapValueOfType<String>(json, r'project_uuid')!,
-        environmentName: mapValueOfType<String>(json, r'environment_name')!,
-        environmentUuid: mapValueOfType<String>(json, r'environment_uuid')!,
+        environmentName: mapValueOfType<String>(json, r'environment_name'),
+        environmentUuid: mapValueOfType<String>(json, r'environment_uuid'),
         serverUuid: mapValueOfType<String>(json, r'server_uuid')!,
         destinationUuid: mapValueOfType<String>(json, r'destination_uuid'),
         instantDeploy: mapValueOfType<bool>(json, r'instant_deploy') ?? false,
@@ -212,6 +239,7 @@ class CreateServiceRequest {
         urls: CreateServiceRequestUrlsInner.listFromJson(json[r'urls']),
         forceDomainOverride: mapValueOfType<bool>(json, r'force_domain_override') ?? false,
         isContainerLabelEscapeEnabled: mapValueOfType<bool>(json, r'is_container_label_escape_enabled') ?? true,
+        redactAllEnvValuesInLogs: mapValueOfType<bool>(json, r'redact_all_env_values_in_logs') ?? true,
         tags: json[r'tags'] is Iterable
             ? (json[r'tags'] as Iterable).cast<String>().toList(growable: false)
             : const [],
@@ -263,8 +291,6 @@ class CreateServiceRequest {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'project_uuid',
-    'environment_name',
-    'environment_uuid',
     'server_uuid',
   };
 }

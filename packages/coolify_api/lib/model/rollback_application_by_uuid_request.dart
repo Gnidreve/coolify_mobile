@@ -16,7 +16,7 @@ class RollbackApplicationByUuidRequest {
     required this.commit,
   });
 
-  /// Image tag / commit to roll back to.
+  /// Image tag / commit to roll back to. Must be a tag from the rollback images list or the commit of a successful production deployment.
   String commit;
 
   @override
