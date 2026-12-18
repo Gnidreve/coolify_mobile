@@ -423,7 +423,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: [
           'Projects',

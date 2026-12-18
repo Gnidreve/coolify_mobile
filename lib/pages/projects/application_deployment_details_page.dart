@@ -90,7 +90,7 @@ class _ApplicationDeploymentDetailsPageState
     final theme = ShadTheme.of(context);
 
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(crumbs: widget.parentCrumbs),
       body: SafeArea(
         top: false,

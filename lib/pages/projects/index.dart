@@ -294,7 +294,7 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: ['Projects', widget.project.displayName],
         actions: [

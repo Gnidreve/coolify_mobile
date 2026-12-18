@@ -80,8 +80,6 @@ class ServersPageState extends State<ServersPage> {
     }
   }
 
-  void openAdd() => _openCreate();
-
   Future<void> _openCreate() async {
     final changed = await Navigator.of(
       context,
@@ -737,7 +735,7 @@ class _ServerEditorPageState extends State<_ServerEditorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: ['Servers', widget.isEditing ? 'Edit Server' : 'Add Server'],
       ),
