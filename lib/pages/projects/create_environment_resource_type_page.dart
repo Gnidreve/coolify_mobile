@@ -12,7 +12,7 @@ class CreateEnvironmentResourceTypePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(crumbs: ['Add Resource', title]),
       body: SafeArea(
         top: false,

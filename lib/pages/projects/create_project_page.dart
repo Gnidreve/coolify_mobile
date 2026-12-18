@@ -62,7 +62,7 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: const AppPageHeader(crumbs: ['Projects', 'New Project']),
       body: SafeArea(
         top: false,

@@ -102,7 +102,7 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
     final theme = ShadTheme.of(context);
 
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: [
           'Projects',

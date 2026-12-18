@@ -448,7 +448,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: [
           'Projects',

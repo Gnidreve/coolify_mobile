@@ -91,7 +91,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
     final application = _application;
 
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: [
           ...widget.parentCrumbs,

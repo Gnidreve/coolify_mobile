@@ -31,7 +31,6 @@ class _HomePageState extends State<HomePage> {
   late AppSidebarItem _active = AppShellService.instance.activeItem;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _keysTokensKey = GlobalKey<KeysTokensPageState>();
-  final _serversKey = GlobalKey<ServersPageState>();
   final _projectsKey = GlobalKey<ProjectsPageState>();
 
   @override
@@ -61,7 +60,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildBody() => switch (_active) {
     AppSidebarItem.dashboard => const DashboardPage(),
     AppSidebarItem.projects => ProjectsPage(key: _projectsKey),
-    AppSidebarItem.servers => ServersPage(key: _serversKey),
+    AppSidebarItem.servers => const ServersPage(),
     AppSidebarItem.keysTokens => KeysTokensPage(key: _keysTokensKey),
     AppSidebarItem.team => const TeamsPage(),
     AppSidebarItem.notifications => const NotificationsPage(),
@@ -84,20 +83,13 @@ class _HomePageState extends State<HomePage> {
       key: _scaffoldKey,
       appBar: AppPageHeader(
         crumbs: [_active.label],
-        onLeadingPressed: () => _scaffoldKey.currentState?.openDrawer(),
+        onSidebarPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
         actions: switch (_active) {
           AppSidebarItem.keysTokens => [
             IconButton(
               icon: const Icon(LucideIcons.plus),
               tooltip: 'Add private key',
               onPressed: () => _keysTokensKey.currentState?.openAdd(),
-            ),
-          ],
-          AppSidebarItem.servers => [
-            IconButton(
-              icon: const Icon(LucideIcons.plus),
-              tooltip: 'Add server',
-              onPressed: () => _serversKey.currentState?.openAdd(),
             ),
           ],
           AppSidebarItem.projects => [
@@ -110,7 +102,7 @@ class _HomePageState extends State<HomePage> {
           _ => null,
         },
       ),
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       body: SafeArea(top: false, child: _buildBody()),
     );
   }

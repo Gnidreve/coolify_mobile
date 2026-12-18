@@ -6,7 +6,6 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
-import '../../components/resource_card.dart';
 import '../../components/state_views.dart';
 
 class ServersPage extends StatefulWidget {
@@ -20,11 +19,32 @@ class ServersPageState extends State<ServersPage> {
   bool _loading = true;
   String? _error;
   List<Server> _servers = const [];
+  final _searchController = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<Server> get _filtered {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return _servers;
+    return _servers.where((server) {
+      final haystack = [
+        server.name,
+        server.description,
+        server.ip,
+      ].whereType<String>().join(' ').toLowerCase();
+      return haystack.contains(query);
+    }).toList();
   }
 
   Future<void> _load() async {
@@ -60,8 +80,6 @@ class ServersPageState extends State<ServersPage> {
     }
   }
 
-  void openAdd() => _openCreate();
-
   Future<void> _openCreate() async {
     final changed = await Navigator.of(
       context,
@@ -78,26 +96,144 @@ class ServersPageState extends State<ServersPage> {
       return ErrorStateView(message: _error!, onRetry: _load);
     }
 
+    final servers = _filtered;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
       children: [
-        if (_servers.isEmpty)
-          const SizedBox(
-            height: 240,
-            child: EmptyStateView(label: 'No servers found.'),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Servers',
+                style: ShadTheme.of(context).textTheme.h1Large.copyWith(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _NewServerButton(onPressed: _openCreate),
+          ],
+        ),
+        const SizedBox(height: 24),
+        ShadInput(
+          controller: _searchController,
+          placeholder: const Text('Search servers'),
+          leading: const Icon(LucideIcons.search, size: 18),
+          onChanged: (value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: 16),
+        if (servers.isEmpty)
+          SizedBox(
+            height: 200,
+            child: EmptyStateView(
+              label: _servers.isEmpty
+                  ? 'No servers found.'
+                  : 'No servers match your search.',
+            ),
           )
         else
-          ..._servers.map(
+          ...servers.map(
             (server) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: ResourceCard(
-                title: server.displayName,
-                subtitle: server.description ?? '',
+              child: _ServerCard(
+                server: server,
                 onTap: () => _openServer(server.uuid ?? ''),
               ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Coolify's primary action color, as in the web UI's "New Server" button.
+const _coolifyPurple = Color(0xFF6B16ED);
+
+class _NewServerButton extends StatelessWidget {
+  const _NewServerButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ShadButton(
+      onPressed: onPressed,
+      backgroundColor: _coolifyPurple,
+      hoverBackgroundColor: _coolifyPurple.withValues(alpha: 0.9),
+      foregroundColor: Colors.white,
+      leading: const Icon(LucideIcons.plus, size: 18),
+      child: const Text('New Server'),
+    );
+  }
+}
+
+class _ServerCard extends StatelessWidget {
+  const _ServerCard({required this.server, required this.onTap});
+
+  final Server server;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    final description = server.description ?? '';
+
+    return ShadCard(
+      padding: EdgeInsets.zero,
+      backgroundColor: theme.colorScheme.card,
+      child: InkWell(
+        borderRadius: theme.radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.background,
+                  border: Border.all(color: theme.colorScheme.border),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  LucideIcons.server,
+                  size: 24,
+                  color: theme.colorScheme.foreground,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      server.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.p.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.foreground,
+                      ),
+                    ),
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.muted.copyWith(fontSize: 15),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -599,7 +735,7 @@ class _ServerEditorPageState extends State<_ServerEditorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppSidebarDrawer(),
+      endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: ['Servers', widget.isEditing ? 'Edit Server' : 'Add Server'],
       ),

@@ -25,9 +25,9 @@ void main() {
         theme: buildLightTheme(),
         home: Scaffold(
           key: scaffoldKey,
-          drawer: const AppSidebarDrawer(),
+          endDrawer: const AppSidebarDrawer(),
           body: ShadButton(
-            onPressed: () => scaffoldKey.currentState!.openDrawer(),
+            onPressed: () => scaffoldKey.currentState!.openEndDrawer(),
             child: const Text('open'),
           ),
         ),
