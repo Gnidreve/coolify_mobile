@@ -3,7 +3,7 @@ import 'api_support.dart';
 /// The notification channels Coolify has. They always exist: the API only
 /// reads and updates them, there is nothing to create or delete.
 enum NotificationChannel {
-  email('E-Mail', 'email'),
+  email('Email', 'email'),
   discord('Discord', 'discord'),
   telegram('Telegram', 'telegram'),
   slack('Slack', 'slack'),

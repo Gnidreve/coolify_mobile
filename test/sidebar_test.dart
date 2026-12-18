@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:coolify_mobile/api/notification_settings.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
+import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/theme.dart';
 
 void main() {
@@ -59,6 +61,74 @@ void main() {
     expect(logo, findsOneWidget);
     final title = find.text('Coolify').first;
     expect(tester.getTopLeft(logo).dx, lessThan(tester.getTopLeft(title).dx));
+  });
+
+  group('nested level', () {
+    testWidgets('Notifications opens a second level with the channels', (
+      tester,
+    ) async {
+      await pumpDrawer(tester);
+      final slackBefore = find.text('Slack');
+      expect(slackBefore, findsNothing);
+
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+
+      for (final channel in NotificationChannel.values) {
+        expect(find.text(channel.label), findsOneWidget);
+      }
+      expect(find.byTooltip('Back'), findsOneWidget);
+
+      // the first level slid out to the left, off the drawer
+      final drawerLeft = tester.getTopLeft(find.byType(Drawer)).dx;
+      expect(
+        tester.getTopLeft(find.text('Dashboard')).dx,
+        lessThan(drawerLeft),
+      );
+      expect(tester.getTopLeft(find.text('Email')).dx, greaterThan(drawerLeft));
+    });
+
+    testWidgets('Back returns to the first level', (tester) async {
+      await pumpDrawer(tester);
+
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      final drawerLeft = tester.getTopLeft(find.byType(Drawer)).dx;
+      expect(
+        tester.getTopLeft(find.text('Dashboard')).dx,
+        greaterThan(drawerLeft),
+      );
+      // the second level is gone once it has slid out
+      expect(find.text('Email'), findsNothing);
+    });
+
+    testWidgets('a channel closes the drawer and opens its own page', (
+      tester,
+    ) async {
+      await pumpDrawer(tester);
+
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discord'));
+      // The new page shows a spinner while it loads, so it never settles.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      expect(find.byType(NotificationChannelPage), findsOneWidget);
+      expect(find.byType(Drawer), findsNothing);
+    });
+
+    testWidgets('only Notifications has a second level', (tester) async {
+      await pumpDrawer(tester);
+
+      expect(AppSidebarItem.values.where((item) => item.hasChildren), [
+        AppSidebarItem.notifications,
+      ]);
+    });
   });
 
   testWidgets('user menu opens with all entries', (tester) async {

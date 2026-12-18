@@ -62,6 +62,10 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.settings => AppSidebarGroup.manage,
   };
 
+  /// Items that open a second sidebar level instead of a page. Notifications
+  /// is the pilot, its level lists the channels.
+  bool get hasChildren => this == AppSidebarItem.notifications;
+
   IconData get icon => switch (this) {
     AppSidebarItem.dashboard => LucideIcons.house,
     AppSidebarItem.projects => LucideIcons.layoutGrid,

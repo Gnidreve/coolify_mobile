@@ -187,36 +187,85 @@ void main() {
     });
   });
 
-  testWidgets('the page loads only the selected channel', (tester) async {
-    final paths = <String>[];
-    final api = MockClient((request) async {
-      paths.add(request.url.path);
-      return http.Response(
-        jsonEncode({'id': 1, 'email_enabled': false}),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    });
-    FlutterSecureStorage.setMockInitialValues({
-      'coolify_base_url': 'https://coolify.test',
-      'coolify_api_token': 'token',
-    });
-    await http.runWithClient(() async {
-      await tester.pumpWidget(
-        ShadApp(
-          theme: buildLightTheme(),
-          home: const Scaffold(body: NotificationsPage()),
-        ),
-      );
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
-      await tester.pumpAndSettle();
-    }, () => api);
-
-    for (final channel in NotificationChannel.values) {
-      expect(find.text(channel.label), findsOneWidget);
+  group('landing page and dedicated pages', () {
+    Future<void> pumpPage(
+      WidgetTester tester,
+      List<String> paths,
+      Widget page,
+    ) async {
+      final api = MockClient((request) async {
+        paths.add(request.url.path);
+        return http.Response(
+          jsonEncode({'id': 1, 'discord_enabled': false}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      FlutterSecureStorage.setMockInitialValues({
+        'coolify_base_url': 'https://coolify.test',
+        'coolify_api_token': 'token',
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(ShadApp(theme: buildLightTheme(), home: page));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+      }, () => api);
     }
-    expect(paths, ['/api/v1/notifications/email']);
+
+    testWidgets('the landing page lists the channels and loads nothing', (
+      tester,
+    ) async {
+      final paths = <String>[];
+      await pumpPage(tester, paths, const Scaffold(body: NotificationsPage()));
+
+      for (final channel in NotificationChannel.values) {
+        expect(find.text(channel.label), findsOneWidget);
+      }
+      expect(paths, isEmpty);
+      // no tabs any more
+      expect(find.byType(ShadTabs), findsNothing);
+    });
+
+    testWidgets('a channel opens its own page with a Save button', (
+      tester,
+    ) async {
+      final paths = <String>[];
+      FlutterSecureStorage.setMockInitialValues({
+        'coolify_base_url': 'https://coolify.test',
+        'coolify_api_token': 'token',
+      });
+      final api = MockClient((request) async {
+        paths.add(request.url.path);
+        return http.Response(
+          jsonEncode({
+            'id': 1,
+            'discord_enabled': false,
+            'deployment_failure_discord_notifications': true,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          ShadApp(
+            theme: buildLightTheme(),
+            home: const Scaffold(body: NotificationsPage()),
+          ),
+        );
+        await tester.tap(find.text('Discord'));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+      }, () => api);
+
+      expect(paths, ['/api/v1/notifications/discord']);
+      expect(find.text('Deployment failed'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+    });
   });
 }

@@ -2,60 +2,76 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/app_page_header.dart';
+import '../../components/app_sidebar_drawer.dart';
+import '../../components/resource_card.dart';
 import '../../components/state_views.dart';
+import '../../core/services/app_shell_service.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
+import 'notification_channel_ui.dart';
 
-/// The notification channels of the team: each is shown and edited, nothing is
-/// created or deleted.
-class NotificationsPage extends StatefulWidget {
+/// The notification channels of the team. Each opens its own page; nothing is
+/// created or deleted, the channels always exist.
+class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
-
-  @override
-  State<NotificationsPage> createState() => _NotificationsPageState();
-}
-
-class _NotificationsPageState extends State<NotificationsPage> {
-  NotificationChannel _channel = NotificationChannel.email;
 
   @override
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return ListView(
+      padding: const EdgeInsets.all(16),
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Row(
-            children: [
-              for (final channel in NotificationChannel.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: channel == _channel
-                      ? ShadButton(onPressed: () {}, child: Text(channel.label))
-                      : ShadButton.outline(
-                          onPressed: () => setState(() => _channel = channel),
-                          child: Text(
-                            channel.label,
-                            style: TextStyle(
-                              color: theme.colorScheme.mutedForeground,
-                            ),
-                          ),
-                        ),
+        Text(
+          'Notifications',
+          style: theme.textTheme.h1Large.copyWith(
+            fontSize: 30,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Choose where Coolify sends its messages.',
+          style: theme.textTheme.muted,
+        ),
+        const SizedBox(height: 20),
+        for (final channel in NotificationChannel.values)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ResourceCard(
+              title: channel.label,
+              leading: Icon(channel.icon, size: 24),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => NotificationChannelPage(channel: channel),
                 ),
-            ],
+              ),
+            ),
           ),
-        ),
-        // Only the selected channel is loaded.
-        Expanded(
-          child: NotificationChannelEditor(
-            key: ValueKey(_channel),
-            channel: _channel,
-          ),
-        ),
       ],
+    );
+  }
+}
+
+/// One channel on its own page, with the save button of its form.
+class NotificationChannelPage extends StatelessWidget {
+  const NotificationChannelPage({super.key, required this.channel});
+
+  final NotificationChannel channel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      // The sidebar opens on the notification channels.
+      endDrawer: const AppSidebarDrawer(
+        initialSection: AppSidebarItem.notifications,
+      ),
+      appBar: AppPageHeader(crumbs: ['Notifications', channel.label]),
+      body: SafeArea(
+        top: false,
+        child: NotificationChannelEditor(channel: channel),
+      ),
     );
   }
 }

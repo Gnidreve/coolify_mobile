@@ -3,18 +3,38 @@ import 'package:flutter/scheduler.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/notification_settings.dart';
 import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/credentials_service.dart';
 import '../core/services/preferences_service.dart';
+import '../pages/notifications/index.dart';
+import '../pages/notifications/notification_channel_ui.dart';
+import 'coolify_primary_button.dart';
 
 const _docsUrl = 'https://coolify.io/docs';
 const _releasesUrl = 'https://github.com/coollabsio/coolify/releases';
 const _feedbackUrl = 'https://github.com/gnidreve/coolify_mobile/issues';
 const _sponsorUrl = 'https://coolify.io/sponsorships';
 
-class AppSidebarDrawer extends StatelessWidget {
-  const AppSidebarDrawer({super.key});
+/// The navigation drawer. An item with children (Notifications) slides the
+/// first level out to the left and a second level in from the right.
+class AppSidebarDrawer extends StatefulWidget {
+  const AppSidebarDrawer({super.key, this.initialSection});
+
+  /// Opens the drawer on this item's second level.
+  final AppSidebarItem? initialSection;
+
+  @override
+  State<AppSidebarDrawer> createState() => _AppSidebarDrawerState();
+}
+
+class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
+  late AppSidebarItem? _section = widget.initialSection;
+
+  /// Kept while the second level slides out, so it does not vanish mid-slide.
+  late AppSidebarItem _lastSection =
+      widget.initialSection ?? AppSidebarItem.notifications;
 
   @override
   Widget build(BuildContext context) {
@@ -28,27 +48,33 @@ class AppSidebarDrawer extends StatelessWidget {
           children: [
             const _SidebarHeader(),
             Expanded(
-              child: ValueListenableBuilder<AppSidebarItem>(
-                valueListenable: AppShellService.instance.activeItemListenable,
-                builder: (context, active, _) {
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: ClipRect(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: _section == null ? 0 : 1),
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeInOut,
+                  builder: (context, t, _) => Stack(
                     children: [
-                      for (final group in AppSidebarGroup.values) ...[
-                        _GroupLabel(group.label),
-                        for (final item in AppSidebarItem.values.where(
-                          (item) => item.group == group,
-                        ))
-                          _SidebarTile(
-                            item: item,
-                            isActive: item == active,
-                            onTap: () => _navigate(context, item),
+                      // First level: leaves to the left.
+                      FractionalTranslation(
+                        translation: Offset(-t, 0),
+                        child: IgnorePointer(
+                          ignoring: t > 0.5,
+                          child: _buildFirstLevel(),
+                        ),
+                      ),
+                      // Second level: arrives from the right.
+                      if (t > 0)
+                        FractionalTranslation(
+                          translation: Offset(1 - t, 0),
+                          child: IgnorePointer(
+                            ignoring: t < 0.5,
+                            child: _buildSecondLevel(theme),
                           ),
-                        const SizedBox(height: 12),
-                      ],
+                        ),
                     ],
-                  );
-                },
+                  ),
+                ),
               ),
             ),
             Divider(height: 1, color: theme.colorScheme.border),
@@ -59,6 +85,77 @@ class AppSidebarDrawer extends StatelessWidget {
     );
   }
 
+  Widget _buildFirstLevel() {
+    return ValueListenableBuilder<AppSidebarItem>(
+      valueListenable: AppShellService.instance.activeItemListenable,
+      builder: (context, active, _) {
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+          children: [
+            for (final group in AppSidebarGroup.values) ...[
+              _GroupLabel(group.label),
+              for (final item in AppSidebarItem.values.where(
+                (item) => item.group == group,
+              ))
+                _SidebarTile(
+                  item: item,
+                  isActive: item == active,
+                  onTap: () => item.hasChildren
+                      ? setState(() {
+                          _section = item;
+                          _lastSection = item;
+                        })
+                      : _navigate(context, item),
+                ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildSecondLevel(ShadThemeData theme) {
+    final section = _section ?? _lastSection;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      children: [
+        SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                onPressed: () => setState(() => _section = null),
+                icon: Icon(LucideIcons.chevronLeft, color: coolifyPurple),
+              ),
+              Expanded(
+                child: Text(
+                  section.label,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.p.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              // Balances the back button so the title stays centred.
+              const SizedBox(width: 48),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final channel in NotificationChannel.values)
+          _MenuRow(
+            icon: channel.icon,
+            label: channel.label,
+            onTap: () => _openChannel(context, channel),
+          ),
+      ],
+    );
+  }
+
   void _navigate(BuildContext context, AppSidebarItem item) {
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     Navigator.of(context).pop();
@@ -66,6 +163,22 @@ class AppSidebarDrawer extends StatelessWidget {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       AppShellService.instance.setActiveItem(item);
       rootNavigator.popUntil((route) => route.isFirst);
+    });
+  }
+
+  /// Closes the drawer and opens the channel's own page above the home page.
+  void _openChannel(BuildContext context, NotificationChannel channel) {
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    Navigator.of(context).pop();
+
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      AppShellService.instance.setActiveItem(AppSidebarItem.notifications);
+      rootNavigator.popUntil((route) => route.isFirst);
+      rootNavigator.push(
+        MaterialPageRoute(
+          builder: (_) => NotificationChannelPage(channel: channel),
+        ),
+      );
     });
   }
 }
@@ -163,6 +276,13 @@ class _SidebarTile extends StatelessWidget {
       onTap: onTap,
       background: isActive ? theme.colorScheme.accent : null,
       fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+      trailing: item.hasChildren
+          ? Icon(
+              LucideIcons.chevronRight,
+              size: 18,
+              color: theme.colorScheme.mutedForeground,
+            )
+          : null,
     );
   }
 }
