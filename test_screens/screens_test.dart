@@ -107,6 +107,13 @@ http.Client _fakeApi() => MockClient((request) async {
       'is_webhook': true,
       'logs': '[2026-12-18 21:04:11] Starting deployment of Gnidreve/dormed24:main\n[2026-12-18 21:04:12] Building image with Nixpacks\n[2026-12-18 21:05:40] Image built, 412 MB\n[2026-12-18 21:05:44] Rolling update started\n[2026-12-18 21:05:58] New container is healthy\n[2026-12-18 21:06:01] Deployment finished',
     };
+  } else if (path.endsWith('/applications/a1/logs')) {
+    body = {
+      'logs': [
+        for (var i = 0; i < 40; i++)
+          '2026-12-18T21:${(10 + i).toString().padLeft(2, '0')}:04Z GET /api/products 200 ${12 + i % 7}ms',
+      ].join('\n'),
+    };
   } else if (path.endsWith('/applications/a1')) {
     body = {
       'uuid': 'a1',
@@ -353,6 +360,22 @@ void main() {
           parentCrumbs: ['Projects', 'dormed24', 'production'],
         ),
         then: () => tester.tap(find.text('Deployments')),
+      ),
+      _fakeApi,
+    );
+  });
+
+  testWidgets('application logs dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'application_logs_dark',
+        () => const ApplicationDetailsPage(
+          applicationUuid: 'a1',
+          fallbackTitle: 'dormed24.de',
+          parentCrumbs: ['Projects', 'dormed24', 'production'],
+        ),
+        then: () => tester.tap(find.text('Logs')),
       ),
       _fakeApi,
     );

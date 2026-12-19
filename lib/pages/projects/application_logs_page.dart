@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../design/coolify_tokens.dart';
 import '../../api/coolify_api.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
+import '../../design/coolify_widgets.dart';
 
 class ApplicationLogsPage extends StatefulWidget {
   const ApplicationLogsPage({
@@ -61,40 +62,37 @@ class _ApplicationLogsPageState extends State<ApplicationLogsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-
     if (_loading) return const LoadingStateView();
     if (_error != null) {
       return ErrorStateView(message: _error!, onRetry: _load);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ShadTextarea(
-          initialValue: _logs.isEmpty ? 'No logs available.' : _logs,
-          readOnly: true,
-          enabled: false,
-          resizable: false,
-          minHeight: 420,
-          maxHeight: 560,
-          style: theme.textTheme.small.copyWith(
-            fontFamily: CoolifyTokens.fontMono,
-            color: theme.colorScheme.foreground,
-            height: 1.45,
-          ),
+    final lineCount = _logs.isEmpty ? 0 : '\n'.allMatches(_logs).length + 1;
+
+    return CoolLogView(
+      title: lineCount == 0
+          ? 'Runtime logs'
+          : 'Runtime logs · $lineCount lines',
+      text: _logs,
+      maxHeight: 520,
+      startAtEnd: true,
+      actions: [
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
+          onPressed: _logs.isEmpty
+              ? null
+              : () async {
+                  await Clipboard.setData(ClipboardData(text: _logs));
+                  if (context.mounted) {
+                    AppToast.success(context, 'Logs copied to the clipboard.');
+                  }
+                },
+          child: const Icon(LucideIcons.copy, size: 15),
         ),
-        const SizedBox(height: 12),
-        ShadButton.outline(
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
           onPressed: _load,
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.refreshCw, size: 16),
-              SizedBox(width: 8),
-              Text('Reload logs'),
-            ],
-          ),
+          child: const Icon(LucideIcons.refreshCw, size: 15),
         ),
       ],
     );

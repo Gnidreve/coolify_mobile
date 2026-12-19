@@ -653,6 +653,7 @@ class CoolLogView extends StatelessWidget {
     this.actions = const [],
     this.emptyText = 'No logs available.',
     this.maxHeight,
+    this.startAtEnd = false,
   });
 
   final String title;
@@ -662,6 +663,9 @@ class CoolLogView extends StatelessWidget {
 
   /// Scrolls inside when set; otherwise grows with its content.
   final double? maxHeight;
+
+  /// Opens scrolled to the newest line, as a terminal does.
+  final bool startAtEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -679,7 +683,7 @@ class CoolLogView extends StatelessWidget {
     if (maxHeight != null) {
       body = ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight!),
-        child: SingleChildScrollView(child: body),
+        child: SingleChildScrollView(reverse: startAtEnd, child: body),
       );
     }
 
