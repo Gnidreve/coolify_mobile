@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../components/app_page_header.dart';
 import '../../components/team_badge.dart';
@@ -85,13 +84,6 @@ class _HomePageState extends State<HomePage> {
         crumbs: [_active.label],
         onSidebarPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
         actions: switch (_active) {
-          AppSidebarItem.keysTokens => [
-            IconButton(
-              icon: const Icon(LucideIcons.plus),
-              tooltip: 'Add private key',
-              onPressed: () => _keysTokensKey.currentState?.openAdd(),
-            ),
-          ],
           AppSidebarItem.dashboard => const [TeamBadge()],
           _ => null,
         },

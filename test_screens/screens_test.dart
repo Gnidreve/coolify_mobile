@@ -17,6 +17,7 @@ import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/databases/index.dart';
+import 'package:coolify_mobile/pages/keys_tokens/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
@@ -424,6 +425,13 @@ void main() {
           ),
         ),
       ),
+      _fakeApi,
+    );
+  });
+
+  testWidgets('keys dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(tester, 'keys_dark', () => page('Keys & Tokens', const KeysTokensPage())),
       _fakeApi,
     );
   });
