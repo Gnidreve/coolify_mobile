@@ -24,6 +24,8 @@ import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_create_page.dart';
+import 'package:coolify_mobile/pages/projects/resource_create_selection.dart';
+import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
 import 'package:coolify_mobile/pages/projects/create_environment_resource_page.dart';
 import 'package:coolify_mobile/pages/projects/create_project_page.dart';
 import 'package:coolify_mobile/pages/projects/index.dart';
@@ -178,6 +180,31 @@ http.Client _fakeApi() => MockClient((request) async {
       {'uuid': 'r2', 'environment_id': 1, 'type': 'application'},
       {'uuid': 'r3', 'environment_id': 2, 'type': 'application'},
     ];
+  } else if (path.endsWith('/servers/s1/destinations')) {
+    body = [
+      {'uuid': 'd1', 'name': 'Coolify', 'network': 'coolify', 'type': 'standalone'},
+      {'uuid': 'd2', 'name': 'Shop internal', 'network': 'shop-internal', 'type': 'standalone'},
+    ];
+  } else if (path.endsWith('/github-apps')) {
+    body = [
+      {'id': 1, 'uuid': 'g1', 'name': 'coolifyxxx', 'html_url': 'https://github.com'},
+      {'id': 2, 'uuid': 'g2', 'name': 'Dormed GitHub', 'html_url': 'https://github.com'},
+      {'id': 3, 'uuid': 'g3', 'name': 'coolify-newnew', 'organization': 'Dormed-medizinische-Geraete', 'html_url': 'https://github.com'},
+    ];
+  } else if (path.endsWith('/github-apps/2/repositories')) {
+    body = {
+      'repositories': [
+        for (final name in ['dormed24', 'dormed24-admin-mcp', 'blog', 'coolify_mobile', 'infra', 'landing'])
+          {'full_name': 'Gnidreve/$name', 'private': name != 'blog', 'default_branch': 'main', if (name == 'dormed24') 'description': 'Online shop for medical devices'},
+      ],
+    };
+  } else if (path.endsWith('/branches')) {
+    body = {
+      'branches': [
+        {'name': 'main'},
+        {'name': 'develop'},
+      ],
+    };
   } else if (path.endsWith('/servers')) {
     body = [
       {'uuid': 's1', 'name': 'localhost', 'description': 'This machine', 'ip': 'host.docker.internal'},
@@ -462,16 +489,82 @@ void main() {
     });
   }
 
+  Future<void> step(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Widget wizard() => ResourceCreateWizard(
+    applicationType: ApplicationCreateType.privateGithubApp,
+    projectUuid: 'p1',
+    projectName: 'dormed24',
+    environment: Environment(uuid: 'e1', name: 'production'),
+  );
+
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    testWidgets('wizard server $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(tester, 'wizard_server_$mode', wizard, dark: dark),
+        _fakeApi,
+      );
+    });
+    testWidgets('wizard destination $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(tester, 'wizard_destination_$mode', wizard, dark: dark,
+            then: () => step(tester, 'localhost')),
+        _fakeApi,
+      );
+    });
+    testWidgets('wizard github app $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(tester, 'wizard_github_app_$mode', wizard, dark: dark,
+            then: () async {
+              await step(tester, 'localhost');
+              await step(tester, 'Coolify');
+            }),
+        _fakeApi,
+      );
+    });
+    testWidgets('wizard repository $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(tester, 'wizard_repository_$mode', wizard, dark: dark,
+            then: () async {
+              await step(tester, 'localhost');
+              await step(tester, 'Coolify');
+              await step(tester, 'Dormed GitHub');
+            }),
+        _fakeApi,
+      );
+    });
+  }
+
   testWidgets('create application dark', (tester) async {
     await http.runWithClient(
       () => _shoot(
         tester,
         'create_application_dark',
         () => ApplicationCreatePage(
-          type: ApplicationCreateType.privateDeployKey,
+          type: ApplicationCreateType.privateGithubApp,
           projectUuid: 'p1',
           projectName: 'dormed24',
           environment: Environment(uuid: 'e1', name: 'production'),
+          placement: const ResourcePlacement(
+            serverUuid: 's1',
+            serverName: 'localhost',
+            destinationUuid: 'd1',
+            destinationName: 'Coolify',
+            network: 'coolify',
+          ),
+          source: const ApplicationSource(
+            githubAppUuid: 'g1',
+            githubAppId: 1,
+            githubAppName: 'Dormed GitHub',
+            repository: 'Gnidreve/dormed24',
+            defaultBranch: 'main',
+          ),
         ),
         then: () => tester.tap(find.text('Source')),
       ),

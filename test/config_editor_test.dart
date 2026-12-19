@@ -70,6 +70,27 @@ void main() {
     }, fakeApi);
   }
 
+  test('server and destination are not editable after creation', () {
+    // Picked once in the create wizard; no section may offer to change them.
+    for (final key in ['server_uuid', 'destination_uuid']) {
+      final field = ApplicationConfigSchema.allDefinitions.firstWhere(
+        (field) => field.key == key,
+      );
+      expect(field.hidden, isTrue, reason: key);
+    }
+    final shown = [
+      for (final group in ApplicationConfigSchema.generalGroups)
+        ...group.fields,
+      ...ApplicationConfigSchema.gitFields,
+      ...ApplicationConfigSchema.advancedFields,
+      ...ApplicationConfigSchema.limitsFields,
+      ...ApplicationConfigSchema.webhookFields,
+      ...ApplicationConfigSchema.healthCheckFields,
+    ].map((field) => field.key);
+    expect(shown, isNot(contains('destination_uuid')));
+    expect(shown, isNot(contains('server_uuid')));
+  });
+
   testWidgets('saving without changes sends nothing', (tester) async {
     await pumpEditor(tester);
     await tapSave(tester);

@@ -8,8 +8,9 @@ import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/utils/docs_launcher.dart';
-import '../databases/index.dart';
+import '../databases/database_form_page.dart';
 import 'application_create_page.dart';
+import 'resource_create_wizard.dart';
 
 class CreateEnvironmentResourcePage extends StatelessWidget {
   const CreateEnvironmentResourcePage({
@@ -42,57 +43,17 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
     DatabaseServiceType.sqlite,
   ];
 
-  Future<void> _openDatabase(
-    BuildContext context,
-    DatabaseServiceType type,
-  ) async {
-    final databaseContext = DatabaseContext(
-      projectName: projectName,
-      projectUuid: projectUuid,
-      environmentUuid: environment.uuid ?? '',
-      environmentName: environment.displayName,
-    );
-
-    final databasePage = switch (type) {
-      DatabaseServiceType.postgresql => PostgreSqlDatabasePage(
-        context: databaseContext,
-      ),
-      DatabaseServiceType.clickhouse => ClickHouseDatabasePage(
-        context: databaseContext,
-      ),
-      DatabaseServiceType.dragonfly => DragonflyDatabasePage(
-        context: databaseContext,
-      ),
-      DatabaseServiceType.redis => RedisDatabasePage(context: databaseContext),
-      DatabaseServiceType.keydb => KeyDbDatabasePage(context: databaseContext),
-      DatabaseServiceType.mariadb => MariaDbDatabasePage(
-        context: databaseContext,
-      ),
-      DatabaseServiceType.mysql => MySqlDatabasePage(context: databaseContext),
-      DatabaseServiceType.mongodb => MongoDbDatabasePage(
-        context: databaseContext,
-      ),
-      DatabaseServiceType.sqlite => SqliteDatabasePage(
-        context: databaseContext,
-      ),
-    };
-
-    final changed = await Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => databasePage));
-    if (changed == true && context.mounted) {
-      Navigator.of(context).pop(true);
-    }
-  }
-
-  Future<void> _openApplication(
-    BuildContext context,
-    ApplicationCreateType type,
-  ) async {
+  /// Server, destination and source come first, as in the web UI.
+  Future<void> _openWizard(
+    BuildContext context, {
+    ApplicationCreateType? application,
+    DatabaseServiceType? database,
+  }) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => ApplicationCreatePage(
-          type: type,
+        builder: (_) => ResourceCreateWizard(
+          applicationType: application,
+          databaseType: database,
           projectUuid: projectUuid,
           projectName: projectName,
           environment: environment,
@@ -132,7 +93,7 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
                 title: type.title,
                 subtitle: type.sourceLabel,
                 visual: _applicationVisual(type),
-                onTap: () => _openApplication(context, type),
+                onTap: () => _openWizard(context, application: type),
                 onDocs: type.docsUrl == null
                     ? null
                     : () => _showDocs(context, type.docsUrl!),
@@ -144,7 +105,7 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
                 title: _databaseTitle(type),
                 subtitle: _databaseSubtitle(type),
                 visual: _databaseVisual(type),
-                onTap: () => _openDatabase(context, type),
+                onTap: () => _openWizard(context, database: type),
               ),
           ],
         ),

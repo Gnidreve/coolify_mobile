@@ -1,6 +1,7 @@
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/pages/projects/application_create_page.dart';
 import 'package:coolify_mobile/pages/projects/create_environment_resource_page.dart';
+import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -74,13 +75,16 @@ void main() {
     expect(find.textContaining('GitLab'), findsNothing);
   });
 
-  testWidgets('the whole row opens the form', (tester) async {
+  testWidgets('the whole row opens the create wizard', (tester) async {
     await pumpPage(tester);
 
     await tester.tap(find.text('Git source').first);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(ApplicationCreatePage), findsOneWidget);
+    // Server and destination come before the form, as in the web UI.
+    expect(find.byType(ResourceCreateWizard), findsOneWidget);
+    expect(find.byType(ApplicationCreatePage), findsNothing);
   });
 
   testWidgets('docs button opens the link and does not open the form', (
@@ -98,7 +102,7 @@ void main() {
     expect(opened, [
       'https://coolify.io/docs/applications/sources/deploy-keys',
     ]);
-    expect(find.byType(ApplicationCreatePage), findsNothing);
+    expect(find.byType(ResourceCreateWizard), findsNothing);
   });
 
   testWidgets('search filters on the client and hides empty groups', (

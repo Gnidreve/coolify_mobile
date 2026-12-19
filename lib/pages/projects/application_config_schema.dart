@@ -436,11 +436,13 @@ class ApplicationConfigSchema {
       editable: true,
       patchOnly: true,
     ),
+    // Picked once in the create wizard; Coolify keeps the network for the
+    // life of the resource, so the app never offers to change it.
     ApplicationConfigFieldDefinition(
       'destination_uuid',
       ApplicationConfigFieldType.text,
-      editable: true,
       patchOnly: true,
+      hidden: true,
     ),
     ApplicationConfigFieldDefinition(
       'is_static',

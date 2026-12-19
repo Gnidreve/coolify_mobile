@@ -8,8 +8,9 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
-import '../../components/state_views.dart';
 import '../../design/coolify_widgets.dart';
+import 'resource_create_selection.dart';
+import 'resource_placement_card.dart';
 
 enum ApplicationCreateType {
   publicGit,
@@ -55,7 +56,7 @@ enum ApplicationCreateType {
 
 enum _ApplicationCreateSection { general, source, advanced }
 
-enum _ApplicationFieldType { text, multiline, integer, boolean }
+enum _ApplicationFieldType { text, multiline, integer, boolean, select }
 
 class _ApplicationFieldDefinition {
   const _ApplicationFieldDefinition(this.key, this.type);
@@ -71,6 +72,8 @@ class ApplicationCreatePage extends StatefulWidget {
     required this.projectUuid,
     required this.projectName,
     required this.environment,
+    required this.placement,
+    this.source = const ApplicationSource(),
   });
 
   final ApplicationCreateType type;
@@ -78,17 +81,18 @@ class ApplicationCreatePage extends StatefulWidget {
   final String projectName;
   final Environment environment;
 
+  /// Server and destination from the create wizard; not editable here.
+  final ResourcePlacement placement;
+
+  /// GitHub App and repository, deploy key or Gitea app from the wizard.
+  final ApplicationSource source;
+
   @override
   State<ApplicationCreatePage> createState() => _ApplicationCreatePageState();
 }
 
 class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   static const _generalFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('project_uuid', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('environment_uuid', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('environment_name', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('server_uuid', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('destination_uuid', _ApplicationFieldType.text),
     _ApplicationFieldDefinition('name', _ApplicationFieldType.text),
     _ApplicationFieldDefinition('description', _ApplicationFieldType.multiline),
     _ApplicationFieldDefinition('domains', _ApplicationFieldType.text),
@@ -105,8 +109,12 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
   static const _gitFields = <_ApplicationFieldDefinition>[
     _ApplicationFieldDefinition('git_repository', _ApplicationFieldType.text),
+    ..._gitBuildFields,
+  ];
+
+  static const _gitBuildFields = <_ApplicationFieldDefinition>[
     _ApplicationFieldDefinition('git_branch', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('build_pack', _ApplicationFieldType.text),
+    _ApplicationFieldDefinition('build_pack', _ApplicationFieldType.select),
     _ApplicationFieldDefinition('base_directory', _ApplicationFieldType.text),
     _ApplicationFieldDefinition(
       'publish_directory',
@@ -114,19 +122,16 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     ),
   ];
 
-  static const _privateGithubFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('github_app_uuid', _ApplicationFieldType.text),
-    ..._gitFields,
-  ];
+  /// The repository is picked in the wizard, so only branch and build.
+  static const _privateGithubFields = _gitBuildFields;
 
-  static const _privateGiteaFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('gitea_app_uuid', _ApplicationFieldType.text),
-    ..._gitFields,
-  ];
-
-  static const _privateDeployFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('private_key_uuid', _ApplicationFieldType.text),
-    ..._gitFields,
+  /// Build packs `POST /applications/*` accepts (BuildPackTypes).
+  static const _buildPacks = <(String, String)>[
+    ('nixpacks', 'Nixpacks'),
+    ('railpack', 'Railpack'),
+    ('static', 'Static'),
+    ('dockerfile', 'Dockerfile'),
+    ('dockercompose', 'Docker Compose'),
   ];
 
   static const _dockerfileFields = <_ApplicationFieldDefinition>[
@@ -182,20 +187,19 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
   late final Map<String, TextEditingController> _controllers;
   late final Map<String, bool> _boolValues;
+  final Map<String, String> _selectValues = {'build_pack': 'nixpacks'};
 
-  bool _loading = false;
   bool _saving = false;
-  String? _error;
   _ApplicationCreateSection _section = _ApplicationCreateSection.general;
 
-  List<PrivateKey> _privateKeys = const [];
-  List<ListGithubApps200ResponseInner> _githubApps = const [];
-  List<ListGiteaApps200ResponseInner> _giteaApps = const [];
+  /// Branches of the GitHub repository; null until loaded or if loading
+  /// failed, then the branch is a text field.
+  List<String>? _branches;
 
   List<_ApplicationFieldDefinition> get _sourceFields => switch (widget.type) {
     ApplicationCreateType.privateGithubApp => _privateGithubFields,
-    ApplicationCreateType.privateGiteaApp => _privateGiteaFields,
-    ApplicationCreateType.privateDeployKey => _privateDeployFields,
+    ApplicationCreateType.privateGiteaApp => _gitFields,
+    ApplicationCreateType.privateDeployKey => _gitFields,
     ApplicationCreateType.publicGit => _gitFields,
     ApplicationCreateType.dockerfile => _dockerfileFields,
     ApplicationCreateType.dockerImage => _dockerImageFields,
@@ -219,9 +223,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     super.initState();
     final allFields = [
       ..._generalFields,
-      ..._privateGithubFields,
-      ..._privateGiteaFields,
-      ..._privateDeployFields,
+      ..._gitFields,
       ..._dockerfileFields,
       ..._dockerImageFields,
       ..._dockerComposeFields,
@@ -230,7 +232,9 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
     _controllers = {
       for (final field in allFields.where(
-        (field) => field.type != _ApplicationFieldType.boolean,
+        (field) =>
+            field.type != _ApplicationFieldType.boolean &&
+            field.type != _ApplicationFieldType.select,
       ))
         field.key: TextEditingController(),
     };
@@ -241,12 +245,86 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
         field.key: false,
     };
 
-    _controllers['project_uuid']!.text = widget.projectUuid;
-    _controllers['environment_uuid']!.text = widget.environment.uuid ?? '';
-    _controllers['environment_name']!.text = widget.environment.displayName;
-    _controllers['git_branch']!.text = 'main';
+    _controllers['git_branch']!.text = widget.source.defaultBranch ?? 'main';
     _controllers['docker_registry_image_tag']!.text = 'latest';
-    _loadLookups();
+    if (_isGit) _controllers['ports_exposes']!.text = '3000';
+    if (widget.type == ApplicationCreateType.privateGithubApp) _loadBranches();
+  }
+
+  bool get _isGit => switch (widget.type) {
+    ApplicationCreateType.publicGit ||
+    ApplicationCreateType.privateDeployKey ||
+    ApplicationCreateType.privateGithubApp ||
+    ApplicationCreateType.privateGiteaApp => true,
+    _ => false,
+  };
+
+  /// Fixed values from the wizard that every create request carries.
+  Map<String, dynamic> get _fixedValues => {
+    'project_uuid': widget.projectUuid,
+    'environment_uuid': widget.environment.uuid ?? '',
+    'environment_name': widget.environment.displayName,
+    'server_uuid': widget.placement.serverUuid,
+    'destination_uuid': widget.placement.destinationUuid,
+    ...switch (widget.type) {
+      ApplicationCreateType.privateGithubApp => {
+        'github_app_uuid': widget.source.githubAppUuid ?? '',
+        'git_repository': widget.source.repository ?? '',
+      },
+      ApplicationCreateType.privateGiteaApp => {
+        'gitea_app_uuid': widget.source.giteaAppUuid ?? '',
+      },
+      ApplicationCreateType.privateDeployKey => {
+        'private_key_uuid': widget.source.privateKeyUuid ?? '',
+      },
+      _ => const <String, dynamic>{},
+    },
+  };
+
+  /// Source rows for the summary card.
+  List<(String, String)> get _sourceSummary => switch (widget.type) {
+    ApplicationCreateType.privateGithubApp => [
+      ('GitHub App', widget.source.githubAppName ?? ''),
+      ('Repository', widget.source.repository ?? ''),
+    ],
+    ApplicationCreateType.privateGiteaApp => [
+      ('Gitea / Forgejo App', widget.source.giteaAppName ?? ''),
+    ],
+    ApplicationCreateType.privateDeployKey => [
+      ('Private key', widget.source.privateKeyName ?? ''),
+    ],
+    _ => const [],
+  };
+
+  Future<void> _loadBranches() async {
+    final appId = widget.source.githubAppId;
+    final parts = (widget.source.repository ?? '').split('/');
+    if (appId == null || parts.length != 2) return;
+    try {
+      final api = await CoolifyClientService.createClient();
+      final response = await api.githubApps.loadBranches(
+        appId,
+        parts[0],
+        parts[1],
+      );
+      final raw = response?.branches;
+      final names = [
+        if (raw is List)
+          for (final entry in raw)
+            if (entry is Map && entry['name'] is String)
+              entry['name'] as String,
+      ];
+      if (!mounted || names.isEmpty) return;
+      setState(() {
+        _branches = names;
+        final current = _controllers['git_branch']!.text;
+        if (!names.contains(current)) {
+          _controllers['git_branch']!.text = names.first;
+        }
+      });
+    } catch (_) {
+      // The branch stays a text field with the default branch in it.
+    }
   }
 
   @override
@@ -256,63 +334,6 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     }
     super.dispose();
   }
-
-  Future<void> _loadLookups() async {
-    final needsPrivateKeys =
-        widget.type == ApplicationCreateType.privateDeployKey;
-    final needsGithubApps =
-        widget.type == ApplicationCreateType.privateGithubApp;
-    final needsGiteaApps = widget.type == ApplicationCreateType.privateGiteaApp;
-    if (!needsPrivateKeys && !needsGithubApps && !needsGiteaApps) return;
-
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      final api = await CoolifyClientService.createClient();
-      if (needsPrivateKeys) {
-        _privateKeys =
-            await api.privateKeys.listPrivateKeys() ?? const <PrivateKey>[];
-      }
-      if (needsGiteaApps) {
-        _giteaApps =
-            await api.giteaApps.listGiteaApps() ??
-            const <ListGiteaApps200ResponseInner>[];
-      }
-      if (needsGithubApps) {
-        _githubApps =
-            await api.githubApps.listGithubApps() ??
-            const <ListGithubApps200ResponseInner>[];
-      }
-    } catch (error) {
-      _error = apiErrorMessage(error);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  static String _appLabel(String? name, String? organization) {
-    final label = name ?? '';
-    final org = organization ?? '';
-    return org.isEmpty ? label : '$label ($org)';
-  }
-
-  /// Configured git apps (GitHub or Gitea) to pick from for [fieldKey].
-  List<({String uuid, String label})> _gitAppOptions(
-    String fieldKey,
-  ) => switch (fieldKey) {
-    'github_app_uuid' => [
-      for (final app in _githubApps)
-        (uuid: app.uuid ?? '', label: _appLabel(app.name, app.organization)),
-    ],
-    'gitea_app_uuid' => [
-      for (final app in _giteaApps)
-        (uuid: app.uuid ?? '', label: _appLabel(app.name, app.organization)),
-    ],
-    _ => const [],
-  };
 
   /// Fields `POST /services` accepts; the shared application form also has
   /// domain and port fields that do not apply to a compose service.
@@ -343,38 +364,11 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   Future<void> _save() async {
     if (_saving) return;
 
-    final name = _controllers['name']!.text.trim();
-    final serverUuid = _controllers['server_uuid']!.text.trim();
-    final destinationUuid = _controllers['destination_uuid']!.text.trim();
-
-    if (name.isEmpty || serverUuid.isEmpty || destinationUuid.isEmpty) {
-      AppToast.error(
-        context,
-        'Name, server UUID and destination UUID are required.',
-        title: 'Validation failed',
-      );
-      return;
-    }
-
     final missingSourceField = switch (widget.type) {
       ApplicationCreateType.privateGithubApp =>
-        _controllers['github_app_uuid']!.text.trim().isEmpty
-            ? 'GitHub App UUID'
-            : _controllers['git_repository']!.text.trim().isEmpty
-            ? 'Git Repository'
-            : null,
-      ApplicationCreateType.privateGiteaApp =>
-        _controllers['gitea_app_uuid']!.text.trim().isEmpty
-            ? 'Gitea / Forgejo App UUID'
-            : _controllers['git_repository']!.text.trim().isEmpty
-            ? 'Git Repository'
-            : null,
-      ApplicationCreateType.privateDeployKey =>
-        _controllers['private_key_uuid']!.text.trim().isEmpty
-            ? 'Private Key UUID'
-            : _controllers['git_repository']!.text.trim().isEmpty
-            ? 'Git Repository'
-            : null,
+        _controllers['git_branch']!.text.trim().isEmpty ? 'Git Branch' : null,
+      ApplicationCreateType.privateGiteaApp ||
+      ApplicationCreateType.privateDeployKey ||
       ApplicationCreateType.publicGit =>
         _controllers['git_repository']!.text.trim().isEmpty
             ? 'Git Repository'
@@ -400,13 +394,21 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       return;
     }
 
+    // Only the fields of this type, so a Dockerfile app sends no branch.
+    final visibleKeys = {
+      for (final field in [..._generalFields, ..._sourceFields]) field.key,
+    };
     final body = <String, dynamic>{};
     for (final entry in _controllers.entries) {
       final value = entry.value.text.trim();
-      if (value.isNotEmpty) {
+      if (value.isNotEmpty && visibleKeys.contains(entry.key)) {
         body[entry.key] = value;
       }
     }
+    for (final entry in _selectValues.entries) {
+      if (visibleKeys.contains(entry.key)) body[entry.key] = entry.value;
+    }
+    body.addAll(_fixedValues);
     for (final entry in _boolValues.entries) {
       if (_unsupportedFlags.contains(entry.key)) continue;
       body[entry.key] = entry.value;
@@ -502,61 +504,61 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       ),
       body: SafeArea(
         top: false,
-        child: _loading
-            ? const LoadingStateView()
-            : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _loadLookups)
-            : Column(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
                 children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        if (_sections.length > 1) ...[
-                          ShadTabs<_ApplicationCreateSection>(
-                            value: _section,
-                            onChanged: (value) =>
-                                setState(() => _section = value),
-                            tabs: [
-                              for (final section in _sections)
-                                ShadTab(
-                                  value: section,
-                                  content: const SizedBox.shrink(),
-                                  child: CoolTabLabel(_sectionLabel(section)),
-                                ),
-                            ],
+                  ResourcePlacementCard(
+                    placement: widget.placement,
+                    source: _sourceSummary,
+                  ),
+                  const SizedBox(height: 16),
+                  if (_sections.length > 1) ...[
+                    ShadTabs<_ApplicationCreateSection>(
+                      value: _section,
+                      onChanged: (value) => setState(() => _section = value),
+                      tabs: [
+                        for (final section in _sections)
+                          ShadTab(
+                            value: section,
+                            content: const SizedBox.shrink(),
+                            child: CoolTabLabel(_sectionLabel(section)),
                           ),
-                          const SizedBox(height: 16),
-                        ],
-                        CoolCard(
-                          title: _sectionLabel(_section),
-                          wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: _visibleFields.map(_buildField).toList(),
-                          ),
-                        ),
                       ],
                     ),
-                  ),
-                  CoolSaveBar(
-                    child: ShadButton(
-                      enabled: !_saving,
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Create'),
+                    const SizedBox(height: 16),
+                  ],
+                  CoolCard(
+                    title: _sectionLabel(_section),
+                    wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _visibleFields.map(_buildField).toList(),
                     ),
                   ),
                 ],
               ),
+            ),
+            CoolSaveBar(
+              child: ShadButton(
+                enabled: !_saving,
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Create'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -571,71 +573,46 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   );
 
   Widget _buildField(_ApplicationFieldDefinition field) {
-    if (field.key == 'private_key_uuid' && _privateKeys.isNotEmpty) {
-      final currentValue = _controllers[field.key]!.text.trim().isEmpty
-          ? null
-          : _controllers[field.key]!.text.trim();
+    if (field.type == _ApplicationFieldType.select) {
       return _labeled(
-        'Private key',
+        _labelFor(field.key),
         SizedBox(
           width: double.infinity,
           child: ShadSelect<String>(
-            initialValue: currentValue,
-            placeholder: const Text('Select private key'),
+            initialValue: _selectValues[field.key],
             onChanged: (value) {
-              _controllers[field.key]!.text = value ?? '';
-              setState(() {});
+              if (value != null)
+                setState(() => _selectValues[field.key] = value);
             },
-            options: _privateKeys
-                .map(
-                  (key) => ShadOption(
-                    value: key.uuid ?? '',
-                    child: Text(
-                      (key.name ?? '').isNotEmpty ? key.name! : key.uuid ?? '',
-                    ),
-                  ),
-                )
-                .toList(),
-            selectedOptionBuilder: (context, value) {
-              final match = _privateKeys
-                  .where((key) => key.uuid == value)
-                  .first;
-              return Text(
-                (match.name ?? '').isNotEmpty ? match.name! : match.uuid ?? '',
-              );
-            },
+            options: [
+              for (final (value, label) in _buildPacks)
+                ShadOption(value: value, child: Text(label)),
+            ],
+            selectedOptionBuilder: (context, value) =>
+                Text(_buildPacks.firstWhere((pack) => pack.$1 == value).$2),
           ),
         ),
       );
     }
 
-    final gitApps = _gitAppOptions(field.key);
-    if (gitApps.isNotEmpty) {
-      final currentValue = _controllers[field.key]!.text.trim().isEmpty
-          ? null
-          : _controllers[field.key]!.text.trim();
+    final branches = _branches;
+    if (field.key == 'git_branch' && branches != null) {
       return _labeled(
-        field.key == 'gitea_app_uuid' ? 'Gitea / Forgejo app' : 'GitHub app',
+        'Git Branch',
         SizedBox(
           width: double.infinity,
           child: ShadSelect<String>(
-            initialValue: currentValue,
-            placeholder: Text(
-              field.key == 'gitea_app_uuid'
-                  ? 'Select Gitea / Forgejo app'
-                  : 'Select GitHub app',
-            ),
+            initialValue: _controllers['git_branch']!.text,
             onChanged: (value) {
-              _controllers[field.key]!.text = value ?? '';
-              setState(() {});
+              if (value != null) {
+                setState(() => _controllers['git_branch']!.text = value);
+              }
             },
-            options: gitApps
-                .map(
-                  (app) => ShadOption(value: app.uuid, child: Text(app.label)),
-                )
-                .toList(),
-            selectedOptionBuilder: (context, value) =>
-                Text(gitApps.firstWhere((app) => app.uuid == value).label),
+            options: [
+              for (final branch in branches)
+                ShadOption(value: branch, child: Text(branch)),
+            ],
+            selectedOptionBuilder: (context, value) => Text(value),
           ),
         ),
       );

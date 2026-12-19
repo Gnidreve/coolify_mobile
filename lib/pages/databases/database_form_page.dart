@@ -8,6 +8,8 @@ import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_widgets.dart';
+import '../projects/resource_create_selection.dart';
+import '../projects/resource_placement_card.dart';
 
 class DatabaseContext {
   const DatabaseContext({
@@ -15,12 +17,16 @@ class DatabaseContext {
     required this.projectUuid,
     required this.environmentUuid,
     required this.environmentName,
+    this.placement,
   });
 
   final String projectName;
   final String projectUuid;
   final String environmentUuid;
   final String environmentName;
+
+  /// Server and destination picked in the create wizard; only for creating.
+  final ResourcePlacement? placement;
 }
 
 enum DatabaseServiceType {
@@ -322,6 +328,10 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     _controllers['project_uuid']?.text = widget.context.projectUuid;
     _controllers['environment_uuid']?.text = widget.context.environmentUuid;
     _controllers['environment_name']?.text = widget.context.environmentName;
+    _controllers['server_uuid']?.text =
+        widget.context.placement?.serverUuid ?? '';
+    _controllers['destination_uuid']?.text =
+        widget.context.placement?.destinationUuid ?? '';
   }
 
   Future<void> _load() async {
@@ -517,6 +527,13 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                                 child: CoolTabLabel('Advanced'),
                               ),
                             ],
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        if (!widget.isEditing &&
+                            widget.context.placement != null) ...[
+                          ResourcePlacementCard(
+                            placement: widget.context.placement!,
                           ),
                           const SizedBox(height: 16),
                         ],
