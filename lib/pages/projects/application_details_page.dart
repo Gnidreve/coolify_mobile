@@ -8,6 +8,8 @@ import '../../components/application_action_menu_button.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
+import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
 import 'application_config_advanced_page.dart';
 import 'application_config_limits_page.dart';
 import 'application_config_danger_zone_page.dart';
@@ -118,6 +120,8 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  _ApplicationHeader(application: application),
+                  const SizedBox(height: 16),
                   ShadTabs<String>(
                     value: _topTab,
                     onChanged: (value) => setState(() => _topTab = value),
@@ -215,5 +219,70 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
             );
         }
     }
+  }
+}
+
+/// Name, status and where the application lives, above the tabs.
+class _ApplicationHeader extends StatelessWidget {
+  const _ApplicationHeader({required this.application});
+
+  final ApplicationDetails application;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    final app = application.application;
+    final domains = app.fqdnOrEmpty
+        .split(',')
+        .map((d) => d.trim())
+        .where((d) => d.isNotEmpty)
+        .toList();
+    final repository = app.gitRepository ?? '';
+    final branch = app.gitBranch ?? '';
+    final source = repository.isEmpty
+        ? ''
+        : branch.isEmpty
+        ? repository
+        : '$repository · $branch';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                application.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 22,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.4,
+                  color: t.fg,
+                ),
+              ),
+            ),
+            if (app.statusOrEmpty.isNotEmpty) ...[
+              const SizedBox(width: 12),
+              CoolStatus.of(app.statusOrEmpty),
+            ],
+          ],
+        ),
+        for (final line in [...domains.take(2), source])
+          if (line.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                line,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: t.fgFaint),
+              ),
+            ),
+      ],
+    );
   }
 }

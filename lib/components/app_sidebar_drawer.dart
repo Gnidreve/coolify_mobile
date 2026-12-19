@@ -43,7 +43,7 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
 
     final tokens = CoolifyTokens.of(context);
     return Drawer(
-      width: 288,
+      width: 252,
       backgroundColor: tokens.sidebar,
       shape: Border(
         left: BorderSide(

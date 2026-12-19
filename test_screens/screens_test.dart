@@ -18,6 +18,7 @@ import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
+import 'package:coolify_mobile/pages/projects/application_details_page.dart';
 import 'package:coolify_mobile/pages/projects/index.dart';
 import 'package:coolify_mobile/pages/servers/index.dart';
 import 'package:coolify_mobile/pages/settings/index.dart';
@@ -92,6 +93,23 @@ http.Client _fakeApi() => MockClient((request) async {
         _deployment('d4', 'finished', const Duration(hours: 7), ''),
       ],
     };
+  } else if (path.endsWith('/applications/a1')) {
+    body = {
+      'uuid': 'a1',
+      'name': 'dormed24.de',
+      'description': 'Shop',
+      'status': 'running:healthy',
+      'fqdn': 'https://dormed24.de,https://www.dormed24.de',
+      'git_repository': 'Gnidreve/dormed24',
+      'git_branch': 'main',
+      'build_pack': 'nixpacks',
+      'ports_exposes': '3000',
+      'is_static': false,
+      'is_force_https_enabled': true,
+      'install_command': 'npm ci',
+      'build_command': 'npm run build',
+      'start_command': 'npm start',
+    };
   } else if (path.endsWith('/projects')) {
     body = [
       {'uuid': 'p1', 'name': 'dormed24', 'description': 'Shop and admin'},
@@ -148,6 +166,9 @@ Future<void> _shoot(
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
   await tester.pump(const Duration(seconds: 1));
   await expectLater(find.byType(ShadApp), matchesGoldenFile('goldens/$name.png'));
+  // Let request timeouts and toasts run out before the test ends.
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 30));
 }
 
 Widget _gallery() => Scaffold(
@@ -283,6 +304,21 @@ void main() {
   testWidgets('login dark', (tester) async {
     dotenv.testLoad(fileInput: '');
     await _shoot(tester, 'login_dark', () => LoginPage(onLoginSuccess: () {}));
+  });
+
+  testWidgets('application dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'application_dark',
+        () => const ApplicationDetailsPage(
+          applicationUuid: 'a1',
+          fallbackTitle: 'dormed24.de',
+          parentCrumbs: ['Projects', 'dormed24', 'production'],
+        ),
+      ),
+      _fakeApi,
+    );
   });
 
   testWidgets('firebase setup dark', (tester) async {

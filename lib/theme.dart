@@ -201,5 +201,39 @@ ShadThemeData _build(CoolifyTokens t) {
     ),
     checkboxTheme: const ShadCheckboxTheme(color: CoolifyTokens.accent),
     separatorTheme: ShadSeparatorTheme(color: t.divider),
+    // A segmented control: the tabs sit in a well, the active one is raised.
+    tabsTheme: ShadTabsTheme(
+      padding: const EdgeInsets.all(3),
+      decoration: ShadDecoration(
+        color: t.wellBg,
+        border: ShadBorder.all(
+          color: t.wellBorder,
+          radius: CoolifyTokens.radiusControl,
+        ),
+      ),
+      tabBackgroundColor: Colors.transparent,
+      tabHoverBackgroundColor: Colors.transparent,
+      tabPressedBackgroundColor: Colors.transparent,
+      tabSelectedBackgroundColor: t.navTileBg,
+      tabSelectedHoverBackgroundColor: t.navTileBg,
+      tabForegroundColor: t.fgFaint,
+      tabHoverForegroundColor: t.fg,
+      tabSelectedForegroundColor: t.fg,
+      tabShadows: const [],
+      tabSelectedShadows: edge(t.depthColor),
+      tabDecoration: ShadDecoration(
+        border: ShadBorder.all(
+          color: Colors.transparent,
+          radius: const BorderRadius.all(Radius.circular(6)),
+        ),
+      ),
+      tabSelectedDecoration: ShadDecoration(
+        border: ShadBorder.all(
+          color: t.navTileBorder,
+          radius: const BorderRadius.all(Radius.circular(6)),
+        ),
+      ),
+      tabTextStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+    ),
   );
 }

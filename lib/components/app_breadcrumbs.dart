@@ -14,11 +14,22 @@ class AppBreadcrumbs extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = ShadTheme.of(context);
 
+    // On a phone four levels do not fit; the first ones fold into "…",
+    // which goes back to the deepest hidden level.
+    final shown = <(String, int)>[
+      if (crumbs.length > 3) ...[
+        ('…', crumbs.length - 3),
+        (crumbs[crumbs.length - 2], crumbs.length - 2),
+        (crumbs.last, crumbs.length - 1),
+      ] else
+        for (final (i, crumb) in crumbs.indexed) (crumb, i),
+    ];
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (int i = 0; i < crumbs.length; i++) ...[
-          if (i > 0)
+        for (final (position, (label, i)) in shown.indexed) ...[
+          if (position > 0)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Icon(
@@ -28,9 +39,11 @@ class AppBreadcrumbs extends StatelessWidget {
               ),
             ),
           Flexible(
+            // The current page gets the room first.
+            flex: i == crumbs.length - 1 ? 3 : 2,
             child: i == crumbs.length - 1
                 ? Text(
-                    crumbs[i],
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.p.copyWith(
@@ -47,7 +60,7 @@ class AppBreadcrumbs extends StatelessWidget {
                       }
                     },
                     child: Text(
-                      crumbs[i],
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.p.copyWith(

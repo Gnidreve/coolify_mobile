@@ -6,6 +6,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/coolify_client_service.dart';
+import '../design/coolify_tokens.dart';
+import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
 
 class ApplicationConfigSectionEditor extends StatefulWidget {
@@ -216,91 +218,101 @@ class _ApplicationConfigSectionEditorState
         .toSet();
 
     if (allVisible.isEmpty) {
-      return Text(
-        'No configurable fields in this section.',
-        style: ShadTheme.of(context).textTheme.muted,
+      return const CoolCard(
+        child: CoolEmptyState(
+          icon: LucideIcons.slidersHorizontal,
+          title: 'Nothing to configure',
+          description: 'This section has no fields the API can change.',
+        ),
       );
     }
 
-    final children = <Widget>[];
+    // Each group is a card, as the sections of Coolify's settings pages.
+    final cards = <Widget>[];
+    List<Widget> fieldsOf(Iterable<ApplicationConfigFieldDefinition> fields) =>
+        [
+          for (final (i, field) in fields.indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            _buildField(field),
+          ],
+        ];
 
     if (widget.groups.isNotEmpty) {
-      for (var i = 0; i < widget.groups.length; i++) {
-        final group = widget.groups[i];
-        final groupFields = group.fields
-            .where((f) => allVisible.contains(f))
-            .toList();
+      for (final group in widget.groups) {
+        final groupFields = group.fields.where(allVisible.contains).toList();
         if (groupFields.isEmpty) continue;
-
-        if (i > 0) {
-          children.add(
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Divider(),
+        cards.add(
+          CoolCard(
+            title: group.title,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: fieldsOf(groupFields),
             ),
-          );
-        }
-        if (group.title != null) {
-          children.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                group.title!,
-                style: ShadTheme.of(context).textTheme.h4,
-              ),
-            ),
-          );
-        }
-        for (final field in groupFields) {
-          children.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildField(field),
-            ),
-          );
-        }
-      }
-    } else {
-      for (final field in allVisible) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _buildField(field),
           ),
         );
       }
+    } else {
+      cards.add(
+        CoolCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: fieldsOf(allVisible),
+          ),
+        ),
+      );
     }
-
-    children.addAll([
-      const SizedBox(height: 8),
-      ShadButton(
-        onPressed: _saving ? null : _save,
-        child: _saving
-            ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Text('Save'),
-      ),
-    ]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
+      children: [
+        for (final card in cards) ...[card, const SizedBox(height: 16)],
+        Align(
+          alignment: Alignment.centerRight,
+          child: ShadButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Text('Save'),
+          ),
+        ),
+      ],
     );
+  }
+
+  /// `build_pack` reads as "Build pack", as the labels of Coolify's forms.
+  static String _label(String key) {
+    final words = key.replaceAll('_', ' ').trim();
+    if (words.isEmpty) return key;
+    return '${words[0].toUpperCase()}${words.substring(1)}';
   }
 
   Widget _buildField(ApplicationConfigFieldDefinition field) {
     if (field.type == ApplicationConfigFieldType.boolean) {
-      return ShadCard(
-        child: SwitchListTile(
-          title: Text(field.key),
-          value: _boolValues[field.key] ?? false,
-          onChanged: field.editable
-              ? (value) => setState(() => _boolValues[field.key] = value)
-              : null,
-        ),
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              _label(field.key),
+              style: TextStyle(
+                fontSize: 14,
+                color: CoolifyTokens.of(context).fg,
+              ),
+            ),
+          ),
+          ShadSwitch(
+            value: _boolValues[field.key] ?? false,
+            onChanged: field.editable
+                ? (value) => setState(() => _boolValues[field.key] = value)
+                : null,
+          ),
+        ],
       );
     }
 
@@ -308,8 +320,11 @@ class _ApplicationConfigSectionEditorState
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(field.key, style: ShadTheme.of(context).textTheme.small),
-          const SizedBox(height: 6),
+          Text(
+            _label(field.key),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 8),
           ShadSelect<String>(
             initialValue: _dropdownValues[field.key],
             // Required by ShadSelect whenever no value is selected.
@@ -332,7 +347,7 @@ class _ApplicationConfigSectionEditorState
     return ShadInputFormField(
       id: field.key,
       controller: controller,
-      label: Text(field.key),
+      label: Text(_label(field.key)),
       enabled: field.editable,
       keyboardType: field.type == ApplicationConfigFieldType.integer
           ? TextInputType.number
