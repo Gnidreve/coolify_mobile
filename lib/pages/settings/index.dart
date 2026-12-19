@@ -71,10 +71,7 @@ class _LabeledSelect<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-        ),
+        CoolFieldLabel(label),
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,

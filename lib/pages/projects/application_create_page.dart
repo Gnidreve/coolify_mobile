@@ -9,6 +9,7 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
+import '../../design/coolify_widgets.dart';
 
 enum ApplicationCreateType {
   publicGit,
@@ -505,42 +506,54 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
             ? const LoadingStateView()
             : _error != null
             ? ErrorStateView(message: _error!, onRetry: _loadLookups)
-            : ListView(
-                padding: const EdgeInsets.all(16),
+            : Column(
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: ShadSelect<_ApplicationCreateSection>(
-                      initialValue: _section,
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _section = value);
-                      },
-                      options: _sections
-                          .map(
-                            (section) => ShadOption(
-                              value: section,
-                              child: Text(_sectionLabel(section)),
-                            ),
-                          )
-                          .toList(),
-                      selectedOptionBuilder: (context, value) =>
-                          Text(_sectionLabel(value)),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        if (_sections.length > 1) ...[
+                          ShadTabs<_ApplicationCreateSection>(
+                            value: _section,
+                            onChanged: (value) =>
+                                setState(() => _section = value),
+                            tabs: [
+                              for (final section in _sections)
+                                ShadTab(
+                                  value: section,
+                                  content: const SizedBox.shrink(),
+                                  child: CoolTabLabel(_sectionLabel(section)),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        CoolCard(
+                          title: _sectionLabel(_section),
+                          wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _visibleFields.map(_buildField).toList(),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  ..._visibleFields.map(_buildField),
-                  const SizedBox(height: 8),
-                  ShadButton(
-                    enabled: !(_saving),
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Create'),
+                  CoolSaveBar(
+                    child: ShadButton(
+                      enabled: !_saving,
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Create'),
+                    ),
                   ),
                 ],
               ),
@@ -548,14 +561,23 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     );
   }
 
+  /// A select with its label above, as the inputs show theirs.
+  Widget _labeled(String label, Widget child) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [CoolFieldLabel(label), const SizedBox(height: 8), child],
+    ),
+  );
+
   Widget _buildField(_ApplicationFieldDefinition field) {
     if (field.key == 'private_key_uuid' && _privateKeys.isNotEmpty) {
       final currentValue = _controllers[field.key]!.text.trim().isEmpty
           ? null
           : _controllers[field.key]!.text.trim();
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: SizedBox(
+      return _labeled(
+        'Private key',
+        SizedBox(
           width: double.infinity,
           child: ShadSelect<String>(
             initialValue: currentValue,
@@ -592,9 +614,9 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       final currentValue = _controllers[field.key]!.text.trim().isEmpty
           ? null
           : _controllers[field.key]!.text.trim();
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: SizedBox(
+      return _labeled(
+        field.key == 'gitea_app_uuid' ? 'Gitea / Forgejo app' : 'GitHub app',
+        SizedBox(
           width: double.infinity,
           child: ShadSelect<String>(
             initialValue: currentValue,
@@ -622,13 +644,15 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     if (field.type == _ApplicationFieldType.boolean) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: ShadCard(
-          child: SwitchListTile(
-            value: _boolValues[field.key] ?? false,
-            onChanged: (value) =>
-                setState(() => _boolValues[field.key] = value),
-            title: Text(_labelFor(field.key)),
-          ),
+        child: Row(
+          children: [
+            Expanded(child: CoolFieldLabel(_labelFor(field.key))),
+            ShadSwitch(
+              value: _boolValues[field.key] ?? false,
+              onChanged: (value) =>
+                  setState(() => _boolValues[field.key] = value),
+            ),
+          ],
         ),
       );
     }

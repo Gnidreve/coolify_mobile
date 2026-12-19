@@ -211,6 +211,8 @@ ShadThemeData _build(CoolifyTokens t) {
           radius: CoolifyTokens.radiusControl,
         ),
       ),
+      // Four tabs must fit a 360px phone.
+      tabPadding: const EdgeInsets.symmetric(horizontal: 6),
       tabBackgroundColor: Colors.transparent,
       tabHoverBackgroundColor: Colors.transparent,
       tabPressedBackgroundColor: Colors.transparent,

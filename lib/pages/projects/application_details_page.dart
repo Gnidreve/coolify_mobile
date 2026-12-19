@@ -130,7 +130,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                           (tab) => ShadTab(
                             value: tab,
                             content: const SizedBox.shrink(),
-                            child: Text(tab),
+                            child: CoolTabLabel(tab),
                           ),
                         )
                         .toList(),

@@ -377,15 +377,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              toggle.label,
-              style: TextStyle(
-                fontSize: 14,
-                color: CoolifyTokens.of(context).fg,
-              ),
-            ),
-          ),
+          Expanded(child: CoolFieldLabel(toggle.label)),
           ShadSwitch(
             value: _flag(toggle.key),
             onChanged: _saving ? null : (value) => _setFlag(toggle.key, value),
@@ -408,7 +400,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(field.label),
+          CoolFieldLabel(field.label),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,

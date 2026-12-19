@@ -509,12 +509,12 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                               ShadTab(
                                 value: _DatabaseSection.general,
                                 content: SizedBox.shrink(),
-                                child: Text('General'),
+                                child: CoolTabLabel('General'),
                               ),
                               ShadTab(
                                 value: _DatabaseSection.advanced,
                                 content: SizedBox.shrink(),
-                                child: Text('Advanced'),
+                                child: CoolTabLabel('Advanced'),
                               ),
                             ],
                           ),
@@ -570,12 +570,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
         padding: const EdgeInsets.only(bottom: 12),
         child: Row(
           children: [
-            Expanded(
-              child: Text(
-                _label(field.key),
-                style: const TextStyle(fontSize: 14),
-              ),
-            ),
+            Expanded(child: CoolFieldLabel(_label(field.key))),
             ShadSwitch(
               value: _boolValues[field.key] ?? false,
               onChanged: (value) =>

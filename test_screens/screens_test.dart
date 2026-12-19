@@ -23,7 +23,11 @@ import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_details_page.dart';
+import 'package:coolify_mobile/pages/projects/application_create_page.dart';
+import 'package:coolify_mobile/pages/projects/create_environment_resource_page.dart';
+import 'package:coolify_mobile/pages/projects/create_project_page.dart';
 import 'package:coolify_mobile/pages/projects/index.dart';
+import 'package:coolify_api/api.dart' show Environment;
 import 'package:coolify_mobile/pages/servers/index.dart';
 import 'package:coolify_mobile/pages/settings/index.dart';
 import 'package:coolify_mobile/theme.dart';
@@ -191,8 +195,9 @@ Future<void> _shoot(
   Widget Function() screen, {
   bool dark = true,
   Future<void> Function()? then,
+  double width = 412,
 }) async {
-  tester.view.physicalSize = const Size(412 * 2, 860 * 2);
+  tester.view.physicalSize = Size(width * 2, 860 * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -398,6 +403,12 @@ void main() {
       _fakeApi,
     );
   });
+  testWidgets('server editor narrow', (tester) async {
+    await http.runWithClient(
+      () => _shoot(tester, 'server_editor_narrow', () => const ServerEditorPage(uuid: 's1'), width: 360),
+      _fakeApi,
+    );
+  });
   testWidgets('server keys dark', (tester) async {
     await http.runWithClient(
       () => _shoot(
@@ -434,6 +445,41 @@ void main() {
       () => _shoot(tester, 'keys_dark', () => page('Keys & Tokens', const KeysTokensPage())),
       _fakeApi,
     );
+  });
+
+  for (final dark in [true, false]) {
+    testWidgets('add resource ${dark ? 'dark' : 'light'}', (tester) async {
+      await _shoot(
+        tester,
+        'add_resource_${dark ? 'dark' : 'light'}',
+        () => CreateEnvironmentResourcePage(
+          projectUuid: 'p1',
+          projectName: 'dormed24',
+          environment: Environment(uuid: 'e1', name: 'production'),
+        ),
+        dark: dark,
+      );
+    });
+  }
+
+  testWidgets('create application dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'create_application_dark',
+        () => ApplicationCreatePage(
+          type: ApplicationCreateType.privateDeployKey,
+          projectUuid: 'p1',
+          projectName: 'dormed24',
+          environment: Environment(uuid: 'e1', name: 'production'),
+        ),
+        then: () => tester.tap(find.text('Source')),
+      ),
+      _fakeApi,
+    );
+  });
+  testWidgets('create project dark', (tester) async {
+    await _shoot(tester, 'create_project_dark', () => const CreateProjectPage());
   });
 
   testWidgets('application logs dark', (tester) async {

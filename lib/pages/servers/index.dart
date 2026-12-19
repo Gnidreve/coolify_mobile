@@ -573,9 +573,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Row(
               children: [
-                const Expanded(
-                  child: Text('Build server', style: TextStyle(fontSize: 14)),
-                ),
+                const Expanded(child: CoolFieldLabel('Build server')),
                 ShadSwitch(
                   value: _isBuildServer,
                   onChanged: (value) => setState(() => _isBuildServer = value),
@@ -667,7 +665,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
                               ShadTab(
                                 value: section,
                                 content: const SizedBox.shrink(),
-                                child: Text(_sectionLabel(section)),
+                                child: CoolTabLabel(_sectionLabel(section)),
                               ),
                           ],
                         ),

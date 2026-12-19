@@ -756,3 +756,35 @@ class CoolSaveBar extends StatelessWidget {
     );
   }
 }
+
+/// The label above a select or a switch, styled as the inputs' labels.
+class CoolFieldLabel extends StatelessWidget {
+  const CoolFieldLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: coolFieldLabelStyle(context));
+}
+
+/// 13px medium in the foreground colour, as shadcn's input labels.
+TextStyle coolFieldLabelStyle(BuildContext context) => TextStyle(
+  fontSize: 13,
+  fontWeight: FontWeight.w500,
+  color: CoolifyTokens.of(context).fg,
+);
+
+/// A tab's label that shrinks instead of overflowing on a narrow phone or
+/// with a large system font. Only for ShadTab: the button lays its child out
+/// in a row, and Flexible takes the room that row has left.
+class CoolTabLabel extends StatelessWidget {
+  const CoolTabLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Flexible(
+    child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1)),
+  );
+}

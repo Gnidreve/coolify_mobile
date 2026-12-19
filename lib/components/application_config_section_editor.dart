@@ -6,7 +6,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/coolify_client_service.dart';
-import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
 
@@ -298,15 +297,7 @@ class _ApplicationConfigSectionEditorState
     if (field.type == ApplicationConfigFieldType.boolean) {
       return Row(
         children: [
-          Expanded(
-            child: Text(
-              _label(field.key),
-              style: TextStyle(
-                fontSize: 14,
-                color: CoolifyTokens.of(context).fg,
-              ),
-            ),
-          ),
+          Expanded(child: CoolFieldLabel(_label(field.key))),
           ShadSwitch(
             value: _boolValues[field.key] ?? false,
             onChanged: field.editable
@@ -321,10 +312,7 @@ class _ApplicationConfigSectionEditorState
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _label(field.key),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-          ),
+          CoolFieldLabel(_label(field.key)),
           const SizedBox(height: 8),
           ShadSelect<String>(
             initialValue: _dropdownValues[field.key],

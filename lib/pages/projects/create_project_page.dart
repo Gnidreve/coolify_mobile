@@ -6,6 +6,7 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
+import '../../design/coolify_widgets.dart';
 
 class CreateProjectPage extends StatefulWidget {
   const CreateProjectPage({super.key});
@@ -66,35 +67,56 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
       appBar: const AppPageHeader(crumbs: ['Projects', 'New Project']),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-            ShadInputFormField(
-              id: 'name',
-              controller: _nameController,
-              label: const Text('Name'),
-              keyboardType: TextInputType.text,
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  CoolCard(
+                    title: 'Project',
+                    description:
+                        'A project groups environments such as production '
+                        'and staging.',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ShadInputFormField(
+                          id: 'name',
+                          controller: _nameController,
+                          label: const Text('Name'),
+                          keyboardType: TextInputType.text,
+                        ),
+                        const SizedBox(height: 12),
+                        ShadInputFormField(
+                          id: 'description',
+                          controller: _descriptionController,
+                          label: const Text('Description'),
+                          keyboardType: TextInputType.multiline,
+                          minLines: 3,
+                          maxLines: 6,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            ShadInputFormField(
-              id: 'description',
-              controller: _descriptionController,
-              label: const Text('Description'),
-              keyboardType: TextInputType.multiline,
-              minLines: 3,
-              maxLines: 6,
-            ),
-            const SizedBox(height: 24),
-            ShadButton(
-              enabled: !(_saving),
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Create Project'),
+            CoolSaveBar(
+              child: ShadButton(
+                enabled: !_saving,
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Create Project'),
+              ),
             ),
           ],
         ),

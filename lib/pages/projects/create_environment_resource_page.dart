@@ -4,7 +4,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
-import '../../components/state_views.dart';
+import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/utils/docs_launcher.dart';
 import '../databases/index.dart';
@@ -302,9 +303,12 @@ class _SearchableResourcesState extends State<_SearchableResources> {
         ),
         const SizedBox(height: 16),
         if (applications.isEmpty && databases.isEmpty)
-          const SizedBox(
-            height: 200,
-            child: EmptyStateView(label: 'No resources match your search.'),
+          const CoolCard(
+            child: CoolEmptyState(
+              icon: LucideIcons.searchX,
+              title: 'Nothing found',
+              description: 'No resources match your search.',
+            ),
           ),
         if (applications.isNotEmpty)
           _ResourceSection(
@@ -340,51 +344,20 @@ class _ResourceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.muted.withValues(alpha: 0.5),
-        border: Border.all(color: theme.colorScheme.border),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    final t = CoolifyTokens.of(context);
+    return CoolCard(
+      title: title,
+      actions: [
+        Icon(icon, size: 15, color: t.fgFaint),
+        const SizedBox(width: 6),
+      ],
+      flush: true,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: theme.colorScheme.mutedForeground),
-                const SizedBox(width: 12),
-                Text(
-                  title,
-                  style: theme.textTheme.p.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.card,
-              border: Border.all(color: theme.colorScheme.border),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0)
-                    Divider(height: 1, color: theme.colorScheme.border),
-                  rows[i],
-                ],
-              ],
-            ),
-          ),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: t.divider),
+            rows[i],
+          ],
         ],
       ),
     );
@@ -410,35 +383,39 @@ class _ResourceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
+    final t = CoolifyTokens.of(context);
     final tint = visual.tint;
 
     return InkWell(
       onTap: onTap,
+      highlightColor: t.hover.withValues(alpha: 0.5),
+      splashColor: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: tint == null
-                    ? theme.colorScheme.muted
-                    : tint.withValues(alpha: 0.14),
-                border: Border.all(color: theme.colorScheme.border),
-                borderRadius: BorderRadius.circular(8),
+                    ? t.navTileBg
+                    : CoolifyTokens.over(
+                        tint.withValues(alpha: 0.14),
+                        t.navTileBg,
+                      ),
+                border: Border.all(color: t.navTileBorder),
+                borderRadius: CoolifyTokens.radiusControl,
+                boxShadow: [
+                  BoxShadow(color: t.depthColor, offset: const Offset(0, 2)),
+                ],
               ),
-              padding: const EdgeInsets.all(9),
+              padding: const EdgeInsets.all(7),
               child: visual.asset != null
                   ? SvgPicture.asset(visual.asset!, fit: BoxFit.contain)
-                  : Icon(
-                      visual.icon,
-                      size: 24,
-                      color: tint ?? theme.colorScheme.foreground,
-                    ),
+                  : Icon(visual.icon, size: 20, color: tint ?? t.navTileFg),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,9 +424,10 @@ class _ResourceRow extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.p.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.foreground,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: t.fg,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -457,7 +435,11 @@ class _ResourceRow extends StatelessWidget {
                     subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.muted.copyWith(fontSize: 14),
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.3,
+                      color: t.fgFaint,
+                    ),
                   ),
                 ],
               ),
@@ -466,11 +448,7 @@ class _ResourceRow extends StatelessWidget {
               IconButton(
                 tooltip: 'Documentation',
                 visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  LucideIcons.bookOpenText,
-                  size: 20,
-                  color: theme.colorScheme.mutedForeground,
-                ),
+                icon: Icon(LucideIcons.bookOpenText, size: 18, color: t.fgDim),
                 onPressed: onDocs,
               )
             else
