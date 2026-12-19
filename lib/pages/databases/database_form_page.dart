@@ -7,6 +7,7 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
+import '../../design/coolify_widgets.dart';
 
 class DatabaseContext {
   const DatabaseContext({
@@ -493,49 +494,62 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
             ? const LoadingStateView()
             : _error != null
             ? ErrorStateView(message: _error!, onRetry: _load)
-            : ListView(
-                padding: const EdgeInsets.all(16),
+            : Column(
                 children: [
-                  if (widget.isEditing) ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: ShadSelect<_DatabaseSection>(
-                        initialValue: _section,
-                        onChanged: (value) {
-                          if (value == null) return;
-                          setState(() => _section = value);
-                        },
-                        options: const [
-                          ShadOption(
-                            value: _DatabaseSection.general,
-                            child: Text('General'),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        if (widget.isEditing) ...[
+                          ShadTabs<_DatabaseSection>(
+                            value: _section,
+                            onChanged: (value) =>
+                                setState(() => _section = value),
+                            tabs: const [
+                              ShadTab(
+                                value: _DatabaseSection.general,
+                                content: SizedBox.shrink(),
+                                child: Text('General'),
+                              ),
+                              ShadTab(
+                                value: _DatabaseSection.advanced,
+                                content: SizedBox.shrink(),
+                                child: Text('Advanced'),
+                              ),
+                            ],
                           ),
-                          ShadOption(
-                            value: _DatabaseSection.advanced,
-                            child: Text('Advanced'),
-                          ),
+                          const SizedBox(height: 16),
                         ],
-                        selectedOptionBuilder: (context, value) => Text(
-                          value == _DatabaseSection.general
-                              ? 'General'
-                              : 'Advanced',
+                        CoolCard(
+                          title: widget.isEditing
+                              ? (_section == _DatabaseSection.general
+                                    ? 'General'
+                                    : 'Advanced')
+                              : widget.serviceType.title,
+                          wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _visibleFields.map(_buildField).toList(),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                  ],
-                  ..._visibleFields.map(_buildField),
-                  const SizedBox(height: 8),
-                  ShadButton(
-                    enabled: !(_saving),
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(widget.isEditing ? 'Save' : 'Create'),
+                  ),
+                  CoolSaveBar(
+                    child: ShadButton(
+                      enabled: !_saving,
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(widget.isEditing ? 'Save' : 'Create'),
+                    ),
                   ),
                 ],
               ),
@@ -543,17 +557,31 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     );
   }
 
+  /// `is_public` reads as "Is public", as the labels of Coolify's forms.
+  static String _label(String key) {
+    final words = key.replaceAll('_', ' ').trim();
+    if (words.isEmpty) return key;
+    return '${words[0].toUpperCase()}${words.substring(1)}';
+  }
+
   Widget _buildField(_DatabaseFieldDefinition field) {
     if (field.type == _DatabaseFieldType.boolean) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: ShadCard(
-          child: SwitchListTile(
-            value: _boolValues[field.key] ?? false,
-            onChanged: (value) =>
-                setState(() => _boolValues[field.key] = value),
-            title: Text(field.key),
-          ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                _label(field.key),
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+            ShadSwitch(
+              value: _boolValues[field.key] ?? false,
+              onChanged: (value) =>
+                  setState(() => _boolValues[field.key] = value),
+            ),
+          ],
         ),
       );
     }
@@ -563,7 +591,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       child: ShadInputFormField(
         id: field.key,
         controller: _controllers[field.key],
-        label: Text(field.key),
+        label: Text(_label(field.key)),
         keyboardType: field.type == _DatabaseFieldType.integer
             ? TextInputType.number
             : TextInputType.multiline,

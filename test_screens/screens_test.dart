@@ -15,6 +15,8 @@ import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
+import 'package:coolify_mobile/pages/databases/database_form_page.dart';
+import 'package:coolify_mobile/pages/databases/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
@@ -402,6 +404,25 @@ void main() {
         'server_keys_dark',
         () => const ServerEditorPage(uuid: 's1'),
         then: () => tester.tap(find.text('Key')),
+      ),
+      _fakeApi,
+    );
+  });
+
+  testWidgets('database create dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'database_create_dark',
+        () => const DatabaseFormPage(
+          serviceType: DatabaseServiceType.postgresql,
+          context: DatabaseContext(
+            projectName: 'dormed24',
+            projectUuid: 'p1',
+            environmentUuid: 'e1',
+            environmentName: 'production',
+          ),
+        ),
       ),
       _fakeApi,
     );
