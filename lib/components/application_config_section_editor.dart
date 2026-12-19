@@ -269,6 +269,7 @@ class _ApplicationConfigSectionEditorState
         Align(
           alignment: Alignment.centerRight,
           child: ShadButton(
+            enabled: !(_saving),
             onPressed: _saving ? null : _save,
             child: _saving
                 ? const SizedBox(

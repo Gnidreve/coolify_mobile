@@ -107,6 +107,30 @@ http.Client _fakeApi() => MockClient((request) async {
       'is_webhook': true,
       'logs': '[2026-12-18 21:04:11] Starting deployment of Gnidreve/dormed24:main\n[2026-12-18 21:04:12] Building image with Nixpacks\n[2026-12-18 21:05:40] Image built, 412 MB\n[2026-12-18 21:05:44] Rolling update started\n[2026-12-18 21:05:58] New container is healthy\n[2026-12-18 21:06:01] Deployment finished',
     };
+  } else if (path.endsWith('/servers/s1')) {
+    body = {
+      'uuid': 's1',
+      'name': 'localhost',
+      'description': 'This machine',
+      'ip': 'host.docker.internal',
+      'port': 22,
+      'user': 'root',
+      'private_key_uuid': 'k1',
+      'proxy': {'type': 'traefik'},
+      'settings': {
+        'concurrent_builds': 2,
+        'dynamic_timeout': 3600,
+        'deployment_queue_limit': 25,
+        'server_disk_usage_notification_threshold': 80,
+        'server_disk_usage_check_frequency': '0 23 * * *',
+        'is_build_server': false,
+      },
+    };
+  } else if (path.endsWith('/security/keys')) {
+    body = [
+      {'uuid': 'k1', 'name': 'localhost key', 'fingerprint': 'SHA256:3v8kL0Pq2mB9xY7cT4rE1wN6uH5gJ0aZ'},
+      {'uuid': 'k2', 'name': 'hetzner deploy', 'fingerprint': 'SHA256:Qe7Rt2Yu9Io4Pa1Sd6Fg3Hj8Kl5Zx0Cv'},
+    ];
   } else if (path.endsWith('/applications/a1/logs')) {
     body = {
       'logs': [
@@ -360,6 +384,24 @@ void main() {
           parentCrumbs: ['Projects', 'dormed24', 'production'],
         ),
         then: () => tester.tap(find.text('Deployments')),
+      ),
+      _fakeApi,
+    );
+  });
+
+  testWidgets('server editor dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(tester, 'server_editor_dark', () => const ServerEditorPage(uuid: 's1')),
+      _fakeApi,
+    );
+  });
+  testWidgets('server keys dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'server_keys_dark',
+        () => const ServerEditorPage(uuid: 's1'),
+        then: () => tester.tap(find.text('Key')),
       ),
       _fakeApi,
     );

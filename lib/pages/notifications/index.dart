@@ -292,6 +292,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
     ];
 
     final save = ShadButton(
+      enabled: !(_changes.isEmpty || _saving),
       onPressed: _changes.isEmpty || _saving ? null : _save,
       child: Text(_saving ? 'Saving...' : 'Save'),
     );

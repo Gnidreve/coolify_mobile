@@ -532,6 +532,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
                   ..._visibleFields.map(_buildField),
                   const SizedBox(height: 8),
                   ShadButton(
+                    enabled: !(_saving),
                     onPressed: _saving ? null : _save,
                     child: _saving
                         ? const SizedBox(

@@ -169,6 +169,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 24),
                     ShadButton(
+                      enabled: !(_loading),
                       onPressed: _loading ? null : _submit,
                       child: _loading
                           ? const SizedBox(

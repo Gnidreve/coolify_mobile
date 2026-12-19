@@ -318,6 +318,7 @@ class _PrivateKeyEditorPageState extends State<_PrivateKeyEditorPage> {
                   ],
                   const SizedBox(height: 20),
                   ShadButton(
+                    enabled: !(!_isDirty || _saving),
                     onPressed: (!_isDirty || _saving) ? null : _save,
                     child: _saving
                         ? const SizedBox(

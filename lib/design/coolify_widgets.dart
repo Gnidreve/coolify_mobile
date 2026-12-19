@@ -734,3 +734,25 @@ class CoolLogView extends StatelessWidget {
     );
   }
 }
+
+/// The save button of a form, kept at the bottom of the screen so it is in
+/// reach however long the form is.
+class CoolSaveBar extends StatelessWidget {
+  const CoolSaveBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: t.canvas,
+        border: Border(top: BorderSide(color: t.chromeBorder)),
+      ),
+      child: Align(alignment: Alignment.centerRight, child: child),
+    );
+  }
+}

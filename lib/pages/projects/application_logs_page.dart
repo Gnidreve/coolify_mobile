@@ -79,6 +79,7 @@ class _ApplicationLogsPageState extends State<ApplicationLogsPage> {
       actions: [
         ShadButton.ghost(
           size: ShadButtonSize.sm,
+          enabled: _logs.isNotEmpty,
           onPressed: _logs.isEmpty
               ? null
               : () async {

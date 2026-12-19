@@ -215,11 +215,13 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
           const SizedBox(height: 12),
           ShadButton(
             key: const Key('fcm-import'),
+            enabled: !(state.busy),
             onPressed: state.busy ? null : _import,
             leading: const Icon(LucideIcons.fileUp, size: 16),
             child: const Text('Import google-services.json'),
           ),
           ShadButton.ghost(
+            enabled: !(state.busy),
             onPressed: state.busy ? null : _startEditing,
             child: const Text('Enter the values by hand'),
           ),
@@ -242,6 +244,7 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
           children: [
             Expanded(
               child: ShadButton.outline(
+                enabled: !(state.busy),
                 onPressed: state.busy ? null : _import,
                 leading: const Icon(LucideIcons.fileUp, size: 16),
                 child: const Text('Replace file'),
@@ -250,6 +253,7 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
             const SizedBox(width: 8),
             Expanded(
               child: ShadButton.outline(
+                enabled: !(state.busy),
                 onPressed: state.busy ? null : _startEditing,
                 leading: const Icon(LucideIcons.pencil, size: 16),
                 child: const Text('Edit'),
@@ -297,6 +301,7 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
             const SizedBox(width: 8),
             Expanded(
               child: ShadButton(
+                enabled: !(state.busy),
                 onPressed: state.busy ? null : _saveTyped,
                 child: const Text('Save'),
               ),
@@ -376,7 +381,10 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
               token,
               key: const Key('fcm-token'),
               maxLines: 4,
-              style: const TextStyle(fontFamily: CoolifyTokens.fontMono, fontSize: 12),
+              style: const TextStyle(
+                fontFamily: CoolifyTokens.fontMono,
+                fontSize: 12,
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -504,7 +512,9 @@ class _ValueRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: theme.textTheme.small.copyWith(fontFamily: CoolifyTokens.fontMono),
+              style: theme.textTheme.small.copyWith(
+                fontFamily: CoolifyTokens.fontMono,
+              ),
             ),
           ),
         ],

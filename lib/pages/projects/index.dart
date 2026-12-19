@@ -334,6 +334,7 @@ class ProjectsPageState extends State<ProjectsPage> {
                 child: const Text('Cancel'),
               ),
               ShadButton(
+                enabled: !(saving),
                 onPressed: saving ? null : save,
                 child: Text(saving ? 'Saving...' : 'Save'),
               ),
@@ -676,6 +677,7 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
                   child: const Text('Cancel'),
                 ),
                 ShadButton(
+                  enabled: !(_creatingEnvironment),
                   onPressed: _creatingEnvironment ? null : save,
                   child: Text(_creatingEnvironment ? 'Saving...' : 'Save'),
                 ),

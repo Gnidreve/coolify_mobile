@@ -86,6 +86,7 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
             ),
             const SizedBox(height: 24),
             ShadButton(
+              enabled: !(_saving),
               onPressed: _saving ? null : _save,
               child: _saving
                   ? const SizedBox(

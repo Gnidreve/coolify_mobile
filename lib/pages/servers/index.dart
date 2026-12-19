@@ -569,11 +569,19 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             infoDescription:
                 'Cron expression for disk usage check frequency.\nYou can use every_minute, hourly, daily, weekly, monthly, yearly.\n\nDefault is every night at 11:00 PM.',
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Build Server'),
-            value: _isBuildServer,
-            onChanged: (value) => setState(() => _isBuildServer = value),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text('Build server', style: TextStyle(fontSize: 14)),
+                ),
+                ShadSwitch(
+                  value: _isBuildServer,
+                  onChanged: (value) => setState(() => _isBuildServer = value),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -586,7 +594,6 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   }
 
   Widget _buildPrivateKeySection() {
-    final theme = ShadTheme.of(context);
     final activeUuid = _privateKeyUuidController.text.trim();
 
     if (_loadingKeys) return const LoadingStateView();
@@ -596,78 +603,40 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     }
 
     if (_privateKeys.isEmpty) {
-      return const EmptyStateView(label: 'No private keys found.');
+      return const CoolCard(
+        title: 'Private key',
+        child: CoolEmptyState(
+          icon: LucideIcons.keyRound,
+          title: 'No private keys',
+          description: 'Add a key under Keys & Tokens first.',
+        ),
+      );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: _privateKeys.map((key) {
-        final keyUuid = key.uuid ?? '';
-        final keyName = key.name ?? '';
-        final fingerprint = key.fingerprint ?? '';
-        final isActive = keyUuid == activeUuid;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: ShadCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: () =>
-                  setState(() => _privateKeyUuidController.text = keyUuid),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          keyName.isNotEmpty ? keyName : 'Unnamed key',
-                          style: theme.textTheme.p.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (fingerprint.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            fingerprint,
-                            style: theme.textTheme.muted.copyWith(
-                              fontFamily: CoolifyTokens.fontMono,
-                              fontSize: 11,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (isActive) ...[
-                    const SizedBox(width: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'In use',
-                          style: theme.textTheme.small.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          LucideIcons.circleCheck,
-                          size: 18,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
+    return CoolCard(
+      title: 'Private key',
+      description: 'Coolify connects to the server with the selected key.',
+      flush: true,
+      child: Column(
+        children: [
+          for (final (i, key) in _privateKeys.indexed)
+            CoolListRow(
+              leading: CoolNavTile(
+                icon: LucideIcons.keyRound,
+                active: (key.uuid ?? '') == activeUuid,
+              ),
+              title: (key.name ?? '').isNotEmpty ? key.name! : 'Unnamed key',
+              subtitle: key.fingerprint ?? '',
+              trailing: (key.uuid ?? '') == activeUuid
+                  ? const CoolStatus(label: 'In use', tone: CoolTone.success)
+                  : null,
+              showDivider: i < _privateKeys.length - 1,
+              onTap: () => setState(
+                () => _privateKeyUuidController.text = key.uuid ?? '',
               ),
             ),
-          ),
-        );
-      }).toList(),
+        ],
+      ),
     );
   }
 
@@ -684,70 +653,78 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             ? const LoadingStateView()
             : _error != null
             ? ErrorStateView(message: _error!, onRetry: _load)
-            : ListView(
-                padding: const EdgeInsets.all(16),
+            : Column(
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: ShadSelect<_ServerSection>(
-                      initialValue: _section,
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _section = value);
-                        if (value == _ServerSection.privateKey &&
-                            _privateKeys.isEmpty &&
-                            !_loadingKeys) {
-                          _loadPrivateKeys();
-                        }
-                      },
-                      options: const [
-                        ShadOption(
-                          value: _ServerSection.general,
-                          child: Text('General'),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        ShadTabs<_ServerSection>(
+                          value: _section,
+                          onChanged: _selectSection,
+                          tabs: [
+                            for (final section in _ServerSection.values)
+                              ShadTab(
+                                value: section,
+                                content: const SizedBox.shrink(),
+                                child: Text(_sectionLabel(section)),
+                              ),
+                          ],
                         ),
-                        ShadOption(
-                          value: _ServerSection.advanced,
-                          child: Text('Advanced'),
-                        ),
-                        ShadOption(
-                          value: _ServerSection.privateKey,
-                          child: Text('Private Key'),
-                        ),
-                        ShadOption(
-                          value: _ServerSection.proxy,
-                          child: Text('Proxy'),
-                        ),
+                        const SizedBox(height: 16),
+                        if (_section == _ServerSection.privateKey)
+                          _buildPrivateKeySection()
+                        else
+                          CoolCard(
+                            title: _sectionLabel(_section),
+                            wellPadding: const EdgeInsets.fromLTRB(
+                              16,
+                              16,
+                              16,
+                              4,
+                            ),
+                            child: _buildSection(),
+                          ),
                       ],
-                      selectedOptionBuilder: (context, value) =>
-                          Text(switch (value) {
-                            _ServerSection.general => 'General',
-                            _ServerSection.advanced => 'Advanced',
-                            _ServerSection.privateKey => 'Private Key',
-                            _ServerSection.proxy => 'Proxy',
-                          }),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const Divider(height: 1),
-                  const SizedBox(height: 16),
-                  _buildSection(),
-                  const SizedBox(height: 20),
-                  if (_section != _ServerSection.privateKey)
-                    ShadButton(
+                  CoolSaveBar(
+                    child: ShadButton(
+                      enabled: !(!_isDirty || _saving),
                       onPressed: (!_isDirty || _saving) ? null : _save,
                       child: _saving
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Text('Save'),
                     ),
+                  ),
                 ],
               ),
       ),
     );
   }
+
+  void _selectSection(_ServerSection value) {
+    setState(() => _section = value);
+    if (value == _ServerSection.privateKey &&
+        _privateKeys.isEmpty &&
+        !_loadingKeys) {
+      _loadPrivateKeys();
+    }
+  }
+
+  static String _sectionLabel(_ServerSection section) => switch (section) {
+    _ServerSection.general => 'General',
+    _ServerSection.advanced => 'Advanced',
+    _ServerSection.privateKey => 'Key',
+    _ServerSection.proxy => 'Proxy',
+  };
 }
 
 class _FieldInfoPopover extends StatefulWidget {
