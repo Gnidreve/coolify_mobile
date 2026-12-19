@@ -588,3 +588,145 @@ class CoolTitleBlock extends StatelessWidget {
     );
   }
 }
+
+/// A label and its value on one line, the value right-aligned and
+/// selectable. Rows are divided like a table.
+class CoolKeyValue extends StatelessWidget {
+  const CoolKeyValue({
+    super.key,
+    required this.label,
+    required this.value,
+    this.mono = false,
+    this.showDivider = true,
+  });
+
+  final String label;
+  final String value;
+  final bool mono;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        border: showDivider
+            ? Border(bottom: BorderSide(color: t.divider))
+            : null,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 13, color: t.fgFaint),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SelectableText(
+              value.isEmpty ? '–' : value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 13,
+                color: t.fg,
+                fontFamily: mono ? CoolifyTokens.fontMono : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A recessed terminal surface for runtime and deployment logs: one
+/// compact toolbar on top, monospace lines below.
+class CoolLogView extends StatelessWidget {
+  const CoolLogView({
+    super.key,
+    required this.title,
+    required this.text,
+    this.actions = const [],
+    this.emptyText = 'No logs available.',
+    this.maxHeight,
+  });
+
+  final String title;
+  final String text;
+  final List<Widget> actions;
+  final String emptyText;
+
+  /// Scrolls inside when set; otherwise grows with its content.
+  final double? maxHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    final empty = text.trim().isEmpty;
+    Widget body = SelectableText(
+      empty ? emptyText : text,
+      style: TextStyle(
+        fontFamily: CoolifyTokens.fontMono,
+        fontSize: 12,
+        height: 1.55,
+        color: empty ? t.fgFaint : t.fgDim,
+      ),
+    );
+    if (maxHeight != null) {
+      body = ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight!),
+        child: SingleChildScrollView(child: body),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: t.cardBg,
+        border: Border.all(color: t.cardBorder),
+        borderRadius: CoolifyTokens.radiusCard,
+        boxShadow: t.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 36,
+            child: Row(
+              children: [
+                const SizedBox(width: 8),
+                Icon(LucideIcons.squareTerminal, size: 14, color: t.fgFaint),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: t.fgDim,
+                    ),
+                  ),
+                ),
+                ...actions,
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              color: t.log,
+              border: Border.all(color: t.wellBorder),
+              borderRadius: CoolifyTokens.radiusControl,
+            ),
+            child: body,
+          ),
+        ],
+      ),
+    );
+  }
+}

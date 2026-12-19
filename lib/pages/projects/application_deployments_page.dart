@@ -4,8 +4,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
-import '../../core/utils/resource_status.dart';
-import '../../components/resource_card.dart';
+import '../../core/utils/relative_time.dart';
+import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import 'application_deployment_details_page.dart';
 
@@ -80,53 +80,46 @@ class _ApplicationDeploymentsPageState
       return ErrorStateView(message: _error!, onRetry: _load);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Deployments',
-                style: ShadTheme.of(context).textTheme.h4,
-              ),
-            ),
-            ShadButton.outline(
-              onPressed: _load,
-              child: const Icon(LucideIcons.refreshCw, size: 16),
-            ),
-          ],
+    if (_deployments.isEmpty) {
+      return CoolCard(
+        title: 'Deployments',
+        actions: [_refreshButton()],
+        child: const CoolEmptyState(
+          icon: LucideIcons.rocket,
+          title: 'No deployments yet',
+          description: 'Deploy the application to see its history here.',
         ),
-        const SizedBox(height: 16),
-        if (_deployments.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: EmptyStateView(label: 'No deployments found.'),
-          )
-        else
-          ..._deployments.map(
-            (deployment) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: ResourceCard(
-                title: deployment.statusOrEmpty.isEmpty
-                    ? 'Deployment'
-                    : resourceStatusLabel(deployment.statusOrEmpty),
-                subtitle: deployment.commitMessageOrEmpty.isEmpty
-                    ? (deployment.serverName ?? '')
-                    : deployment.commitMessageOrEmpty,
-                trailing: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: resourceStatusColor(deployment.statusOrEmpty),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                onTap: () => _openDeployment(deployment),
-              ),
+      );
+    }
+
+    return CoolCard(
+      title: 'Deployments',
+      actions: [_refreshButton()],
+      flush: true,
+      child: Column(
+        children: [
+          for (final (i, deployment) in _deployments.indexed)
+            CoolListRow(
+              title: deployment.commitMessageOrEmpty.isEmpty
+                  ? 'No commit message'
+                  : deployment.commitMessageOrEmpty,
+              subtitle: [
+                deployment.serverName ?? '',
+                if ((deployment.createdAt ?? '').isNotEmpty)
+                  relativeTime(deployment.createdAt!),
+              ].where((part) => part.isNotEmpty).join(' · '),
+              trailing: CoolStatus.of(deployment.statusOrEmpty),
+              showDivider: i < _deployments.length - 1,
+              onTap: () => _openDeployment(deployment),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
+
+  Widget _refreshButton() => ShadButton.ghost(
+    size: ShadButtonSize.sm,
+    onPressed: _load,
+    child: const Icon(LucideIcons.refreshCw, size: 15),
+  );
 }

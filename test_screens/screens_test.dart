@@ -18,6 +18,7 @@ import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
+import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_details_page.dart';
 import 'package:coolify_mobile/pages/projects/index.dart';
 import 'package:coolify_mobile/pages/servers/index.dart';
@@ -93,6 +94,19 @@ http.Client _fakeApi() => MockClient((request) async {
         _deployment('d4', 'finished', const Duration(hours: 7), ''),
       ],
     };
+  } else if (path.endsWith('/deployments/d1')) {
+    body = {
+      'deployment_uuid': 'd1',
+      'application_name': 'dormed24.de',
+      'server_name': 'localhost',
+      'status': 'finished',
+      'commit': '3f9c2a71b0d4e8f6a2c1',
+      'commit_message': 'Merge pull request #89 from claude/admin-panel',
+      'created_at': DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
+      'git_type': 'github',
+      'is_webhook': true,
+      'logs': '[2026-12-18 21:04:11] Starting deployment of Gnidreve/dormed24:main\n[2026-12-18 21:04:12] Building image with Nixpacks\n[2026-12-18 21:05:40] Image built, 412 MB\n[2026-12-18 21:05:44] Rolling update started\n[2026-12-18 21:05:58] New container is healthy\n[2026-12-18 21:06:01] Deployment finished',
+    };
   } else if (path.endsWith('/applications/a1')) {
     body = {
       'uuid': 'a1',
@@ -142,6 +156,7 @@ Future<void> _shoot(
   String name,
   Widget Function() screen, {
   bool dark = true,
+  Future<void> Function()? then,
 }) async {
   tester.view.physicalSize = const Size(412 * 2, 860 * 2);
   tester.view.devicePixelRatio = 2;
@@ -165,6 +180,12 @@ Future<void> _shoot(
   );
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
   await tester.pump(const Duration(seconds: 1));
+  if (then != null) {
+    await then();
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump(const Duration(seconds: 1));
+  }
   await expectLater(find.byType(ShadApp), matchesGoldenFile('goldens/$name.png'));
   // Let request timeouts and toasts run out before the test ends.
   await tester.pumpWidget(const SizedBox());
@@ -320,6 +341,39 @@ void main() {
       _fakeApi,
     );
   });
+
+  testWidgets('application deployments dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'application_deployments_dark',
+        () => const ApplicationDetailsPage(
+          applicationUuid: 'a1',
+          fallbackTitle: 'dormed24.de',
+          parentCrumbs: ['Projects', 'dormed24', 'production'],
+        ),
+        then: () => tester.tap(find.text('Deployments')),
+      ),
+      _fakeApi,
+    );
+  });
+
+  for (final dark in [true, false]) {
+    testWidgets('deployment ${dark ? 'dark' : 'light'}', (tester) async {
+      await http.runWithClient(
+        () => _shoot(
+          tester,
+          'deployment_${dark ? 'dark' : 'light'}',
+          () => const ApplicationDeploymentDetailsPage(
+            deploymentUuid: 'd1',
+            parentCrumbs: ['Dashboard', 'Deployment'],
+          ),
+          dark: dark,
+        ),
+        _fakeApi,
+      );
+    });
+  }
 
   testWidgets('firebase setup dark', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;

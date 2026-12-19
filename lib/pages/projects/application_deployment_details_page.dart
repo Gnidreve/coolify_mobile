@@ -8,6 +8,8 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
+import '../../core/utils/relative_time.dart';
+import '../../design/coolify_widgets.dart';
 
 class ApplicationDeploymentDetailsPage extends StatefulWidget {
   const ApplicationDeploymentDetailsPage({
@@ -88,7 +90,6 @@ class _ApplicationDeploymentDetailsPageState
   @override
   Widget build(BuildContext context) {
     final deployment = _deployment;
-    final theme = ShadTheme.of(context);
 
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
@@ -104,119 +105,126 @@ class _ApplicationDeploymentDetailsPageState
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  _DeploymentField(
-                    label: 'Application',
-                    value: deployment.applicationName ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Server',
-                    value: deployment.serverName ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Status',
-                    value: deployment.status ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Commit',
-                    value: deployment.commit ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Commit Message',
-                    value: deployment.commitMessage ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Image Tag',
-                    value: deployment.dockerRegistryImageTag ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Current Process ID',
-                    value: deployment.currentProcessId ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Git Type',
-                    value: deployment.gitType ?? '',
-                  ),
-                  _DeploymentField(
-                    label: 'Flags',
-                    value: [
-                      'force_rebuild=${deployment.forceRebuild ?? false}',
-                      'is_webhook=${deployment.isWebhook ?? false}',
-                      'is_api=${deployment.isApi ?? false}',
-                      'restart_only=${deployment.restartOnly ?? false}',
-                      'only_this_server=${deployment.onlyThisServer ?? false}',
-                      'rollback=${deployment.rollback ?? false}',
-                    ].join('\n'),
-                  ),
+                  _DeploymentHeader(deployment: deployment),
                   const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Text('Logs', style: theme.textTheme.h4),
-                      const Spacer(),
+                  CoolCard(
+                    title: 'Details',
+                    flush: true,
+                    child: Column(
+                      children: [
+                        for (final (i, row) in _rows(deployment).indexed)
+                          CoolKeyValue(
+                            label: row.$1,
+                            value: row.$2,
+                            mono: row.$3,
+                            showDivider: i < _rows(deployment).length - 1,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  CoolLogView(
+                    title: 'Logs',
+                    text: deployment.logs ?? '',
+                    actions: [
                       _refreshingLogs
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                          ? const Padding(
+                              padding: EdgeInsets.all(10),
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
                             )
                           : ShadButton.ghost(
                               size: ShadButtonSize.sm,
                               onPressed: _refreshLogs,
                               child: const Icon(
                                 LucideIcons.refreshCw,
-                                size: 16,
+                                size: 15,
                               ),
                             ),
                     ],
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.muted,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: SelectableText(
-                      (deployment.logs ?? '').isEmpty
-                          ? 'No logs available.'
-                          : (deployment.logs ?? ''),
-                      style: theme.textTheme.small.copyWith(
-                        fontFamily: CoolifyTokens.fontMono,
-                      ),
-                    ),
                   ),
                 ],
               ),
       ),
     );
   }
+
+  /// Label, value and whether it is code, for the details table.
+  List<(String, String, bool)> _rows(ApplicationDeploymentQueue deployment) {
+    final commit = deployment.commit ?? '';
+    final flags = <String>[
+      if (deployment.forceRebuild ?? false) 'Force rebuild',
+      if (deployment.isWebhook ?? false) 'Webhook',
+      if (deployment.isApi ?? false) 'API',
+      if (deployment.restartOnly ?? false) 'Restart only',
+      if (deployment.onlyThisServer ?? false) 'Only this server',
+      if (deployment.rollback ?? false) 'Rollback',
+    ];
+    return [
+      ('Application', deployment.applicationName ?? '', false),
+      ('Server', deployment.serverName ?? '', false),
+      ('Commit', commit.length > 12 ? commit.substring(0, 12) : commit, true),
+      ('Image tag', deployment.dockerRegistryImageTag ?? '', true),
+      ('Process ID', deployment.currentProcessId ?? '', true),
+      ('Git type', deployment.gitType ?? '', false),
+      ('Triggered', flags.join(', '), false),
+    ];
+  }
 }
 
-class _DeploymentField extends StatelessWidget {
-  const _DeploymentField({required this.label, required this.value});
+/// Commit message and status, the first thing to read on a deployment.
+class _DeploymentHeader extends StatelessWidget {
+  const _DeploymentHeader({required this.deployment});
 
-  final String label;
-  final String value;
+  final ApplicationDeploymentQueue deployment;
 
   @override
   Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
+    final t = CoolifyTokens.of(context);
+    final message = (deployment.commitMessage ?? '').trim();
+    final created = deployment.createdAt ?? '';
+    final meta = [
+      deployment.applicationName ?? '',
+      if (created.isNotEmpty) relativeTime(created),
+    ].where((part) => part.isNotEmpty).join(' · ');
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: theme.textTheme.small),
-          const SizedBox(height: 6),
-          SelectableText(
-            value.isEmpty ? '-' : value,
-            style: theme.textTheme.p.copyWith(
-              color: theme.colorScheme.foreground,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                message.isEmpty ? 'No commit message' : message,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 20,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                  color: t.fg,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: CoolStatus.of(deployment.status ?? ''),
+            ),
+          ],
+        ),
+        if (meta.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(meta, style: TextStyle(fontSize: 13, color: t.fgFaint)),
         ],
-      ),
+      ],
     );
   }
 }
