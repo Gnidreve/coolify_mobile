@@ -7,8 +7,10 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/domains_editor.dart';
+import '../../components/draft_controllers.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
+import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
 import 'resource_create_selection.dart';
 import 'resource_placement_card.dart';
@@ -57,15 +59,6 @@ enum ApplicationCreateType {
 
 enum _ApplicationCreateSection { general, source, advanced }
 
-enum _ApplicationFieldType { text, multiline, integer, boolean, select }
-
-class _ApplicationFieldDefinition {
-  const _ApplicationFieldDefinition(this.key, this.type);
-
-  final String key;
-  final _ApplicationFieldType type;
-}
-
 class ApplicationCreatePage extends StatefulWidget {
   const ApplicationCreatePage({
     super.key,
@@ -93,11 +86,11 @@ class ApplicationCreatePage extends StatefulWidget {
 }
 
 class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
-  static const _generalFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('name', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('description', _ApplicationFieldType.multiline),
-    _ApplicationFieldDefinition('domains', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('ports_exposes', _ApplicationFieldType.text),
+  static const _generalFields = <DraftField>[
+    DraftField('name', DraftType.text),
+    DraftField('description', DraftType.text),
+    DraftField('domains', DraftType.text),
+    DraftField('ports_exposes', DraftType.text),
   ];
 
   /// Flags of the shared advanced section that the Dockerfile and Docker
@@ -108,19 +101,16 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     _ => const {},
   };
 
-  static const _gitFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('git_repository', _ApplicationFieldType.text),
+  static const _gitFields = <DraftField>[
+    DraftField('git_repository', DraftType.text),
     ..._gitBuildFields,
   ];
 
-  static const _gitBuildFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('git_branch', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition('build_pack', _ApplicationFieldType.select),
-    _ApplicationFieldDefinition('base_directory', _ApplicationFieldType.text),
-    _ApplicationFieldDefinition(
-      'publish_directory',
-      _ApplicationFieldType.text,
-    ),
+  static const _gitBuildFields = <DraftField>[
+    DraftField('git_branch', DraftType.text),
+    DraftField('build_pack', DraftType.text),
+    DraftField('base_directory', DraftType.text),
+    DraftField('publish_directory', DraftType.text),
   ];
 
   /// The repository is picked in the wizard, so only branch and build.
@@ -135,60 +125,39 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     ('dockercompose', 'Docker Compose'),
   ];
 
-  static const _dockerfileFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition('dockerfile', _ApplicationFieldType.multiline),
+  static const _dockerfileFields = <DraftField>[
+    DraftField('dockerfile', DraftType.text),
   ];
 
-  static const _dockerImageFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition(
-      'docker_registry_image_name',
-      _ApplicationFieldType.text,
-    ),
-    _ApplicationFieldDefinition(
-      'docker_registry_image_tag',
-      _ApplicationFieldType.text,
-    ),
+  static const _dockerImageFields = <DraftField>[
+    DraftField('docker_registry_image_name', DraftType.text),
+    DraftField('docker_registry_image_tag', DraftType.text),
   ];
 
-  static const _dockerComposeFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition(
-      'docker_compose_raw',
-      _ApplicationFieldType.multiline,
-    ),
+  static const _dockerComposeFields = <DraftField>[
+    DraftField('docker_compose_raw', DraftType.text),
   ];
 
-  static const _advancedFields = <_ApplicationFieldDefinition>[
-    _ApplicationFieldDefinition(
-      'instant_deploy',
-      _ApplicationFieldType.boolean,
-    ),
-    _ApplicationFieldDefinition(
-      'use_build_server',
-      _ApplicationFieldType.boolean,
-    ),
-    _ApplicationFieldDefinition(
-      'connect_to_docker_network',
-      _ApplicationFieldType.boolean,
-    ),
-    _ApplicationFieldDefinition(
-      'force_domain_override',
-      _ApplicationFieldType.boolean,
-    ),
-    _ApplicationFieldDefinition(
-      'is_container_label_escape_enabled',
-      _ApplicationFieldType.boolean,
-    ),
-    _ApplicationFieldDefinition('is_static', _ApplicationFieldType.boolean),
-    _ApplicationFieldDefinition('is_spa', _ApplicationFieldType.boolean),
-    _ApplicationFieldDefinition(
-      'is_force_https_enabled',
-      _ApplicationFieldType.boolean,
-    ),
+  static const _advancedFields = <DraftField>[
+    DraftField('instant_deploy', DraftType.boolean),
+    DraftField('use_build_server', DraftType.boolean),
+    DraftField('connect_to_docker_network', DraftType.boolean),
+    DraftField('force_domain_override', DraftType.boolean),
+    DraftField('is_container_label_escape_enabled', DraftType.boolean),
+    DraftField('is_static', DraftType.boolean),
+    DraftField('is_spa', DraftType.boolean),
+    DraftField('is_force_https_enabled', DraftType.boolean),
   ];
 
-  late final Map<String, TextEditingController> _controllers;
-  late final Map<String, bool> _boolValues;
-  final Map<String, String> _selectValues = {'build_pack': 'nixpacks'};
+  late final Draft _draft;
+  late final DraftControllers _controllers;
+
+  /// Inputs of these keys hold several lines.
+  static const _multilineKeys = {
+    'description',
+    'dockerfile',
+    'docker_compose_raw',
+  };
 
   bool _saving = false;
   _ApplicationCreateSection _section = _ApplicationCreateSection.general;
@@ -197,7 +166,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   /// failed, then the branch is a text field.
   List<String>? _branches;
 
-  List<_ApplicationFieldDefinition> get _sourceFields => switch (widget.type) {
+  List<DraftField> get _sourceFields => switch (widget.type) {
     ApplicationCreateType.privateGithubApp => _privateGithubFields,
     ApplicationCreateType.privateGiteaApp => _gitFields,
     ApplicationCreateType.privateDeployKey => _gitFields,
@@ -213,42 +182,54 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     _ApplicationCreateSection.advanced,
   ];
 
-  List<_ApplicationFieldDefinition> get _visibleFields => switch (_section) {
+  List<DraftField> get _visibleFields => switch (_section) {
     _ApplicationCreateSection.general => _generalFields,
     _ApplicationCreateSection.source => _sourceFields,
     _ApplicationCreateSection.advanced => _advancedFields,
   };
 
+  /// What this source cannot do without.
+  Set<String> get _requiredKeys => switch (widget.type) {
+    ApplicationCreateType.privateGithubApp => const {'git_branch'},
+    ApplicationCreateType.privateGiteaApp ||
+    ApplicationCreateType.privateDeployKey ||
+    ApplicationCreateType.publicGit => const {'git_repository'},
+    ApplicationCreateType.dockerfile => const {'dockerfile'},
+    ApplicationCreateType.dockerImage => const {'docker_registry_image_name'},
+    ApplicationCreateType.dockerCompose => const {'docker_compose_raw'},
+  };
+
   @override
   void initState() {
     super.initState();
-    final allFields = [
-      ..._generalFields,
-      ..._gitFields,
-      ..._dockerfileFields,
-      ..._dockerImageFields,
-      ..._dockerComposeFields,
-      ..._advancedFields,
-    ];
-
-    _controllers = {
-      for (final field in allFields.where(
-        (field) =>
-            field.type != _ApplicationFieldType.boolean &&
-            field.type != _ApplicationFieldType.select,
-      ))
-        field.key: TextEditingController(),
+    final required = _requiredKeys;
+    final fields = {
+      for (final field in [
+        ..._generalFields,
+        ..._gitFields,
+        ..._dockerfileFields,
+        ..._dockerImageFields,
+        ..._dockerComposeFields,
+        ..._advancedFields,
+      ])
+        field.key: DraftField(
+          field.key,
+          field.type,
+          blank: required.contains(field.key) ? Blank.error : Blank.toNull,
+          label: _labelFor(field.key),
+        ),
     };
-    _boolValues = {
-      for (final field in allFields.where(
-        (field) => field.type == _ApplicationFieldType.boolean,
-      ))
-        field.key: false,
-    };
+    _draft = Draft(
+      fields.values,
+      initial: {
+        'build_pack': 'nixpacks',
+        'git_branch': widget.source.defaultBranch ?? 'main',
+        'docker_registry_image_tag': 'latest',
+        if (_isGit) 'ports_exposes': '3000',
+      },
+    );
+    _controllers = DraftControllers(_draft);
 
-    _controllers['git_branch']!.text = widget.source.defaultBranch ?? 'main';
-    _controllers['docker_registry_image_tag']!.text = 'latest';
-    if (_isGit) _controllers['ports_exposes']!.text = '3000';
     if (widget.type == ApplicationCreateType.privateGithubApp) _loadBranches();
   }
 
@@ -318,9 +299,9 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       if (!mounted || names.isEmpty) return;
       setState(() {
         _branches = names;
-        final current = _controllers['git_branch']!.text;
-        if (!names.contains(current)) {
-          _controllers['git_branch']!.text = names.first;
+        if (!names.contains(_draft.text('git_branch'))) {
+          _draft['git_branch'] = names.first;
+          _controllers.pull();
         }
       });
     } catch (_) {
@@ -330,9 +311,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
   @override
   void dispose() {
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
+    _controllers.dispose();
     super.dispose();
   }
 
@@ -365,55 +344,23 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   Future<void> _save() async {
     if (_saving) return;
 
-    final missingSourceField = switch (widget.type) {
-      ApplicationCreateType.privateGithubApp =>
-        _controllers['git_branch']!.text.trim().isEmpty ? 'Git Branch' : null,
-      ApplicationCreateType.privateGiteaApp ||
-      ApplicationCreateType.privateDeployKey ||
-      ApplicationCreateType.publicGit =>
-        _controllers['git_repository']!.text.trim().isEmpty
-            ? 'Git Repository'
-            : null,
-      ApplicationCreateType.dockerfile =>
-        _controllers['dockerfile']!.text.trim().isEmpty ? 'Dockerfile' : null,
-      ApplicationCreateType.dockerImage =>
-        _controllers['docker_registry_image_name']!.text.trim().isEmpty
-            ? 'Docker Registry Image Name'
-            : null,
-      ApplicationCreateType.dockerCompose =>
-        _controllers['docker_compose_raw']!.text.trim().isEmpty
-            ? 'Docker Compose'
-            : null,
+    // Only the fields of this type, so a Dockerfile app sends no branch; the
+    // flags of the advanced section unless the endpoint refuses them.
+    final sent = {
+      for (final field in [..._generalFields, ..._sourceFields]) field.key,
+      for (final field in _advancedFields)
+        if (!_unsupportedFlags.contains(field.key)) field.key,
     };
-
-    if (missingSourceField != null) {
-      AppToast.error(
-        context,
-        '$missingSourceField is required.',
-        title: 'Validation failed',
-      );
+    final changes = _draft.changeSet(
+      creating: true,
+      only: sent,
+      fixed: _fixedValues,
+    );
+    if (!changes.isValid) {
+      AppToast.error(context, changes.message, title: 'Validation failed');
       return;
     }
-
-    // Only the fields of this type, so a Dockerfile app sends no branch.
-    final visibleKeys = {
-      for (final field in [..._generalFields, ..._sourceFields]) field.key,
-    };
-    final body = <String, dynamic>{};
-    for (final entry in _controllers.entries) {
-      final value = entry.value.text.trim();
-      if (value.isNotEmpty && visibleKeys.contains(entry.key)) {
-        body[entry.key] = value;
-      }
-    }
-    for (final entry in _selectValues.entries) {
-      if (visibleKeys.contains(entry.key)) body[entry.key] = entry.value;
-    }
-    body.addAll(_fixedValues);
-    for (final entry in _boolValues.entries) {
-      if (_unsupportedFlags.contains(entry.key)) continue;
-      body[entry.key] = entry.value;
-    }
+    final body = changes.body.cast<String, dynamic>();
 
     setState(() => _saving = true);
 
@@ -573,17 +520,17 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     ),
   );
 
-  Widget _buildField(_ApplicationFieldDefinition field) {
-    if (field.type == _ApplicationFieldType.select) {
+  Widget _buildField(DraftField field) {
+    if (field.key == 'build_pack') {
       return _labeled(
         _labelFor(field.key),
         SizedBox(
           width: double.infinity,
           child: ShadSelect<String>(
-            initialValue: _selectValues[field.key],
+            initialValue: _draft.text(field.key),
             onChanged: (value) {
               if (value != null) {
-                setState(() => _selectValues[field.key] = value);
+                setState(() => _draft[field.key] = value);
               }
             },
             options: [
@@ -604,10 +551,13 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
         SizedBox(
           width: double.infinity,
           child: ShadSelect<String>(
-            initialValue: _controllers['git_branch']!.text,
+            initialValue: _draft.text('git_branch'),
             onChanged: (value) {
               if (value != null) {
-                setState(() => _controllers['git_branch']!.text = value);
+                setState(() {
+                  _draft['git_branch'] = value;
+                  _controllers.pull();
+                });
               }
             },
             options: [
@@ -620,16 +570,15 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       );
     }
 
-    if (field.type == _ApplicationFieldType.boolean) {
+    if (field.type == DraftType.boolean) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Row(
           children: [
             Expanded(child: CoolFieldLabel(_labelFor(field.key))),
             ShadSwitch(
-              value: _boolValues[field.key] ?? false,
-              onChanged: (value) =>
-                  setState(() => _boolValues[field.key] = value),
+              value: _draft.flag(field.key),
+              onChanged: (value) => setState(() => _draft[field.key] = value),
             ),
           ],
         ),
@@ -637,19 +586,22 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     }
 
     if (field.key == 'domains') {
-      final controller = _controllers['domains']!;
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: DomainsField(
-          value: controller.text,
+          value: _draft.text('domains'),
           // autogenerate_domain defaults to true in Coolify's create API.
           emptyHint: 'Leave empty and Coolify generates one',
-          onChanged: (value) => setState(() => controller.text = value),
+          onChanged: (value) => setState(() {
+            _draft['domains'] = value;
+            _controllers.pull();
+          }),
         ),
       );
     }
 
-    final keyboardType = field.type == _ApplicationFieldType.integer
+    final multiline = _multilineKeys.contains(field.key);
+    final keyboardType = field.type == DraftType.integer
         ? TextInputType.number
         : TextInputType.multiline;
 
@@ -660,8 +612,8 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
         controller: _controllers[field.key],
         label: Text(_labelFor(field.key)),
         keyboardType: keyboardType,
-        minLines: field.type == _ApplicationFieldType.multiline ? 3 : 1,
-        maxLines: field.type == _ApplicationFieldType.multiline ? 10 : 1,
+        minLines: multiline ? 3 : 1,
+        maxLines: multiline ? 10 : 1,
       ),
     );
   }
