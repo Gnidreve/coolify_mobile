@@ -5,6 +5,7 @@
 //
 // Outside test/, so the analyzer does not know it is a test.
 // ignore_for_file: invalid_use_of_visible_for_testing_member
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:coolify_mobile/components/app_page_header.dart';
@@ -29,7 +30,7 @@ import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
 import 'package:coolify_mobile/pages/projects/create_environment_resource_page.dart';
 import 'package:coolify_mobile/pages/projects/create_project_page.dart';
 import 'package:coolify_mobile/pages/projects/index.dart';
-import 'package:coolify_api/api.dart' show Environment;
+import 'package:coolify_api/api.dart' show ApplicationDeploymentQueue, Environment;
 import 'package:coolify_mobile/pages/servers/index.dart';
 import 'package:coolify_mobile/pages/settings/index.dart';
 import 'package:coolify_mobile/theme.dart';
@@ -654,6 +655,29 @@ void main() {
       );
     });
   }
+
+  // Before the details answer: list data in the header, skeletons in the values.
+  testWidgets('deployment loading dark', (tester) async {
+    final never = Completer<http.Response>();
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'deployment_loading_dark',
+        () => ApplicationDeploymentDetailsPage(
+          deploymentUuid: 'd1',
+          parentCrumbs: const ['Dashboard', 'Deployment'],
+          initial: ApplicationDeploymentQueue(
+            deploymentUuid: 'd1',
+            applicationName: 'shop',
+            commitMessage: 'Merge pull request #89 from claude/admin-panel',
+            status: 'finished',
+            createdAt: DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
+          ),
+        ),
+      ),
+      () => MockClient((_) => never.future),
+    );
+  });
 
   testWidgets('firebase setup dark', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;

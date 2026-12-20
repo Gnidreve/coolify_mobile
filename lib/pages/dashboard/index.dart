@@ -103,6 +103,7 @@ class _DashboardPageState extends State<DashboardPage> {
         builder: (_) => ApplicationDeploymentDetailsPage(
           deploymentUuid: item.deployment.deploymentUuid ?? '',
           parentCrumbs: const ['Dashboard', 'Deployment'],
+          initial: item.deployment,
         ),
       ),
     );

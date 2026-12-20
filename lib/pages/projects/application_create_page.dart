@@ -581,8 +581,9 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
           child: ShadSelect<String>(
             initialValue: _selectValues[field.key],
             onChanged: (value) {
-              if (value != null)
+              if (value != null) {
                 setState(() => _selectValues[field.key] = value);
+              }
             },
             options: [
               for (final (value, label) in _buildPacks)

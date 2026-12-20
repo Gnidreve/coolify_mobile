@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:coolify_mobile/api/coolify_api.dart';
+import 'package:coolify_mobile/design/coolify_widgets.dart';
 
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/deployment_log_sheet.dart';
@@ -12,6 +16,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
   var calls = 0;
+
+  /// Holds the first answer back, to see the page before it arrives.
+  var gate = Completer<void>();
 
   String logs(int count) => jsonEncode([
     for (var i = 1; i <= count; i++)
@@ -38,6 +45,7 @@ void main() {
   // Details and logs come from the same call; the second answers more.
   http.Client fakeApi() => MockClient((request) async {
     calls++;
+    if (calls == 1) await gate.future;
     return http.Response(
       jsonEncode({
         'deployment_uuid': 'd1',
@@ -50,10 +58,11 @@ void main() {
     );
   });
 
-  testWidgets('the page previews the end, the sheet shows the whole log', (
+  testWidgets('list data and skeletons first, the whole log in the sheet', (
     tester,
   ) async {
     calls = 0;
+    gate = Completer<void>();
     FlutterSecureStorage.setMockInitialValues({
       'coolify_base_url': 'https://coolify.test',
       'coolify_api_token': 'token',
@@ -66,23 +75,47 @@ void main() {
       await tester.pumpWidget(
         ShadApp(
           theme: buildLightTheme(),
-          home: const ApplicationDeploymentDetailsPage(
+          home: ApplicationDeploymentDetailsPage(
             deploymentUuid: 'd1',
-            parentCrumbs: ['Dashboard', 'Deployment'],
+            parentCrumbs: const ['Dashboard', 'Deployment'],
+            // As the deployments list has it.
+            initial: ApplicationDeploymentQueue(
+              deploymentUuid: 'd1',
+              applicationName: 'shop',
+              commitMessage: 'Fix checkout',
+              status: 'finished',
+            ),
           ),
         ),
       );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+
+      // Before the answer: header from the list, labels, skeletons, and a
+      // disabled Open.
+      expect(calls, 1);
+      expect(find.text('Fix checkout'), findsOneWidget);
+      expect(find.text('Application'), findsOneWidget);
+      expect(find.text('Triggered'), findsOneWidget);
+      expect(find.byType(CoolSkeleton), findsNWidgets(8));
+      final open = tester.widget<ShadButton>(
+        find.ancestor(of: find.text('Open'), matching: find.byType(ShadButton)),
+      );
+      expect(open.enabled, isFalse);
+
+      gate.complete();
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pumpAndSettle();
 
-      // Only the last four lines on the page, no raw JSON.
-      expect(find.text('Logs · 6 lines'), findsOneWidget);
-      expect(find.text('Step 6'), findsOneWidget);
-      expect(find.text('Step 2'), findsNothing);
+      // Loaded: values in, no skeletons, and no preview of the log.
+      expect(find.byType(CoolSkeleton), findsNothing);
+      expect(find.text('Logs · 6 lines', findRichText: true), findsOneWidget);
+      expect(find.text('Step 6'), findsNothing);
       expect(find.textContaining('"order"'), findsNothing);
-      expect(calls, 1);
 
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
@@ -107,7 +140,7 @@ void main() {
       await tester.tap(find.byIcon(LucideIcons.x));
       await tester.pumpAndSettle();
       expect(find.byType(DeploymentLogSheet), findsNothing);
-      expect(find.text('Logs · 7 lines'), findsOneWidget);
+      expect(find.text('Logs · 7 lines', findRichText: true), findsOneWidget);
     }, fakeApi);
   });
 }

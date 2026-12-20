@@ -68,6 +68,7 @@ class _ApplicationDeploymentsPageState
         builder: (_) => ApplicationDeploymentDetailsPage(
           deploymentUuid: deployment.deploymentUuid ?? '',
           parentCrumbs: [...widget.parentCrumbs, 'Deployment'],
+          initial: deployment,
         ),
       ),
     );

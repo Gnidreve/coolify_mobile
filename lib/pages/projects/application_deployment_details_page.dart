@@ -18,10 +18,15 @@ class ApplicationDeploymentDetailsPage extends StatefulWidget {
     super.key,
     required this.deploymentUuid,
     this.parentCrumbs = const ['Deployments', 'Deployment'],
+    this.initial,
   });
 
   final String deploymentUuid;
   final List<String> parentCrumbs;
+
+  /// The deployment as the list showed it. Its commit message, status and
+  /// time fill the header at once; the rest loads with skeletons.
+  final ApplicationDeploymentQueue? initial;
 
   @override
   State<ApplicationDeploymentDetailsPage> createState() =>
@@ -30,7 +35,6 @@ class ApplicationDeploymentDetailsPage extends StatefulWidget {
 
 class _ApplicationDeploymentDetailsPageState
     extends State<ApplicationDeploymentDetailsPage> {
-  bool _loading = true;
   String? _error;
   ApplicationDeploymentQueue? _deployment;
 
@@ -41,10 +45,7 @@ class _ApplicationDeploymentDetailsPageState
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _error = null);
 
     try {
       final api = await CoolifyClientService.createClient();
@@ -61,8 +62,6 @@ class _ApplicationDeploymentDetailsPageState
         apiErrorMessage(error),
         title: 'Could not load deployment',
       );
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -109,63 +108,90 @@ class _ApplicationDeploymentDetailsPageState
   @override
   Widget build(BuildContext context) {
     final deployment = _deployment;
+    final loaded = deployment != null;
+    final header = deployment ?? widget.initial;
     final log = _parsedLog(deployment?.logs);
     final running = const {
       'queued',
       'in_progress',
-    }.contains(deployment?.status?.toLowerCase());
+    }.contains(header?.status?.toLowerCase());
+    final rows = _rows(deployment);
 
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(crumbs: widget.parentCrumbs),
       body: SafeArea(
         top: false,
-        child: _loading
-            ? const LoadingStateView()
-            : _error != null
+        // Without anything from a list there is nothing to show yet.
+        child: _error != null && header == null
             ? ErrorStateView(message: _error!, onRetry: _load)
-            : deployment == null
-            ? const EmptyStateView(label: 'Deployment not found.')
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  _DeploymentHeader(deployment: deployment),
+                  _DeploymentHeader(deployment: header),
                   const SizedBox(height: 20),
+                  if (_error != null) ...[
+                    CoolCard(
+                      child: CoolEmptyState(
+                        icon: LucideIcons.circleAlert,
+                        title: 'Could not load the deployment',
+                        description: _error,
+                        action: ShadButton.outline(
+                          size: ShadButtonSize.sm,
+                          onPressed: _load,
+                          child: const Text('Retry'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   CoolCard(
                     title: 'Details',
                     flush: true,
                     child: Column(
                       children: [
-                        for (final (i, row) in _rows(deployment).indexed)
+                        for (final (i, row) in rows.indexed)
                           CoolKeyValue(
                             label: row.$1,
                             value: row.$2,
                             mono: row.$3,
-                            showDivider: i < _rows(deployment).length - 1,
+                            loading: !loaded,
+                            showDivider: i < rows.length - 1,
                           ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // The whole log opens over the page; here only the end.
+                  // Only the header: the log opens over the page.
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => _openLogs(running),
+                    onTap: loaded ? () => _openLogs(running) : null,
                     child: CoolLogView(
-                      title: 'Logs · ${log.lines.length} lines',
-                      lines: coolLogLines(
-                        log.lines.skip(
-                          log.lines.length > 4 ? log.lines.length - 4 : 0,
+                      title: 'Logs',
+                      collapsed: true,
+                      // One line that shortens instead of overflowing.
+                      titleWidget: Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(text: 'Logs · '),
+                            if (loaded)
+                              TextSpan(text: '${log.lines.length}')
+                            else
+                              const WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: CoolSkeleton(width: 18, height: 12),
+                              ),
+                            const TextSpan(text: ' lines'),
+                          ],
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      selectable: false,
-                      emptyText: log.hiddenCount > 0
-                          ? 'Only debug lines so far.'
-                          : 'No logs available.',
                       actions: [
                         ShadButton.ghost(
                           size: ShadButtonSize.sm,
-                          onPressed: () => _openLogs(running),
+                          enabled: loaded,
+                          onPressed: loaded ? () => _openLogs(running) : null,
                           leading: const Icon(LucideIcons.maximize2, size: 14),
                           child: const Text('Open'),
                         ),
@@ -179,23 +205,24 @@ class _ApplicationDeploymentDetailsPageState
   }
 
   /// Label, value and whether it is code, for the details table.
-  List<(String, String, bool)> _rows(ApplicationDeploymentQueue deployment) {
-    final commit = deployment.commit ?? '';
+  /// The labels are fixed, so they show before the deployment is loaded.
+  List<(String, String, bool)> _rows(ApplicationDeploymentQueue? deployment) {
+    final commit = deployment?.commit ?? '';
     final flags = <String>[
-      if (deployment.forceRebuild ?? false) 'Force rebuild',
-      if (deployment.isWebhook ?? false) 'Webhook',
-      if (deployment.isApi ?? false) 'API',
-      if (deployment.restartOnly ?? false) 'Restart only',
-      if (deployment.onlyThisServer ?? false) 'Only this server',
-      if (deployment.rollback ?? false) 'Rollback',
+      if (deployment?.forceRebuild ?? false) 'Force rebuild',
+      if (deployment?.isWebhook ?? false) 'Webhook',
+      if (deployment?.isApi ?? false) 'API',
+      if (deployment?.restartOnly ?? false) 'Restart only',
+      if (deployment?.onlyThisServer ?? false) 'Only this server',
+      if (deployment?.rollback ?? false) 'Rollback',
     ];
     return [
-      ('Application', deployment.applicationName ?? '', false),
-      ('Server', deployment.serverName ?? '', false),
+      ('Application', deployment?.applicationName ?? '', false),
+      ('Server', deployment?.serverName ?? '', false),
       ('Commit', commit.length > 12 ? commit.substring(0, 12) : commit, true),
-      ('Image tag', deployment.dockerRegistryImageTag ?? '', true),
-      ('Process ID', deployment.currentProcessId ?? '', true),
-      ('Git type', deployment.gitType ?? '', false),
+      ('Image tag', deployment?.dockerRegistryImageTag ?? '', true),
+      ('Process ID', deployment?.currentProcessId ?? '', true),
+      ('Git type', deployment?.gitType ?? '', false),
       ('Triggered', flags.join(', '), false),
     ];
   }
@@ -205,11 +232,34 @@ class _ApplicationDeploymentDetailsPageState
 class _DeploymentHeader extends StatelessWidget {
   const _DeploymentHeader({required this.deployment});
 
-  final ApplicationDeploymentQueue deployment;
+  /// Null when the page was opened without the list, e.g. from a push.
+  final ApplicationDeploymentQueue? deployment;
 
   @override
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
+    final deployment = this.deployment;
+    if (deployment == null) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: CoolSkeleton(width: 240, height: 22),
+                ),
+              ),
+              SizedBox(width: 12),
+              CoolSkeleton(width: 64, height: 14),
+            ],
+          ),
+          SizedBox(height: 10),
+          CoolSkeleton(width: 140, height: 12),
+        ],
+      );
+    }
     final message = (deployment.commitMessage ?? '').trim();
     final created = deployment.createdAt ?? '';
     final meta = [

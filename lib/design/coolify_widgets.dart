@@ -598,12 +598,16 @@ class CoolKeyValue extends StatelessWidget {
     required this.value,
     this.mono = false,
     this.showDivider = true,
+    this.loading = false,
   });
 
   final String label;
   final String value;
   final bool mono;
   final bool showDivider;
+
+  /// The label is known, the value is still loading: a skeleton in its place.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -627,15 +631,25 @@ class CoolKeyValue extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: SelectableText(
-              value.isEmpty ? '–' : value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 13,
-                color: t.fg,
-                fontFamily: mono ? CoolifyTokens.fontMono : null,
-              ),
-            ),
+            child: loading
+                // The hidden space keeps the row at text height, so the bar
+                // sits centred on the label's line.
+                ? const Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(' ', style: TextStyle(fontSize: 13)),
+                      CoolSkeleton(width: 96, height: 13),
+                    ],
+                  )
+                : SelectableText(
+                    value.isEmpty ? '–' : value,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: t.fg,
+                      fontFamily: mono ? CoolifyTokens.fontMono : null,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -677,7 +691,15 @@ class CoolLogView extends StatelessWidget {
     this.startAtEnd = false,
     this.expand = false,
     this.selectable = true,
+    this.titleWidget,
+    this.collapsed = false,
   });
+
+  /// Replaces the [title] text, e.g. to put a skeleton into it.
+  final Widget? titleWidget;
+
+  /// Only the header row, for a log that opens elsewhere.
+  final bool collapsed;
 
   final String title;
   final String text;
@@ -789,21 +811,23 @@ class CoolLogView extends StatelessWidget {
                 Icon(LucideIcons.squareTerminal, size: 14, color: t.fgFaint),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    title,
+                  child: DefaultTextStyle.merge(
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: t.fgDim,
                     ),
+                    child: titleWidget ?? Text(title),
                   ),
                 ),
                 ...actions,
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          if (expand) Expanded(child: well) else well,
+          if (!collapsed) ...[
+            const SizedBox(height: 4),
+            if (expand) Expanded(child: well) else well,
+          ],
         ],
       ),
     );
@@ -862,4 +886,65 @@ class CoolTabLabel extends StatelessWidget {
   Widget build(BuildContext context) => Flexible(
     child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1)),
   );
+}
+
+/// A placeholder bar for text that is still loading, sized like the text.
+///
+/// It pulses softly; tests and "reduce motion" get a still bar.
+class CoolSkeleton extends StatefulWidget {
+  const CoolSkeleton({super.key, this.width, this.height = 12});
+
+  final double? width;
+  final double height;
+
+  /// Off in widget tests, so `pumpAndSettle` can settle.
+  static bool animate = true;
+
+  @override
+  State<CoolSkeleton> createState() => _CoolSkeletonState();
+}
+
+class _CoolSkeletonState extends State<CoolSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    lowerBound: 0.45,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still =
+        !CoolSkeleton.animate || MediaQuery.disableAnimationsOf(context);
+    if (still) {
+      _pulse
+        ..stop()
+        ..value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return FadeTransition(
+      opacity: _pulse,
+      child: Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: t.wellBorder,
+          borderRadius: BorderRadius.circular(4),
+        ),
+      ),
+    );
+  }
 }

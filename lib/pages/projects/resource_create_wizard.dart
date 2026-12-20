@@ -138,9 +138,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
         final raw = response?.repositories;
         _repositories = [
           if (raw is List)
-            for (final entry in raw)
-              if (GithubRepository.fromJson(entry) case final repository?)
-                repository,
+            for (final entry in raw) ?GithubRepository.fromJson(entry),
         ];
       case _Step.privateKey:
         _keys = await api.privateKeys.listPrivateKeys() ?? const [];
