@@ -4,8 +4,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
+import '../../components/draft_controllers.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
+import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_widgets.dart';
 import '../projects/resource_create_selection.dart';
@@ -105,20 +107,12 @@ class DatabaseFormPage extends StatefulWidget {
 }
 
 class _DatabaseFormPageState extends State<DatabaseFormPage> {
-  late final Map<String, TextEditingController> _controllers;
-  late final Map<String, bool> _boolValues;
+  late final Draft _draft;
+  late final DraftControllers _controllers;
   bool _loading = true;
   bool _saving = false;
   String? _error;
   _DatabaseSection _section = _DatabaseSection.general;
-
-  static const _hiddenCreateKeys = {
-    'server_uuid',
-    'project_uuid',
-    'environment_name',
-    'environment_uuid',
-    'destination_uuid',
-  };
 
   static const _advancedEditKeys = {
     'is_public',
@@ -133,113 +127,77 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     'limits_cpu_shares',
   };
 
-  static const List<_DatabaseFieldDefinition> _commonCreateFields = [
-    _DatabaseFieldDefinition('server_uuid', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('project_uuid', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('environment_name', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('environment_uuid', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('destination_uuid', _DatabaseFieldType.text),
+  static const List<DraftField> _commonPatchFields = [
+    DraftField('name', DraftType.text),
+    DraftField('description', DraftType.text),
+    DraftField('image', DraftType.text),
+    DraftField('is_public', DraftType.boolean),
+    DraftField('public_port', DraftType.integer),
+    DraftField('public_port_timeout', DraftType.integer),
+    DraftField('limits_memory', DraftType.text),
+    DraftField('limits_memory_swap', DraftType.text),
+    DraftField('limits_memory_swappiness', DraftType.integer),
+    DraftField('limits_memory_reservation', DraftType.text),
+    DraftField('limits_cpus', DraftType.text),
+    DraftField('limits_cpuset', DraftType.text),
+    DraftField('limits_cpu_shares', DraftType.integer),
   ];
 
-  static const List<_DatabaseFieldDefinition> _commonPatchFields = [
-    _DatabaseFieldDefinition('name', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('description', _DatabaseFieldType.multiline),
-    _DatabaseFieldDefinition('image', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('is_public', _DatabaseFieldType.boolean),
-    _DatabaseFieldDefinition('public_port', _DatabaseFieldType.integer),
-    _DatabaseFieldDefinition('public_port_timeout', _DatabaseFieldType.integer),
-    _DatabaseFieldDefinition('limits_memory', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('limits_memory_swap', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition(
-      'limits_memory_swappiness',
-      _DatabaseFieldType.integer,
-    ),
-    _DatabaseFieldDefinition(
-      'limits_memory_reservation',
-      _DatabaseFieldType.text,
-    ),
-    _DatabaseFieldDefinition('limits_cpus', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('limits_cpuset', _DatabaseFieldType.text),
-    _DatabaseFieldDefinition('limits_cpu_shares', _DatabaseFieldType.integer),
-  ];
-
-  static const Map<DatabaseServiceType, List<_DatabaseFieldDefinition>>
-  _serviceFields = {
+  static const Map<DatabaseServiceType, List<DraftField>> _serviceFields = {
     DatabaseServiceType.postgresql: [
-      _DatabaseFieldDefinition('postgres_user', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('postgres_password', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('postgres_db', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('postgres_initdb_args', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition(
-        'postgres_host_auth_method',
-        _DatabaseFieldType.text,
-      ),
-      _DatabaseFieldDefinition('postgres_conf', _DatabaseFieldType.multiline),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('postgres_user', DraftType.text),
+      DraftField('postgres_password', DraftType.text),
+      DraftField('postgres_db', DraftType.text),
+      DraftField('postgres_initdb_args', DraftType.text),
+      DraftField('postgres_host_auth_method', DraftType.text),
+      DraftField('postgres_conf', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.clickhouse: [
-      _DatabaseFieldDefinition(
-        'clickhouse_admin_user',
-        _DatabaseFieldType.text,
-      ),
-      _DatabaseFieldDefinition(
-        'clickhouse_admin_password',
-        _DatabaseFieldType.text,
-      ),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('clickhouse_admin_user', DraftType.text),
+      DraftField('clickhouse_admin_password', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.dragonfly: [
-      _DatabaseFieldDefinition('dragonfly_password', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('dragonfly_password', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.redis: [
-      _DatabaseFieldDefinition('redis_password', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('redis_conf', _DatabaseFieldType.multiline),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('redis_password', DraftType.text),
+      DraftField('redis_conf', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.keydb: [
-      _DatabaseFieldDefinition('keydb_password', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('keydb_conf', _DatabaseFieldType.multiline),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('keydb_password', DraftType.text),
+      DraftField('keydb_conf', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.mariadb: [
-      _DatabaseFieldDefinition('mariadb_conf', _DatabaseFieldType.multiline),
-      _DatabaseFieldDefinition(
-        'mariadb_root_password',
-        _DatabaseFieldType.text,
-      ),
-      _DatabaseFieldDefinition('mariadb_user', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('mariadb_password', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('mariadb_database', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('mariadb_conf', DraftType.text),
+      DraftField('mariadb_root_password', DraftType.text),
+      DraftField('mariadb_user', DraftType.text),
+      DraftField('mariadb_password', DraftType.text),
+      DraftField('mariadb_database', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.mysql: [
-      _DatabaseFieldDefinition('mysql_root_password', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('mysql_password', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('mysql_user', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('mysql_database', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('mysql_conf', _DatabaseFieldType.multiline),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('mysql_root_password', DraftType.text),
+      DraftField('mysql_password', DraftType.text),
+      DraftField('mysql_user', DraftType.text),
+      DraftField('mysql_database', DraftType.text),
+      DraftField('mysql_conf', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.mongodb: [
-      _DatabaseFieldDefinition('mongo_conf', _DatabaseFieldType.multiline),
-      _DatabaseFieldDefinition(
-        'mongo_initdb_root_username',
-        _DatabaseFieldType.text,
-      ),
-      _DatabaseFieldDefinition(
-        'mongo_initdb_root_password',
-        _DatabaseFieldType.text,
-      ),
-      _DatabaseFieldDefinition(
-        'mongo_initdb_database',
-        _DatabaseFieldType.text,
-      ),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('mongo_conf', DraftType.text),
+      DraftField('mongo_initdb_root_username', DraftType.text),
+      DraftField('mongo_initdb_root_password', DraftType.text),
+      DraftField('mongo_initdb_database', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.sqlite: [
-      _DatabaseFieldDefinition('sqlite_databases', _DatabaseFieldType.text),
-      _DatabaseFieldDefinition('instant_deploy', _DatabaseFieldType.boolean),
+      DraftField('sqlite_databases', DraftType.text),
+      DraftField('instant_deploy', DraftType.boolean),
     ],
   };
 
@@ -258,30 +216,37 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     },
   };
 
-  List<_DatabaseFieldDefinition> get _createFields {
-    final unsupported = _createUnsupportedKeys[widget.serviceType] ?? const {};
-    return [
-      ..._commonCreateFields,
-      ..._commonPatchFields,
-      ..._serviceFields[widget.serviceType]!,
-    ].where((field) => !unsupported.contains(field.key)).toList();
-  }
-
-  List<_DatabaseFieldDefinition> get _editFields => [
+  /// Every field of this engine; the create endpoint takes all but
+  /// [_createUnsupportedKeys].
+  List<DraftField> get _fields => [
     ..._commonPatchFields,
     ..._serviceFields[widget.serviceType]!,
   ];
 
-  List<_DatabaseFieldDefinition> get _activeFields =>
-      widget.isEditing ? _editFields : _createFields;
+  Set<String> get _createKeys {
+    final unsupported = _createUnsupportedKeys[widget.serviceType] ?? const {};
+    return {
+      for (final field in _fields)
+        if (!unsupported.contains(field.key)) field.key,
+    };
+  }
 
-  List<_DatabaseFieldDefinition> get _visibleFields {
+  /// Server, network and environment of a new database: picked before, not
+  /// typed here.
+  Map<String, Object?> get _placement => {
+    'project_uuid': widget.context.projectUuid,
+    'environment_uuid': widget.context.environmentUuid,
+    'environment_name': widget.context.environmentName,
+    'server_uuid': widget.context.placement?.serverUuid,
+    'destination_uuid': widget.context.placement?.destinationUuid,
+  }..removeWhere((_, value) => value == null || '$value'.isEmpty);
+
+  List<DraftField> get _visibleFields {
     if (!widget.isEditing) {
-      return _createFields
-          .where((f) => !_hiddenCreateKeys.contains(f.key))
-          .toList();
+      final keys = _createKeys;
+      return _fields.where((f) => keys.contains(f.key)).toList();
     }
-    return _editFields.where((f) {
+    return _fields.where((f) {
       final isAdvanced = _advancedEditKeys.contains(f.key);
       return _section == _DatabaseSection.advanced ? isAdvanced : !isAdvanced;
     }).toList();
@@ -290,48 +255,15 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   @override
   void initState() {
     super.initState();
-    _controllers = {
-      for (final field in {
-        ..._createFields.where(
-          (field) => field.type != _DatabaseFieldType.boolean,
-        ),
-        ..._editFields.where(
-          (field) => field.type != _DatabaseFieldType.boolean,
-        ),
-      })
-        field.key: TextEditingController(),
-    };
-    _boolValues = {
-      for (final field in {
-        ..._createFields.where(
-          (field) => field.type == _DatabaseFieldType.boolean,
-        ),
-        ..._editFields.where(
-          (field) => field.type == _DatabaseFieldType.boolean,
-        ),
-      })
-        field.key: false,
-    };
-    _seedCreateDefaults();
+    _draft = Draft(_fields);
+    _controllers = DraftControllers(_draft);
     _load();
   }
 
   @override
   void dispose() {
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
+    _controllers.dispose();
     super.dispose();
-  }
-
-  void _seedCreateDefaults() {
-    _controllers['project_uuid']?.text = widget.context.projectUuid;
-    _controllers['environment_uuid']?.text = widget.context.environmentUuid;
-    _controllers['environment_name']?.text = widget.context.environmentName;
-    _controllers['server_uuid']?.text =
-        widget.context.placement?.serverUuid ?? '';
-    _controllers['destination_uuid']?.text =
-        widget.context.placement?.destinationUuid ?? '';
   }
 
   Future<void> _load() async {
@@ -348,15 +280,11 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     try {
       final api = await CoolifyClientService.createClient();
       final database = await api.getDatabase(widget.databaseUuid!);
-      for (final field in _editFields) {
-        final value = database.rawJson[field.key];
-        if (field.type == _DatabaseFieldType.boolean) {
-          _boolValues[field.key] = _asBool(value);
-        } else {
-          _controllers[field.key]!.text = _asString(value);
-        }
-      }
       if (!mounted) return;
+      _draft.load({
+        for (final field in _fields) field.key: database.rawJson[field.key],
+      });
+      _controllers.pull();
       setState(() {});
     } catch (error) {
       if (!mounted) return;
@@ -374,21 +302,24 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   Future<void> _save() async {
     if (_saving) return;
 
+    final changes = _draft.changeSet(
+      creating: !widget.isEditing,
+      only: widget.isEditing ? null : _createKeys,
+      fixed: _placement,
+    );
+    if (!changes.isValid) {
+      AppToast.error(context, changes.message, title: 'Validation failed');
+      return;
+    }
+    if (widget.isEditing && changes.isEmpty) {
+      AppToast.info(context, 'Nothing to save.');
+      return;
+    }
+    final body = changes.body.cast<String, dynamic>();
+
     setState(() => _saving = true);
 
     try {
-      final body = <String, dynamic>{};
-      for (final field in _activeFields) {
-        if (field.type == _DatabaseFieldType.boolean) {
-          body[field.key] = _boolValues[field.key] ?? false;
-        } else if (field.type == _DatabaseFieldType.integer) {
-          body[field.key] =
-              int.tryParse(_controllers[field.key]!.text.trim()) ?? 0;
-        } else {
-          body[field.key] = _controllers[field.key]!.text.trim();
-        }
-      }
-
       final api = await CoolifyClientService.createClient();
       if (widget.isEditing) {
         await api.databases.updateDatabaseByUuid(
@@ -397,6 +328,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
             body,
             UpdateDatabaseByUuidRequest.fromJson,
             (request) => request.toJson(),
+            explicitNulls: true,
           ),
         );
       } else {
@@ -574,69 +506,41 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     );
   }
 
-  /// `is_public` reads as "Is public", as the labels of Coolify's forms.
-  static String _label(String key) {
-    final words = key.replaceAll('_', ' ').trim();
-    if (words.isEmpty) return key;
-    return '${words[0].toUpperCase()}${words.substring(1)}';
-  }
+  /// Inputs of these keys hold several lines.
+  static bool _isMultiline(String key) =>
+      key == 'description' || key.endsWith('_conf');
 
-  Widget _buildField(_DatabaseFieldDefinition field) {
-    if (field.type == _DatabaseFieldType.boolean) {
+  Widget _buildField(DraftField field) {
+    if (field.type == DraftType.boolean) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Row(
           children: [
-            Expanded(child: CoolFieldLabel(_label(field.key))),
+            Expanded(child: CoolFieldLabel(field.label)),
             ShadSwitch(
-              value: _boolValues[field.key] ?? false,
-              onChanged: (value) =>
-                  setState(() => _boolValues[field.key] = value),
+              value: _draft.flag(field.key),
+              onChanged: (value) => setState(() => _draft[field.key] = value),
             ),
           ],
         ),
       );
     }
 
+    final multiline = _isMultiline(field.key);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ShadInputFormField(
         id: field.key,
         controller: _controllers[field.key],
-        label: Text(_label(field.key)),
-        keyboardType: field.type == _DatabaseFieldType.integer
+        label: Text(field.label),
+        keyboardType: field.type == DraftType.integer
             ? TextInputType.number
             : TextInputType.multiline,
-        minLines: field.type == _DatabaseFieldType.multiline ? 3 : 1,
-        maxLines: field.type == _DatabaseFieldType.multiline ? 8 : 1,
+        minLines: multiline ? 3 : 1,
+        maxLines: multiline ? 8 : 1,
       ),
     );
   }
-
-  String _asString(dynamic value) {
-    if (value == null) return '';
-    if (value is String) return value;
-    return '$value';
-  }
-
-  bool _asBool(dynamic value) {
-    if (value is bool) return value;
-    if (value is num) return value != 0;
-    if (value is String) {
-      final normalized = value.toLowerCase();
-      return normalized == 'true' || normalized == '1';
-    }
-    return false;
-  }
 }
-
-enum _DatabaseFieldType { text, multiline, integer, boolean }
 
 enum _DatabaseSection { general, advanced }
-
-class _DatabaseFieldDefinition {
-  const _DatabaseFieldDefinition(this.key, this.type);
-
-  final String key;
-  final _DatabaseFieldType type;
-}

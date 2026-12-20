@@ -121,11 +121,16 @@ void _throwIfFailed(http.Response response) {
 /// type does not match the spec, which would mean saving a form without
 /// saving all of its values. A dropped field shows up as null (or missing) in
 /// `toJson`, so a non-null input that comes back null was rejected.
+///
+/// A `null` value means "not set" and is not sent. With [explicitNulls] it
+/// means "clear this field" and is sent as `null` (a `ChangeSet` of a `Draft`
+/// is built that way); the key must still be one the model knows.
 T requestFromMap<T>(
   JsonMap body,
   T? Function(dynamic) fromJson,
-  JsonMap Function(T) toJson,
-) {
+  JsonMap Function(T) toJson, {
+  bool explicitNulls = false,
+}) {
   final request = fromJson(body);
   if (request == null) {
     throw ArgumentError('Request body could not be built.');
@@ -133,7 +138,12 @@ T requestFromMap<T>(
 
   final accepted = toJson(request);
   final dropped = body.entries
-      .where((e) => e.value != null && accepted[e.key] == null)
+      .where(
+        (e) => e.value != null
+            ? accepted[e.key] == null
+            // The generated toJson writes every field of the model, set or not.
+            : explicitNulls && !accepted.containsKey(e.key),
+      )
       .map((e) => e.key)
       .toList();
   if (dropped.isNotEmpty) {
@@ -143,7 +153,7 @@ T requestFromMap<T>(
   }
   intendedBodies[request as Object] = {
     for (final entry in body.entries)
-      if (entry.value != null) entry.key: entry.value,
+      if (entry.value != null || explicitNulls) entry.key: entry.value,
   };
   return request;
 }

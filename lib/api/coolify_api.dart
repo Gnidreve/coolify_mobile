@@ -99,7 +99,8 @@ class CoolifyApi {
   }
 
   /// `PATCH /applications/{uuid}` from a UI-assembled map; rejects fields the
-  /// API does not accept instead of silently dropping them.
+  /// API does not accept instead of silently dropping them. A `null` value
+  /// clears the field.
   Future<ApplicationDetails> updateApplication(
     String uuid,
     JsonMap body,
@@ -110,6 +111,7 @@ class CoolifyApi {
         body,
         UpdateApplicationByUuidRequest.fromJson,
         (request) => request.toJson(),
+        explicitNulls: true,
       ),
     );
     return getApplicationDetails(uuid);
