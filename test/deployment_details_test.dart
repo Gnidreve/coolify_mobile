@@ -137,6 +137,16 @@ void main() {
       expect(calls, 2);
       expect(find.text('Step 7'), findsWidgets);
 
+      // Pulling the log down from the top reloads it as well.
+      await tester.fling(find.text('Step 1'), const Offset(0, 400), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 3);
+
       await tester.tap(find.byIcon(LucideIcons.x));
       await tester.pumpAndSettle();
       expect(find.byType(DeploymentLogSheet), findsNothing);

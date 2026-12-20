@@ -119,6 +119,7 @@ class _DeploymentLogSheetState extends State<DeploymentLogSheet> {
         lines: coolLogLines(log.lines),
         expand: true,
         startAtEnd: widget.startAtEnd,
+        onRefresh: _refresh,
         emptyText: log.hiddenCount > 0
             ? 'Only debug lines so far.'
             : 'No logs available.',

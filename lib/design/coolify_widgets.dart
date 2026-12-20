@@ -693,7 +693,11 @@ class CoolLogView extends StatelessWidget {
     this.selectable = true,
     this.titleWidget,
     this.collapsed = false,
+    this.onRefresh,
   });
+
+  /// With [expand]: pulling the log down from the top reloads it.
+  final Future<void> Function()? onRefresh;
 
   /// Replaces the [title] text, e.g. to put a skeleton into it.
   final Widget? titleWidget;
@@ -773,7 +777,13 @@ class CoolLogView extends StatelessWidget {
               ),
             ),
           );
-    if (expand) {
+    if (expand && onRefresh != null) {
+      body = _RefreshableLogScroll(
+        startAtEnd: startAtEnd,
+        onRefresh: onRefresh!,
+        child: body,
+      );
+    } else if (expand) {
       body = SingleChildScrollView(reverse: startAtEnd, child: body);
     } else if (maxHeight != null) {
       body = ConstrainedBox(
@@ -886,6 +896,73 @@ class CoolTabLabel extends StatelessWidget {
   Widget build(BuildContext context) => Flexible(
     child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1)),
   );
+}
+
+/// A log scroll with pull to refresh at the top.
+///
+/// Not reversed as the plain log view is, so the pull is always at the top.
+/// It opens at the newest line instead and stays there when lines arrive
+/// while the reader is at the end.
+class _RefreshableLogScroll extends StatefulWidget {
+  const _RefreshableLogScroll({
+    required this.startAtEnd,
+    required this.onRefresh,
+    required this.child,
+  });
+
+  final bool startAtEnd;
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  State<_RefreshableLogScroll> createState() => _RefreshableLogScrollState();
+}
+
+class _RefreshableLogScrollState extends State<_RefreshableLogScroll> {
+  final _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startAtEnd) _jumpToEndAfterLayout();
+  }
+
+  @override
+  void didUpdateWidget(_RefreshableLogScroll oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_controller.hasClients) return;
+    final position = _controller.position;
+    if (position.pixels >= position.maxScrollExtent - 24) {
+      _jumpToEndAfterLayout();
+    }
+  }
+
+  void _jumpToEndAfterLayout() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      _controller.jumpTo(_controller.position.maxScrollExtent);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Default colours, as on the dashboard.
+    return RefreshIndicator(
+      onRefresh: widget.onRefresh,
+      child: SingleChildScrollView(
+        controller: _controller,
+        // Pullable even when the log is shorter than the sheet.
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 /// A placeholder bar for text that is still loading, sized like the text.
