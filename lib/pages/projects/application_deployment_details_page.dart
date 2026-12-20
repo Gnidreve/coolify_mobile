@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../design/coolify_tokens.dart';
@@ -11,6 +10,7 @@ import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
 import '../../core/utils/deployment_logs.dart';
 import '../../core/utils/relative_time.dart';
+import 'deployment_log_sheet.dart';
 import '../../design/coolify_widgets.dart';
 
 class ApplicationDeploymentDetailsPage extends StatefulWidget {
@@ -31,7 +31,6 @@ class ApplicationDeploymentDetailsPage extends StatefulWidget {
 class _ApplicationDeploymentDetailsPageState
     extends State<ApplicationDeploymentDetailsPage> {
   bool _loading = true;
-  bool _refreshingLogs = false;
   String? _error;
   ApplicationDeploymentQueue? _deployment;
 
@@ -67,70 +66,54 @@ class _ApplicationDeploymentDetailsPageState
     }
   }
 
-  Future<void> _refreshLogs() async {
-    if (_refreshingLogs) return;
-    setState(() => _refreshingLogs = true);
+  /// Loads the deployment again, the same call as the details, and hands
+  /// its log to the open sheet.
+  Future<String?> _reloadLogs() async {
     try {
       final api = await CoolifyClientService.createClient();
       final deployment = await api.deployments.getDeploymentByUuid(
         widget.deploymentUuid,
       );
-      if (!mounted) return;
-      setState(() => _deployment = deployment);
+      if (mounted) setState(() => _deployment = deployment);
+      return deployment?.logs;
     } catch (error) {
-      if (!mounted) return;
-      AppToast.error(
-        context,
-        apiErrorMessage(error),
-        title: 'Could not refresh logs',
-      );
-    } finally {
-      if (mounted) setState(() => _refreshingLogs = false);
+      if (mounted) {
+        AppToast.error(
+          context,
+          apiErrorMessage(error),
+          title: 'Could not refresh logs',
+        );
+      }
+      rethrow;
     }
   }
 
-  /// Debug lines (`hidden` in Coolify), off as in the web UI by default.
-  bool _showDebug = false;
-
-  List<CoolLogLine> _logLines(DeploymentLog log) => [
-    for (final line in log.lines)
-      CoolLogLine(
-        line.text,
-        time: formatLogTime(line.timestamp),
-        bold: line.command,
-        tone: line.stderr
-            ? CoolLogTone.error
-            : line.type == 'warning'
-            ? CoolLogTone.warning
-            : line.hidden
-            ? CoolLogTone.debug
-            : CoolLogTone.normal,
-      ),
-  ];
-
-  /// Parsed once per log and debug setting, not on every rebuild.
-  (String?, bool, DeploymentLog)? _logCache;
+  /// Parsed once per log, for the preview.
+  (String?, DeploymentLog)? _logCache;
 
   DeploymentLog _parsedLog(String? raw) {
     final cache = _logCache;
-    if (cache != null && cache.$1 == raw && cache.$2 == _showDebug) {
-      return cache.$3;
-    }
-    final log = parseDeploymentLogs(raw, includeHidden: _showDebug);
-    _logCache = (raw, _showDebug, log);
+    if (cache != null && cache.$1 == raw) return cache.$2;
+    final log = parseDeploymentLogs(raw);
+    _logCache = (raw, log);
     return log;
   }
 
-  Future<void> _copyLogs(DeploymentLog log) async {
-    await Clipboard.setData(ClipboardData(text: deploymentLogText(log.lines)));
-    if (!mounted) return;
-    AppToast.success(context, 'Logs copied.');
-  }
+  Future<void> _openLogs(bool running) => showDeploymentLogSheet(
+    context,
+    logs: _deployment?.logs,
+    refresh: _reloadLogs,
+    startAtEnd: running,
+  );
 
   @override
   Widget build(BuildContext context) {
     final deployment = _deployment;
     final log = _parsedLog(deployment?.logs);
+    final running = const {
+      'queued',
+      'in_progress',
+    }.contains(deployment?.status?.toLowerCase());
 
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
@@ -164,52 +147,30 @@ class _ApplicationDeploymentDetailsPageState
                     ),
                   ),
                   const SizedBox(height: 16),
-                  CoolLogView(
-                    title: 'Logs',
-                    lines: _logLines(log),
-                    emptyText: log.hiddenCount > 0
-                        ? 'Only debug lines so far.'
-                        : 'No logs available.',
-                    actions: [
-                      if (log.hiddenCount > 0 || _showDebug)
+                  // The whole log opens over the page; here only the end.
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openLogs(running),
+                    child: CoolLogView(
+                      title: 'Logs · ${log.lines.length} lines',
+                      lines: coolLogLines(
+                        log.lines.skip(
+                          log.lines.length > 4 ? log.lines.length - 4 : 0,
+                        ),
+                      ),
+                      selectable: false,
+                      emptyText: log.hiddenCount > 0
+                          ? 'Only debug lines so far.'
+                          : 'No logs available.',
+                      actions: [
                         ShadButton.ghost(
                           size: ShadButtonSize.sm,
-                          onPressed: () =>
-                              setState(() => _showDebug = !_showDebug),
-                          leading: Icon(
-                            _showDebug ? LucideIcons.bugOff : LucideIcons.bug,
-                            size: 15,
-                          ),
-                          child: Text(_showDebug ? 'Hide debug' : 'Debug'),
+                          onPressed: () => _openLogs(running),
+                          leading: const Icon(LucideIcons.maximize2, size: 14),
+                          child: const Text('Open'),
                         ),
-                      ShadButton.ghost(
-                        size: ShadButtonSize.sm,
-                        enabled: log.lines.isNotEmpty,
-                        onPressed: log.lines.isEmpty
-                            ? null
-                            : () => _copyLogs(log),
-                        child: const Icon(LucideIcons.copy, size: 15),
-                      ),
-                      _refreshingLogs
-                          ? const Padding(
-                              padding: EdgeInsets.all(10),
-                              child: SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            )
-                          : ShadButton.ghost(
-                              size: ShadButtonSize.sm,
-                              onPressed: _refreshLogs,
-                              child: const Icon(
-                                LucideIcons.refreshCw,
-                                size: 15,
-                              ),
-                            ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),

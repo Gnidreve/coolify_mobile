@@ -567,20 +567,21 @@ void main() {
     });
   }
 
-  testWidgets('deployment debug dark', (tester) async {
+  testWidgets('deployment sheet dark', (tester) async {
     await http.runWithClient(
       () => _shoot(
         tester,
-        'deployment_debug_dark',
+        'deployment_sheet_dark',
         () => const ApplicationDeploymentDetailsPage(
           deploymentUuid: 'd1',
           parentCrumbs: ['Dashboard', 'Deployment'],
         ),
         then: () async {
-          await tester.scrollUntilVisible(find.text('Debug'), 300, scrollable: find.byType(Scrollable).first);
-          await tester.tap(find.text('Debug'));
+          await tester.scrollUntilVisible(find.text('Open'), 300, scrollable: find.byType(Scrollable).first);
+          await tester.tap(find.text('Open'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Show debug lines'));
           await tester.pump();
-          await tester.scrollUntilVisible(find.textContaining('Unable to find'), 300, scrollable: find.byType(Scrollable).first);
         },
       ),
       _fakeApi,

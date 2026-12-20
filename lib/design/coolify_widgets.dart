@@ -675,6 +675,8 @@ class CoolLogView extends StatelessWidget {
     this.emptyText = 'No logs available.',
     this.maxHeight,
     this.startAtEnd = false,
+    this.expand = false,
+    this.selectable = true,
   });
 
   final String title;
@@ -691,6 +693,15 @@ class CoolLogView extends StatelessWidget {
   /// Opens scrolled to the newest line, as a terminal does.
   final bool startAtEnd;
 
+  /// Fills the height it is given and scrolls inside, as in a sheet.
+  final bool expand;
+
+  /// Off for a preview that opens something when tapped.
+  final bool selectable;
+
+  static Widget _maybeSelectable(bool on, Widget child) =>
+      on ? SelectionArea(child: child) : child;
+
   @override
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
@@ -705,8 +716,9 @@ class CoolLogView extends StatelessWidget {
     Widget body = lines == null || empty
         ? SelectableText(empty ? emptyText : text, style: style)
         // One row per line: a wrapped line stays right of the time.
-        : SelectionArea(
-            child: DefaultTextStyle.merge(
+        : _maybeSelectable(
+            selectable,
+            DefaultTextStyle.merge(
               style: style,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -739,12 +751,24 @@ class CoolLogView extends StatelessWidget {
               ),
             ),
           );
-    if (maxHeight != null) {
+    if (expand) {
+      body = SingleChildScrollView(reverse: startAtEnd, child: body);
+    } else if (maxHeight != null) {
       body = ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight!),
         child: SingleChildScrollView(reverse: startAtEnd, child: body),
       );
     }
+    final well = Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: t.log,
+        border: Border.all(color: t.wellBorder),
+        borderRadius: CoolifyTokens.radiusControl,
+      ),
+      child: body,
+    );
 
     return Container(
       padding: const EdgeInsets.all(6),
@@ -779,15 +803,7 @@ class CoolLogView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              color: t.log,
-              border: Border.all(color: t.wellBorder),
-              borderRadius: CoolifyTokens.radiusControl,
-            ),
-            child: body,
-          ),
+          if (expand) Expanded(child: well) else well,
         ],
       ),
     );
