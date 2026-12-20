@@ -14,6 +14,7 @@ import 'package:coolify_mobile/core/services/app_shell_service.dart';
 import 'package:coolify_mobile/core/services/coolify_client_service.dart';
 import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
+import 'package:coolify_mobile/design/cool_toc.dart';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
@@ -91,6 +92,7 @@ Future<void> _showKeyCard(WidgetTester tester) async {
 
 /// Set to hold the key list back, for the picker's loading state.
 Completer<void>? _keysHold;
+var _keyListCalls = 0;
 
 http.Client _fakeApi() => MockClient((request) async {
   final path = request.url.path;
@@ -161,24 +163,30 @@ http.Client _fakeApi() => MockClient((request) async {
       'ip': 'host.docker.internal',
       'port': 22,
       'user': 'root',
-      'private_key_uuid': 'k1',
-      'proxy': {'type': 'traefik'},
+      'private_key_id': 1,
+      'proxy': {'type': 'TRAEFIK'},
       'settings': {
         'concurrent_builds': 2,
         'dynamic_timeout': 3600,
         'deployment_queue_limit': 25,
+        'connection_timeout': 10,
         'server_disk_usage_notification_threshold': 80,
         'server_disk_usage_check_frequency': '0 23 * * *',
-        'is_build_server': false,
+        'server_disk_usage_notification_interval_hours': 24,
+        'server_timezone': 'Europe/Berlin',
+        'server_role': 'both',
+        'is_terminal_enabled': true,
+        'backup_compression_cpu_percentage': 100,
+        'wildcard_domain': 'https://apps.example.com',
       },
     };
-  } else if (path.endsWith('/security/keys/k1')) {
-    body = {'uuid': 'k1', 'name': 'localhost key', 'fingerprint': 'SHA256:3v8kL0Pq2mB9xY7cT4rE1wN6uH5gJ0aZ'};
   } else if (path.endsWith('/security/keys')) {
-    await _keysHold?.future;
+    // The page's own lookup answers; the picker's call can be held.
+    _keyListCalls++;
+    if (_keyListCalls > 1) await _keysHold?.future;
     body = [
-      {'uuid': 'k1', 'name': 'localhost key', 'fingerprint': 'SHA256:3v8kL0Pq2mB9xY7cT4rE1wN6uH5gJ0aZ'},
-      {'uuid': 'k2', 'name': 'hetzner deploy', 'fingerprint': 'SHA256:Qe7Rt2Yu9Io4Pa1Sd6Fg3Hj8Kl5Zx0Cv'},
+      {'id': 1, 'uuid': 'k1', 'name': 'localhost key', 'fingerprint': 'SHA256:3v8kL0Pq2mB9xY7cT4rE1wN6uH5gJ0aZ'},
+      {'id': 2, 'uuid': 'k2', 'name': 'hetzner deploy', 'fingerprint': 'SHA256:Qe7Rt2Yu9Io4Pa1Sd6Fg3Hj8Kl5Zx0Cv'},
     ];
   } else if (path.endsWith('/applications/a1/logs')) {
     body = {
@@ -520,9 +528,41 @@ void main() {
       _fakeApi,
     );
   });
-  // The key list never answers: the dialog's loading state.
+  testWidgets('server toc dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'server_toc_dark',
+        () => const ServerEditorPage(uuid: 's1'),
+        then: () async {
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(CoolTocScrollView.barKey));
+        },
+      ),
+      _fakeApi,
+    );
+  });
+  testWidgets('server actions dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'server_actions_dark',
+        () => const ServerEditorPage(uuid: 's1'),
+        then: () async {
+          await tester.tap(find.byKey(CoolTocScrollView.barKey));
+          await tester.pumpAndSettle();
+          await tester.tap(find.descendant(of: find.byType(CoolTocScrollView), matching: find.text('Other')).last);
+          await tester.pumpAndSettle();
+        },
+      ),
+      _fakeApi,
+    );
+  });
+  // The picker's key list never answers: the dialog's loading state.
   testWidgets('server keys loading dark', (tester) async {
     _keysHold = Completer<void>();
+    _keyListCalls = 0;
     addTearDown(() => _keysHold = null);
     await http.runWithClient(
       () => _shoot(
