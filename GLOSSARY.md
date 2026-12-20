@@ -14,6 +14,12 @@ _Avoid_: host, node, machine
 Something Coolify runs on a **Server**: an application, a database or a service.
 _Avoid_: app (for all three), deployment, workload
 
+### The instance
+
+**Connection**:
+The link from the app to one Coolify instance: the saved address and API token, and the one shared client that talks to it. Pages get it from the **Coolify scope** above them; tests put a fixed one there.
+_Avoid_: session, API client (a page never builds one)
+
 ### Editing
 
 **Draft**:

@@ -11,7 +11,7 @@ import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/fcm_client_service.dart';
 import '../core/services/push_target.dart';
-import '../core/services/coolify_client_service.dart';
+import '../core/services/coolify_connection.dart';
 import '../core/services/credentials_service.dart';
 import '../core/services/preferences_service.dart';
 import '../core/services/update_service.dart';
@@ -22,7 +22,10 @@ import '../theme.dart';
 import 'push_navigation.dart';
 
 class CoolifyApp extends StatefulWidget {
-  const CoolifyApp({super.key});
+  const CoolifyApp({super.key, required this.connection});
+
+  /// The instance the app talks to.
+  final CoolifyConnection connection;
 
   @override
   State<CoolifyApp> createState() => _CoolifyAppState();
@@ -45,7 +48,7 @@ class _CoolifyAppState extends State<CoolifyApp> {
   @override
   Widget build(BuildContext context) {
     return CoolifyScope(
-      connection: CoolifyClientService.shared,
+      connection: widget.connection,
       child: ShadApp(
         title: 'Coolify Mobile',
         debugShowCheckedModeBanner: false,

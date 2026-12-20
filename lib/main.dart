@@ -6,7 +6,7 @@ import 'package:http/io_client.dart';
 import 'package:flutter/services.dart';
 
 import 'app/app.dart';
-import 'core/services/coolify_client_service.dart';
+import 'core/services/coolify_connection.dart';
 import 'core/services/fcm_client_service.dart';
 import 'core/services/preferences_service.dart';
 import 'core/utils/env_loader.dart';
@@ -17,13 +17,15 @@ Future<void> main() async {
   await loadEnv();
   await PreferencesService.instance.init();
 
-  CoolifyClientService.httpClientFactory = () => IOClient(
-    HttpClient()
-      // Pages that load per application (the dashboard) queue on a few
-      // connections instead of opening a TLS connection per request.
-      ..maxConnectionsPerHost = 6
-      // Long enough to come back to a page without a new handshake.
-      ..idleTimeout = const Duration(seconds: 60),
+  final connection = CoolifyConnection(
+    httpClientFactory: () => IOClient(
+      HttpClient()
+        // Pages that load per application (the dashboard) queue on a few
+        // connections instead of opening a TLS connection per request.
+        ..maxConnectionsPerHost = 6
+        // Long enough to come back to a page without a new handshake.
+        ..idleTimeout = const Duration(seconds: 60),
+    ),
   );
 
   // Firebase must not hold back the first frame; a tap that started the app
@@ -32,5 +34,5 @@ Future<void> main() async {
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-  runApp(const CoolifyApp());
+  runApp(CoolifyApp(connection: connection));
 }

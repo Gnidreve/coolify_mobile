@@ -48,8 +48,9 @@ class _TeamBadgeState extends State<TeamBadge> {
   /// A failed lookup must not break the dropdown, the current team stays.
   Future<List<String>> _safeLoad() async {
     try {
-      final connection = CoolifyScope.of(context);
-      return await (widget.loadTeams ?? () => _loadTeamNames(connection))();
+      final loader =
+          widget.loadTeams ?? (() => _loadTeamNames(CoolifyScope.of(context)));
+      return await loader();
     } catch (_) {
       return const [];
     }
