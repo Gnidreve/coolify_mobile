@@ -38,6 +38,7 @@ void main() {
       body = {
         'uuid': 's1',
         'name': 'localhost',
+        'description': 'the box under the desk',
         'ip': 'host.docker.internal',
         'port': 22,
         'user': 'root',
@@ -173,6 +174,49 @@ void main() {
       await tester.tap(find.text('Save'));
       await settle(tester);
       expect(patched, {'connection_timeout': 30});
+    }, fakeApi);
+  });
+
+  Future<void> typeInto(WidgetTester tester, String id, String text) async {
+    final field = find.byWidgetPredicate(
+      (widget) => widget is ShadInputFormField && widget.id == id,
+    );
+    await tester.ensureVisible(field);
+    await tester.enterText(
+      find.descendant(of: field, matching: find.byType(EditableText)),
+      text,
+    );
+    await tester.pump();
+  }
+
+  testWidgets('emptying a field clears it with null, as the API takes it', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await pumpPage(tester);
+      await typeInto(tester, 'description', '');
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      expect(patched, {'description': null});
+    }, fakeApi);
+  });
+
+  testWidgets('a number that is none or an empty name stays on the page', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await pumpPage(tester);
+      await typeInto(tester, 'connection_timeout', 'soon');
+      await typeInto(tester, 'name', '');
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      expect(patched, isNull);
+      expect(
+        find.textContaining('Connection timeout (seconds) must be a whole'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Name must not be empty.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
     }, fakeApi);
   });
 

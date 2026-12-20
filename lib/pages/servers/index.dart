@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/draft_controllers.dart';
+import '../../core/utils/draft.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../../design/cool_toc.dart';
@@ -209,13 +211,48 @@ const _compressionLevels = [
 ];
 
 class _ServerEditorPageState extends State<ServerEditorPage> {
-  /// Text fields by their key in `PATCH /servers/{uuid}`.
-  static const _textKeys = [
-    'name',
-    'description',
-    'ip',
-    'port',
-    'user',
+  /// The fields of `PATCH /servers/{uuid}` this page edits. Only the first
+  /// block can be emptied: a server cannot do without the rest.
+  static final _fields = [
+    for (final key in const [
+      'description',
+      'wildcard_domain',
+      'public_ipv4',
+      'public_ipv6',
+    ])
+      _draftField(key, DraftType.text, Blank.toNull),
+    for (final key in const [
+      'name',
+      'ip',
+      'user',
+      'server_disk_usage_check_frequency',
+      'server_timezone',
+      'proxy_type',
+      'server_role',
+    ])
+      _draftField(key, DraftType.text),
+    for (final key in const [
+      'port',
+      'connection_timeout',
+      'concurrent_builds',
+      'dynamic_timeout',
+      'deployment_queue_limit',
+      'server_disk_usage_notification_threshold',
+      'server_disk_usage_notification_interval_hours',
+      'backup_compression_cpu_percentage',
+    ])
+      _draftField(key, DraftType.integer),
+    _draftField('is_terminal_enabled', DraftType.boolean),
+  ];
+
+  static DraftField _draftField(
+    String key,
+    DraftType type, [
+    Blank blank = Blank.error,
+  ]) => DraftField(key, type, blank: blank, label: _label(key));
+
+  /// Under `settings` in the answer of `GET /servers/{uuid}`.
+  static const _settingsKeys = [
     'connection_timeout',
     'wildcard_domain',
     'public_ipv4',
@@ -228,26 +265,6 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     'server_disk_usage_notification_interval_hours',
     'server_timezone',
   ];
-
-  /// Sent as numbers.
-  static const _intKeys = {
-    'port',
-    'connection_timeout',
-    'concurrent_builds',
-    'dynamic_timeout',
-    'deployment_queue_limit',
-    'server_disk_usage_notification_threshold',
-    'server_disk_usage_notification_interval_hours',
-    'backup_compression_cpu_percentage',
-  };
-
-  /// Cleared with null rather than an empty string.
-  static const _nullableKeys = {
-    'description',
-    'wildcard_domain',
-    'public_ipv4',
-    'public_ipv6',
-  };
 
   /// What creating a server accepts; the rest is set once it exists.
   static const _createKeys = {
@@ -263,18 +280,24 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   /// A change to these validates the connection again.
   static const _connectionKeys = {'ip', 'port', 'user'};
 
-  final _controllers = {
-    for (final key in _textKeys) key: TextEditingController(),
+  /// A new server starts with these; the rest is empty.
+  static const _newServer = <String, Object?>{
+    'port': '22',
+    'user': 'root',
+    'proxy_type': 'traefik',
+    'server_role': 'both',
+    'is_terminal_enabled': true,
   };
-  String _proxyType = 'traefik';
-  String _serverRole = 'both';
-  String _compression = '';
-  bool _terminalEnabled = true;
+
+  late final Draft _draft = Draft(_fields, initial: _newServer);
+  late final DraftControllers _controllers = DraftControllers(
+    _draft,
+    onChanged: _onChanged,
+  );
 
   bool _loading = true;
   bool _saving = false;
   String? _error;
-  Map<String, String> _initial = const {};
 
   /// The server names its key by numeric id; the key list maps it to a name.
   int? _initialKeyId;
@@ -283,15 +306,6 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   bool _loadingSelectedKey = false;
   String? _busyAction;
 
-  Map<String, String> get _current => {
-    for (final entry in _controllers.entries)
-      entry.key: entry.value.text.trim(),
-    'proxy_type': _proxyType,
-    'server_role': _serverRole,
-    'backup_compression_cpu_percentage': _compression,
-    'is_terminal_enabled': '$_terminalEnabled',
-  };
-
   bool get _keyChanged {
     final key = _selectedKey;
     if (key == null) return false;
@@ -299,34 +313,18 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     return key.uuid != _initialKeyUuid;
   }
 
-  Iterable<String> get _changedKeys {
-    final current = _current;
-    return current.keys.where((key) => current[key] != (_initial[key] ?? ''));
-  }
-
-  bool get _isDirty => _keyChanged || _changedKeys.isNotEmpty;
+  /// A new server can always be saved: the form checks it.
+  bool get _isDirty => !widget.isEditing || _keyChanged || _draft.isDirty;
 
   @override
   void initState() {
     super.initState();
-    for (final controller in _controllers.values) {
-      controller.addListener(_onChanged);
-    }
-    _initial = {
-      ..._current,
-      // A new server starts empty but for these defaults.
-      for (final key in _textKeys) key: '',
-    };
-    _controllers['port']!.text = '22';
-    _controllers['user']!.text = 'root';
     _load();
   }
 
   @override
   void dispose() {
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
+    _controllers.dispose();
     super.dispose();
   }
 
@@ -354,10 +352,10 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
       String text(Object? value) => value == null ? '' : '$value';
 
-      final values = <String, String>{
+      final values = <String, Object?>{
         for (final key in ['name', 'description', 'ip', 'port', 'user'])
-          key: text(json[key]),
-        for (final key in _textKeys.skip(5)) key: text(settings[key]),
+          key: json[key],
+        for (final key in _settingsKeys) key: settings[key],
       };
       // The API answers the proxy as `proxy.type` (e.g. TRAEFIK) and takes
       // it back as lowercase `proxy_type`.
@@ -372,14 +370,15 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
           ? 'build'
           : 'both';
 
-      for (final entry in values.entries) {
-        _controllers[entry.key]!.text = entry.value;
-      }
-      _proxyType = proxyType;
-      _serverRole = role;
-      _compression = text(settings['backup_compression_cpu_percentage']);
-      _terminalEnabled = settings['is_terminal_enabled'] != false;
-      _initial = _current;
+      _draft.load({
+        ...values,
+        'proxy_type': proxyType,
+        'server_role': role,
+        'backup_compression_cpu_percentage':
+            settings['backup_compression_cpu_percentage'],
+        'is_terminal_enabled': settings['is_terminal_enabled'] != false,
+      });
+      _controllers.pull();
 
       _initialKeyId = json['private_key_id'] is int
           ? json['private_key_id'] as int
@@ -442,45 +441,17 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   }
 
   /// The body for the API: only what changed, typed as the API wants it.
-  /// Returns null and shows a toast when a number does not parse.
+  /// Returns null and shows a toast when a value is not valid.
   Map<String, Object?>? _body() {
-    final current = _current;
-    final keys = widget.isEditing
-        ? _changedKeys.toList()
-        : current.keys
-              .where((key) => _createKeys.contains(key))
-              .where((key) => current[key]!.isNotEmpty)
-              .toList();
-    final body = <String, Object?>{};
-    for (final key in keys) {
-      final value = current[key]!;
-      if (_intKeys.contains(key)) {
-        final number = int.tryParse(value);
-        if (number == null) {
-          AppToast.error(
-            context,
-            '${_label(key)} must be a whole number.',
-            title: 'Validation failed',
-          );
-          return null;
-        }
-        body[key] = number;
-      } else if (key == 'is_terminal_enabled') {
-        body[key] = value == 'true';
-      } else if (value.isEmpty && _nullableKeys.contains(key)) {
-        body[key] = null;
-      } else if (value.isEmpty) {
-        // An empty name, timezone or cron expression is rejected.
-        AppToast.error(
-          context,
-          '${_label(key)} must not be empty.',
-          title: 'Validation failed',
-        );
-        return null;
-      } else {
-        body[key] = value;
-      }
+    final changes = _draft.changeSet(
+      creating: !widget.isEditing,
+      only: widget.isEditing ? null : _createKeys,
+    );
+    if (!changes.isValid) {
+      AppToast.error(context, changes.message, title: 'Validation failed');
+      return null;
     }
+    final body = {...changes.body};
     final key = _selectedKey;
     if (_keyChanged || (!widget.isEditing && key != null)) {
       body['private_key_uuid'] = key!.uuid;
@@ -517,6 +488,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             body,
             UpdateServerByUuidRequest.fromJson,
             (request) => request.toJson(),
+            explicitNulls: true,
           ),
         );
       } else {
@@ -562,7 +534,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   }
 
   Future<void> _delete() async {
-    final name = _controllers['name']!.text.trim();
+    final name = _draft.text('name').trim();
     final confirmed = await showShadDialog<bool>(
       context: context,
       builder: (context) => ShadDialog.alert(
@@ -618,6 +590,8 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     'server_disk_usage_notification_interval_hours' =>
       'Disk usage notification interval (hours)',
     'server_timezone' => 'Timezone',
+    'proxy_type' => 'Proxy type',
+    'server_role' => 'Server role',
     'backup_compression_cpu_percentage' => 'Backup compression CPU limit',
     _ => key,
   };
@@ -918,9 +892,9 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
         child: _fieldsCard('Proxy', [
           _select(
             'Proxy type',
-            _proxyType,
+            _draft.text('proxy_type'),
             _proxyTypes,
-            (value) => _proxyType = value,
+            (value) => _draft['proxy_type'] = value,
             info: editing
                 ? 'Changing it starts the new proxy on the server and needs '
                       'a token with the deploy permission.'
@@ -959,9 +933,9 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
         child: _fieldsCard('Builds', [
           _select(
             'Server role',
-            _serverRole,
+            _draft.text('server_role'),
             _serverRoles,
-            (value) => _serverRole = value,
+            (value) => _draft['server_role'] = value,
             info:
                 'Whether the server runs deployments, builds for other '
                 'servers, or both. A server with resources cannot be set '
@@ -1011,15 +985,15 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             ),
             _select(
               'Backup compression CPU limit',
-              _compression,
+              _draft.text('backup_compression_cpu_percentage'),
               _compressionLevels,
-              (value) => _compression = value,
+              (value) => _draft['backup_compression_cpu_percentage'] = value,
               info: 'Share of the CPU that backup compression may use.',
             ),
             _switch(
               'Terminal access',
-              _terminalEnabled,
-              (value) => _terminalEnabled = value,
+              _draft.flag('is_terminal_enabled'),
+              (value) => _draft['is_terminal_enabled'] = value,
               info: 'Allows the terminal for this server in Coolify.',
             ),
           ]),
