@@ -33,6 +33,12 @@ class FakeCoolify {
   /// Every request that arrived, oldest first.
   final List<http.Request> requests = [];
 
+  /// The requests that change something (everything but `GET`).
+  List<http.Request> get writes => [
+    for (final request in requests)
+      if (request.method != 'GET') request,
+  ];
+
   /// The requests no route answered; those got a 404.
   final List<http.Request> unhandled = [];
 

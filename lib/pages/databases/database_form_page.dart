@@ -6,7 +6,7 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/draft_controllers.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_widgets.dart';
@@ -278,7 +278,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final database = await api.getDatabase(widget.databaseUuid!);
       if (!mounted) return;
       _draft.load({
@@ -320,7 +320,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     setState(() => _saving = true);
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       if (widget.isEditing) {
         await api.databases.updateDatabaseByUuid(
           widget.databaseUuid!,

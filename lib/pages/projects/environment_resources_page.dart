@@ -6,7 +6,7 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/resource_icon_tile.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/services/favicon_service.dart';
 import '../../core/services/service_logo_service.dart';
 import '../../design/coolify_tokens.dart';
@@ -70,7 +70,7 @@ class _ProjectEnvironmentResourcesPageState
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       // Four independent lists: one round trip instead of four in a row.
       final applicationsCall = api.applications.listApplications();
       final databasesCall = api.listDatabases();

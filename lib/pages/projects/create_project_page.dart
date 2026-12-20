@@ -5,7 +5,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../design/coolify_widgets.dart';
 
 class CreateProjectPage extends StatefulWidget {
@@ -38,7 +38,7 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
     setState(() => _saving = true);
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       await api.projects.createProject(
         CreateProjectRequest(
           name: name,

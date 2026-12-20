@@ -3,80 +3,52 @@ import 'dart:convert';
 import 'package:coolify_mobile/pages/projects/index.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'support/fake_coolify.dart';
+
 void main() {
-  final requests = <http.Request>[];
-
-  http.Response json(Object body) => http.Response(
-    jsonEncode(body),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-
-  http.Client fakeApi() => MockClient((request) async {
-    requests.add(request);
-    final path = request.url.path;
-    if (request.method == 'PATCH' && path.endsWith('/projects/p2')) {
-      return http.Response(
-        jsonEncode({'uuid': 'p2'}),
-        201,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    if (path.endsWith('/projects')) {
-      return json([
-        {'id': 1, 'uuid': 'p1', 'name': 'ultrasonic.wiki', 'description': ''},
-        {
-          'id': 2,
-          'uuid': 'p2',
-          'name': 'Everding IT',
-          'description': 'Dieses Projekt umfasst alles.',
-        },
-      ]);
-    }
-    if (path.endsWith('/projects/p1/environments')) {
-      return json([
-        {'id': 10, 'name': 'production', 'uuid': 'e10'},
-      ]);
-    }
-    if (path.endsWith('/projects/p2/environments')) {
-      return json([
-        {'id': 20, 'name': 'everding.it', 'uuid': 'e20'},
-        {'id': 21, 'name': 'webseite.plus', 'uuid': 'e21'},
-      ]);
-    }
-    if (path.endsWith('/resources')) {
-      return json([
-        {'uuid': 'a', 'name': 'a', 'type': 'application', 'environment_id': 10},
-        {'uuid': 'b', 'name': 'b', 'type': 'service', 'environment_id': 20},
-        {'uuid': 'c', 'name': 'c', 'type': 'application', 'environment_id': 21},
-        {
-          'uuid': 'd',
-          'name': 'd',
-          'type': 'standalone-redis',
-          'environment_id': 21,
-        },
-        {'uuid': 'e', 'name': 'e', 'type': 'application', 'environment_id': 99},
-      ]);
-    }
-    return http.Response('not found', 404);
+  final coolify = FakeCoolify({
+    'PATCH /projects/p2': (_) => FakeCoolify.json({'uuid': 'p2'}, 201),
+    'GET /projects': (_) => FakeCoolify.json([
+      {'id': 1, 'uuid': 'p1', 'name': 'ultrasonic.wiki', 'description': ''},
+      {
+        'id': 2,
+        'uuid': 'p2',
+        'name': 'Everding IT',
+        'description': 'Dieses Projekt umfasst alles.',
+      },
+    ]),
+    'GET /projects/p1/environments': (_) => FakeCoolify.json([
+      {'id': 10, 'name': 'production', 'uuid': 'e10'},
+    ]),
+    'GET /projects/p2/environments': (_) => FakeCoolify.json([
+      {'id': 20, 'name': 'everding.it', 'uuid': 'e20'},
+      {'id': 21, 'name': 'webseite.plus', 'uuid': 'e21'},
+    ]),
+    'GET /resources': (_) => FakeCoolify.json([
+      {'uuid': 'a', 'name': 'a', 'type': 'application', 'environment_id': 10},
+      {'uuid': 'b', 'name': 'b', 'type': 'service', 'environment_id': 20},
+      {'uuid': 'c', 'name': 'c', 'type': 'application', 'environment_id': 21},
+      {
+        'uuid': 'd',
+        'name': 'd',
+        'type': 'standalone-redis',
+        'environment_id': 21,
+      },
+      {'uuid': 'e', 'name': 'e', 'type': 'application', 'environment_id': 99},
+    ]),
   });
 
   Future<void> pumpPage(WidgetTester tester) async {
-    requests.clear();
-    FlutterSecureStorage.setMockInitialValues({
-      'coolify_base_url': 'https://coolify.test',
-      'coolify_api_token': 'token',
-    });
+    coolify.requests.clear();
     await tester.pumpWidget(
-      ShadApp(
-        theme: buildLightTheme(),
-        home: const Scaffold(body: ProjectsPage()),
+      coolify.scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          home: const Scaffold(body: ProjectsPage()),
+        ),
       ),
     );
     await tester.runAsync(
@@ -88,7 +60,7 @@ void main() {
   testWidgets('shows title, New Project, search and sort in one row', (
     tester,
   ) async {
-    await http.runWithClient(() => pumpPage(tester), fakeApi);
+    await pumpPage(tester);
 
     expect(find.text('Projects'), findsOneWidget);
     expect(find.text('New Project'), findsOneWidget);
@@ -107,7 +79,7 @@ void main() {
   testWidgets('cards show description, environment and resource counts', (
     tester,
   ) async {
-    await http.runWithClient(() => pumpPage(tester), fakeApi);
+    await pumpPage(tester);
 
     expect(find.text('Dieses Projekt umfasst alles.'), findsOneWidget);
     expect(find.text('1 environment · 1 resource'), findsOneWidget);
@@ -117,7 +89,7 @@ void main() {
   });
 
   testWidgets('sorts by name and filters with the search', (tester) async {
-    await http.runWithClient(() => pumpPage(tester), fakeApi);
+    await pumpPage(tester);
 
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(top('Everding IT'), lessThan(top('ultrasonic.wiki')));
@@ -137,7 +109,7 @@ void main() {
   testWidgets('offers the four sort options and sorts by counts', (
     tester,
   ) async {
-    await http.runWithClient(() => pumpPage(tester), fakeApi);
+    await pumpPage(tester);
 
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
 
@@ -171,27 +143,24 @@ void main() {
   });
 
   testWidgets('the gear edits name and description via PATCH', (tester) async {
-    await http.runWithClient(() async {
-      await pumpPage(tester);
+    await pumpPage(tester);
 
-      await tester.tap(find.byTooltip('Edit project').first);
-      await tester.pumpAndSettle();
-      expect(find.text('Edit project'), findsWidgets);
+    await tester.tap(find.byTooltip('Edit project').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit project'), findsWidgets);
 
-      final fields = find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(EditableText),
-      );
-      await tester.enterText(fields.first, 'Everding IT GmbH');
-      await tester.tap(find.text('Save'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
-      await tester.pumpAndSettle();
-    }, fakeApi);
+    final fields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(fields.first, 'Everding IT GmbH');
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
 
-    final patch = requests.singleWhere((r) => r.method == 'PATCH');
-    expect(patch.url.path, endsWith('/projects/p2'));
+    final patch = coolify.sent('PATCH /projects/p2').single;
     final body = jsonDecode(patch.body) as Map<String, dynamic>;
     expect(body['name'], 'Everding IT GmbH');
     expect(body['description'], 'Dieses Projekt umfasst alles.');
@@ -200,13 +169,11 @@ void main() {
   testWidgets('"+" asks for the environment when there are several', (
     tester,
   ) async {
-    await http.runWithClient(() async {
-      await pumpPage(tester);
+    await pumpPage(tester);
 
-      // sorted A-Z: Everding IT (2 environments) first
-      await tester.tap(find.byTooltip('Add resource').first);
-      await tester.pumpAndSettle();
-    }, fakeApi);
+    // sorted A-Z: Everding IT (2 environments) first
+    await tester.tap(find.byTooltip('Add resource').first);
+    await tester.pumpAndSettle();
 
     expect(find.text('Add resource to environment'), findsOneWidget);
     expect(find.text('everding.it'), findsOneWidget);
@@ -214,7 +181,7 @@ void main() {
   });
 
   testWidgets('there is no delete action anywhere on the page', (tester) async {
-    await http.runWithClient(() => pumpPage(tester), fakeApi);
+    await pumpPage(tester);
 
     expect(find.textContaining('Delete'), findsNothing);
     expect(find.byIcon(LucideIcons.trash2), findsNothing);

@@ -8,7 +8,7 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/coolify_primary_button.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../components/resource_card.dart';
 import '../../components/state_views.dart';
 import 'create_environment_resource_page.dart';
@@ -74,7 +74,7 @@ class ProjectsPageState extends State<ProjectsPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       // Counts are a nicety: if they fail the list still shows the projects.
       // Requested alongside the projects, not after them.
       final resourcesCall = api.resources
@@ -168,7 +168,7 @@ class ProjectsPageState extends State<ProjectsPage> {
     try {
       var environments = summary.environments;
       if (environments == null) {
-        final api = await CoolifyClientService.createClient();
+        final api = await CoolifyScope.of(context).client();
         environments =
             await api.projects.getEnvironments(summary.project.uuid ?? '') ??
             const <Environment>[];
@@ -269,7 +269,7 @@ class ProjectsPageState extends State<ProjectsPage> {
               saving = true;
             });
             try {
-              final api = await CoolifyClientService.createClient();
+              final api = await CoolifyScope.of(context).client();
               await api.projects.updateProjectByUuid(
                 summary.project.uuid ?? '',
                 CreateProjectRequest(
@@ -568,7 +568,7 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final environments =
           await api.projects.getEnvironments(widget.project.uuid ?? '') ??
           const <Environment>[];
@@ -619,7 +619,7 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
               setState(() => _creatingEnvironment = true);
 
               try {
-                final api = await CoolifyClientService.createClient();
+                final api = await CoolifyScope.of(context).client();
                 await api.projects.createEnvironment(
                   widget.project.uuid ?? '',
                   CreateEnvironmentRequest(name: name),

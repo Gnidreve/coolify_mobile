@@ -5,22 +5,15 @@ import 'package:coolify_mobile/pages/projects/application_create_page.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_selection.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-void main() {
-  final sent = <http.Request>[];
+import 'support/fake_coolify.dart';
 
-  http.Client fakeApi() => MockClient((request) async {
-    if (request.method != 'GET') sent.add(request);
-    return http.Response(
-      jsonEncode({'uuid': 'new1'}),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
+void main() {
+  final coolify = FakeCoolify({
+    'POST /applications/*': (_) => FakeCoolify.json({'uuid': 'new1'}),
+    'POST /services': (_) => FakeCoolify.json({'uuid': 'new1'}),
   });
 
   final placement = const ResourcePlacement(
@@ -32,24 +25,22 @@ void main() {
   );
 
   Future<void> pump(WidgetTester tester, ApplicationCreateType type) async {
-    sent.clear();
-    FlutterSecureStorage.setMockInitialValues({
-      'coolify_base_url': 'https://coolify.test',
-      'coolify_api_token': 'token',
-    });
+    coolify.requests.clear();
     tester.view.physicalSize = const Size(1080, 12000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      ShadApp(
-        theme: buildLightTheme(),
-        builder: (context, child) => ShadSonner(child: child!),
-        home: ApplicationCreatePage(
-          type: type,
-          projectUuid: 'p1',
-          projectName: 'shop',
-          environment: Environment(uuid: 'e1', name: 'production'),
-          placement: placement,
+      coolify.scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          builder: (context, child) => ShadSonner(child: child!),
+          home: ApplicationCreatePage(
+            type: type,
+            projectUuid: 'p1',
+            projectName: 'shop',
+            environment: Environment(uuid: 'e1', name: 'production'),
+            placement: placement,
+          ),
         ),
       ),
     );
@@ -62,15 +53,13 @@ void main() {
   );
 
   Future<void> tapCreate(WidgetTester tester) async {
-    await http.runWithClient(() async {
-      await tester.ensureVisible(find.text('Create'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Create'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pump();
-    }, fakeApi);
+    await tester.ensureVisible(find.text('Create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
   }
 
   const fixed = {
@@ -102,9 +91,9 @@ void main() {
     await tester.enterText(input('git_repository'), 'https://github.com/a/b');
     await tapCreate(tester);
 
-    expect(sent, hasLength(1));
-    expect(sent.single.url.path, '/api/v1/applications/public');
-    expect(jsonDecode(sent.single.body), {
+    expect(coolify.writes, hasLength(1));
+    expect(coolify.writes.single.url.path, '/api/v1/applications/public');
+    expect(jsonDecode(coolify.writes.single.body), {
       ...fixed,
       ...flags,
       'name': 'web',
@@ -126,8 +115,8 @@ void main() {
     await tester.enterText(input('docker_registry_image_name'), 'nginx');
     await tapCreate(tester);
 
-    expect(sent.single.url.path, '/api/v1/applications/dockerimage');
-    expect(jsonDecode(sent.single.body), {
+    expect(coolify.writes.single.url.path, '/api/v1/applications/dockerimage');
+    expect(jsonDecode(coolify.writes.single.body), {
       ...fixed,
       ...{...flags}
         ..remove('is_static')
@@ -144,7 +133,7 @@ void main() {
     await tester.enterText(input('name'), 'web');
     await tapCreate(tester);
 
-    expect(sent, isEmpty);
+    expect(coolify.writes, isEmpty);
     expect(find.textContaining('Git Repository'), findsWidgets);
     await tester.pump(const Duration(seconds: 10));
   });

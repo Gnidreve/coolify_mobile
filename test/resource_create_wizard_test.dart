@@ -6,14 +6,20 @@ import 'package:coolify_mobile/pages/projects/application_create_page.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'support/fake_coolify.dart';
+
 void main() {
-  final posts = <http.Request>[];
+  late FakeCoolify coolify;
+
+  /// What the wizard created, oldest first.
+  List<http.Request> posts() => [
+    for (final request in coolify.requests)
+      if (request.method == 'POST') request,
+  ];
 
   Map<String, dynamic> server(
     String uuid,
@@ -41,64 +47,53 @@ void main() {
 
   /// Two usable servers by default; [servers] and [destinations] replace
   /// the answers of those endpoints.
-  http.Client fakeApi({
+  FakeCoolify newCoolify({
     List<Map<String, dynamic>>? servers,
     List<Map<String, dynamic>>? destinations,
-  }) => MockClient((request) async {
-    final path = request.url.path;
-    Object? body;
-    if (request.method == 'POST') {
-      posts.add(request);
-      body = {'uuid': 'new'};
-    } else if (path.endsWith('/servers')) {
-      body =
-          servers ??
+  }) => FakeCoolify({
+    'POST /applications/*': (_) => FakeCoolify.json({'uuid': 'new'}, 201),
+    'POST /databases/*': (_) => FakeCoolify.json({'uuid': 'new'}, 201),
+    'POST /services': (_) => FakeCoolify.json({'uuid': 'new'}, 201),
+    'GET /servers': (_) => FakeCoolify.json(
+      servers ??
           [
             server('s1', 'localhost'),
             server('s2', 'build-box', settings: {'is_build_server': true}),
             server('s3', 'offline', settings: {'is_reachable': false}),
-          ];
-    } else if (path.endsWith('/servers/s1/destinations')) {
-      body =
-          destinations ??
+          ],
+    ),
+    'GET /servers/s1/destinations': (_) => FakeCoolify.json(
+      destinations ??
           [
             destination('d1', 'Coolify', 'coolify'),
             destination('d2', 'Internal', 'internal'),
-          ];
-    } else if (path.endsWith('/github-apps')) {
-      body = [
+          ],
+    ),
+    'GET /github-apps': (_) => FakeCoolify.json([
+      {
+        'id': 7,
+        'uuid': 'g1',
+        'name': 'Dormed GitHub',
+        'html_url': 'https://github.com',
+      },
+    ]),
+    'GET /github-apps/7/repositories': (_) => FakeCoolify.json({
+      'repositories': [
         {
-          'id': 7,
-          'uuid': 'g1',
-          'name': 'Dormed GitHub',
-          'html_url': 'https://github.com',
+          'full_name': 'Gnidreve/dormed24',
+          'private': true,
+          'default_branch': 'main',
         },
-      ];
-    } else if (path.endsWith('/github-apps/7/repositories')) {
-      body = {
-        'repositories': [
-          {
-            'full_name': 'Gnidreve/dormed24',
-            'private': true,
-            'default_branch': 'main',
-          },
-          {'full_name': 'Gnidreve/blog', 'default_branch': 'trunk'},
-        ],
-      };
-    } else if (path.endsWith('/repositories/Gnidreve/dormed24/branches')) {
-      body = {
-        'branches': [
-          {'name': 'main'},
-          {'name': 'develop'},
-        ],
-      };
-    }
-    if (body == null) return http.Response('not found', 404);
-    return http.Response(
-      jsonEncode(body),
-      request.method == 'POST' ? 201 : 200,
-      headers: {'content-type': 'application/json'},
-    );
+        {'full_name': 'Gnidreve/blog', 'default_branch': 'trunk'},
+      ],
+    }),
+    'GET /github-apps/7/repositories/Gnidreve/dormed24/branches': (_) =>
+        FakeCoolify.json({
+          'branches': [
+            {'name': 'main'},
+            {'name': 'develop'},
+          ],
+        }),
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -113,34 +108,37 @@ void main() {
     WidgetTester tester, {
     ApplicationCreateType? application,
     DatabaseServiceType? database,
+    List<Map<String, dynamic>>? servers,
+    List<Map<String, dynamic>>? destinations,
   }) async {
-    FlutterSecureStorage.setMockInitialValues({
-      'coolify_base_url': 'https://coolify.test',
-      'coolify_api_token': 'token',
-    });
-    posts.clear();
+    coolify = newCoolify(servers: servers, destinations: destinations);
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      ShadApp(
-        theme: buildLightTheme(),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<bool>(
-                    builder: (_) => ResourceCreateWizard(
-                      applicationType: application,
-                      databaseType: database,
-                      projectUuid: 'p1',
-                      projectName: 'Shop',
-                      environment: Environment(uuid: 'e1', name: 'production'),
+      coolify.scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => ResourceCreateWizard(
+                        applicationType: application,
+                        databaseType: database,
+                        projectUuid: 'p1',
+                        projectName: 'Shop',
+                        environment: Environment(
+                          uuid: 'e1',
+                          name: 'production',
+                        ),
+                      ),
                     ),
                   ),
+                  child: const Text('Open'),
                 ),
-                child: const Text('Open'),
               ),
             ),
           ),
@@ -154,46 +152,47 @@ void main() {
   testWidgets('GitHub App: destination, app and repository before the form', (
     tester,
   ) async {
-    await http.runWithClient(() async {
-      await openWizard(
-        tester,
-        application: ApplicationCreateType.privateGithubApp,
-      );
+    await openWizard(
+      tester,
+      application: ApplicationCreateType.privateGithubApp,
+    );
 
-      // localhost is the only usable server, so the wizard starts at the
-      // destination; build and unreachable servers are no choice.
-      expect(find.text('Select a server'), findsNothing);
-      expect(find.text('Select a destination'), findsOneWidget);
-      expect(find.text('Network: coolify'), findsOneWidget);
-      expect(find.text('Network: internal'), findsOneWidget);
+    // localhost is the only usable server, so the wizard starts at the
+    // destination; build and unreachable servers are no choice.
+    expect(find.text('Select a server'), findsNothing);
+    expect(find.text('Select a destination'), findsOneWidget);
+    expect(find.text('Network: coolify'), findsOneWidget);
+    expect(find.text('Network: internal'), findsOneWidget);
 
-      await tester.tap(find.text('Coolify'));
-      await settle(tester);
-      expect(find.text('Choose GitHub App'), findsOneWidget);
+    await tester.tap(find.text('Coolify'));
+    await settle(tester);
+    expect(find.text('Choose GitHub App'), findsOneWidget);
 
-      await tester.tap(find.text('Dormed GitHub'));
-      await settle(tester);
-      expect(find.text('Choose repository'), findsOneWidget);
-      expect(find.text('Private'), findsOneWidget);
+    await tester.tap(find.text('Dormed GitHub'));
+    await settle(tester);
+    expect(find.text('Choose repository'), findsOneWidget);
+    expect(find.text('Private'), findsOneWidget);
 
-      await tester.tap(find.text('Gnidreve/dormed24'));
-      await settle(tester);
+    await tester.tap(find.text('Gnidreve/dormed24'));
+    await settle(tester);
 
-      // The form shows the picks read-only and has no UUID fields.
-      expect(find.byType(ApplicationCreatePage), findsOneWidget);
-      expect(find.text('localhost'), findsOneWidget);
-      expect(find.text('coolify'), findsOneWidget);
-      expect(find.text('Gnidreve/dormed24'), findsOneWidget);
-      expect(find.textContaining('UUID'), findsNothing);
-      expect(find.text('Server Uuid'), findsNothing);
+    // The form shows the picks read-only and has no UUID fields.
+    expect(find.byType(ApplicationCreatePage), findsOneWidget);
+    expect(find.text('localhost'), findsOneWidget);
+    expect(find.text('coolify'), findsOneWidget);
+    expect(find.text('Gnidreve/dormed24'), findsOneWidget);
+    expect(find.textContaining('UUID'), findsNothing);
+    expect(find.text('Server Uuid'), findsNothing);
 
-      await tester.tap(find.text('Create'));
-      await settle(tester);
-    }, fakeApi);
+    await tester.tap(find.text('Create'));
+    await settle(tester);
 
-    expect(posts, hasLength(1));
-    expect(posts.single.url.path, endsWith('/applications/private-github-app'));
-    final body = jsonDecode(posts.single.body) as Map<String, dynamic>;
+    expect(posts(), hasLength(1));
+    expect(
+      posts().single.url.path,
+      endsWith('/applications/private-github-app'),
+    );
+    final body = jsonDecode(posts().single.body) as Map<String, dynamic>;
     expect(body['server_uuid'], 's1');
     expect(body['destination_uuid'], 'd1');
     expect(body['github_app_uuid'], 'g1');
@@ -212,53 +211,50 @@ void main() {
   testWidgets('back goes to the previous step, then leaves the wizard', (
     tester,
   ) async {
-    await http.runWithClient(() async {
-      await openWizard(
-        tester,
-        application: ApplicationCreateType.privateGithubApp,
-      );
-      await tester.tap(find.text('Coolify'));
-      await settle(tester);
-      expect(find.text('Choose GitHub App'), findsOneWidget);
+    await openWizard(
+      tester,
+      application: ApplicationCreateType.privateGithubApp,
+    );
+    await tester.tap(find.text('Coolify'));
+    await settle(tester);
+    expect(find.text('Choose GitHub App'), findsOneWidget);
 
-      await tester.binding.handlePopRoute();
-      await settle(tester);
-      expect(find.text('Select a destination'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Select a destination'), findsOneWidget);
 
-      // The server step was taken automatically, so back leaves.
-      await tester.binding.handlePopRoute();
-      await settle(tester);
-      expect(find.byType(ResourceCreateWizard), findsNothing);
-      expect(find.text('Open'), findsOneWidget);
-    }, fakeApi);
+    // The server step was taken automatically, so back leaves.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(ResourceCreateWizard), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
   });
 
   testWidgets('a database with one server and network goes to the form', (
     tester,
   ) async {
-    await http.runWithClient(
-      () async {
-        await openWizard(tester, database: DatabaseServiceType.postgresql);
-
-        expect(find.byType(DatabaseFormPage), findsOneWidget);
-        expect(find.text('localhost'), findsOneWidget);
-        expect(find.text('coolify'), findsOneWidget);
-
-        await tester.tap(find.text('Create'));
-        await settle(tester);
-      },
-      () => fakeApi(
+    {
+      await openWizard(
+        tester,
+        database: DatabaseServiceType.postgresql,
         servers: [server('s1', 'localhost')],
         destinations: [
           destination('d1', 'Coolify', 'coolify'),
           // Databases cannot run on Swarm, so this is no choice.
           destination('d9', 'Swarm', 'swarm-net', type: 'swarm'),
         ],
-      ),
-    );
+      );
 
-    expect(posts.single.url.path, endsWith('/databases/postgresql'));
-    final body = jsonDecode(posts.single.body) as Map<String, dynamic>;
+      expect(find.byType(DatabaseFormPage), findsOneWidget);
+      expect(find.text('localhost'), findsOneWidget);
+      expect(find.text('coolify'), findsOneWidget);
+
+      await tester.tap(find.text('Create'));
+      await settle(tester);
+    }
+
+    expect(posts().single.url.path, endsWith('/databases/postgresql'));
+    final body = jsonDecode(posts().single.body) as Map<String, dynamic>;
     expect(body['server_uuid'], 's1');
     expect(body['destination_uuid'], 'd1');
   });
@@ -266,33 +262,29 @@ void main() {
   testWidgets('back from a form reached without steps leaves the wizard', (
     tester,
   ) async {
-    await http.runWithClient(
-      () async {
-        await openWizard(tester, database: DatabaseServiceType.redis);
-        expect(find.byType(DatabaseFormPage), findsOneWidget);
-
-        await tester.binding.handlePopRoute();
-        await settle(tester);
-        expect(find.byType(DatabaseFormPage), findsNothing);
-        expect(find.byType(ResourceCreateWizard), findsNothing);
-        expect(find.text('Open'), findsOneWidget);
-      },
-      () => fakeApi(
-        servers: [server('s1', 'localhost')],
-        destinations: [destination('d1', 'Coolify', 'coolify')],
-      ),
+    await openWizard(
+      tester,
+      database: DatabaseServiceType.redis,
+      servers: [server('s1', 'localhost')],
+      destinations: [destination('d1', 'Coolify', 'coolify')],
     );
-    expect(posts, isEmpty);
+    expect(find.byType(DatabaseFormPage), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(DatabaseFormPage), findsNothing);
+    expect(find.byType(ResourceCreateWizard), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
+    expect(posts(), isEmpty);
   });
 
   testWidgets('without a usable server the wizard says so', (tester) async {
-    await http.runWithClient(
-      () => openWizard(tester, application: ApplicationCreateType.publicGit),
-      () => fakeApi(
-        servers: [
-          server('s2', 'build-box', settings: {'is_build_server': true}),
-        ],
-      ),
+    await openWizard(
+      tester,
+      application: ApplicationCreateType.publicGit,
+      servers: [
+        server('s2', 'build-box', settings: {'is_build_server': true}),
+      ],
     );
     expect(find.text('No usable server'), findsOneWidget);
   });

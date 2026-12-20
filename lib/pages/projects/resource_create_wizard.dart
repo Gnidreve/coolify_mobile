@@ -5,7 +5,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/state_views.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../databases/database_form_page.dart';
@@ -169,7 +169,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
       _retryFrom = from;
     });
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       for (var i = from + 1; i < _sequence.length; i++) {
         final step = _sequence[i];
         await _load(api, step);

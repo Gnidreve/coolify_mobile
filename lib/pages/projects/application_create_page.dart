@@ -9,7 +9,7 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../components/domains_editor.dart';
 import '../../components/draft_controllers.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
 import 'resource_create_selection.dart';
@@ -283,7 +283,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     final parts = (widget.source.repository ?? '').split('/');
     if (appId == null || parts.length != 2) return;
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final response = await api.githubApps.loadBranches(
         appId,
         parts[0],
@@ -365,7 +365,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     setState(() => _saving = true);
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final applications = api.applications;
       await switch (widget.type) {
         ApplicationCreateType.privateGithubApp =>
