@@ -6,11 +6,11 @@ import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/pages/projects/application_config_schema.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+
+import 'support/fake_coolify.dart';
 
 void main() {
   group('normalizeDomain', () {
@@ -55,51 +55,44 @@ void main() {
     });
   });
 
-  final patches = <http.Request>[];
-
-  http.Client fakeApi() => MockClient((request) async {
-    if (request.method == 'PATCH') patches.add(request);
-    return http.Response(
-      jsonEncode({
-        'uuid': 'a1',
-        'name': 'web',
-        'build_pack': 'nixpacks',
-        'fqdn': request.method == 'PATCH'
-            ? jsonDecode(request.body)['domains']
-            : 'https://app.example.com,https://www.example.com',
-      }),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
+  final coolify = FakeCoolify({
+    '* /applications/a1': (request) => FakeCoolify.json({
+      'uuid': 'a1',
+      'name': 'web',
+      'build_pack': 'nixpacks',
+      'fqdn': request.method == 'PATCH'
+          ? jsonDecode(request.body)['domains']
+          : 'https://app.example.com,https://www.example.com',
+    }),
   });
+
+  List<http.Request> patches() => coolify.sent('PATCH /applications/a1');
 
   Future<void> pumpEditor(
     WidgetTester tester, {
     String buildPack = 'nixpacks',
   }) async {
-    FlutterSecureStorage.setMockInitialValues({
-      'coolify_base_url': 'https://coolify.test',
-      'coolify_api_token': 'token',
-    });
     tester.view.physicalSize = const Size(1080, 6000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    patches.clear();
+    coolify.requests.clear();
 
     await tester.pumpWidget(
-      ShadApp(
-        theme: buildLightTheme(),
-        builder: (context, child) => ShadSonner(child: child!),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: ApplicationConfigSectionEditor(
-              application: ApplicationDetails({
-                'uuid': 'a1',
-                'name': 'web',
-                'build_pack': buildPack,
-                'fqdn': 'https://app.example.com,https://www.example.com',
-              }),
-              groups: ApplicationConfigSchema.generalGroups,
+      coolify.scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          builder: (context, child) => ShadSonner(child: child!),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ApplicationConfigSectionEditor(
+                application: ApplicationDetails({
+                  'uuid': 'a1',
+                  'name': 'web',
+                  'build_pack': buildPack,
+                  'fqdn': 'https://app.example.com,https://www.example.com',
+                }),
+                groups: ApplicationConfigSchema.generalGroups,
+              ),
             ),
           ),
         ),
@@ -109,15 +102,13 @@ void main() {
   }
 
   Future<void> tapSave(WidgetTester tester) async {
-    await http.runWithClient(() async {
-      await tester.ensureVisible(find.text('Save'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pump();
-    }, fakeApi);
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
   }
 
   testWidgets('the field shows the primary domain and how many more', (
@@ -184,8 +175,8 @@ void main() {
     expect(find.text('Not saved'), findsOneWidget);
 
     await tapSave(tester);
-    expect(patches, hasLength(1));
-    expect(jsonDecode(patches.single.body), {
+    expect(patches(), hasLength(1));
+    expect(jsonDecode(patches().single.body), {
       'domains':
           'https://app.example.com,https://api.example.com,http://beta.example.com',
     });
@@ -205,7 +196,7 @@ void main() {
     expect(find.text('https://app.example.com'), findsOneWidget);
     expect(find.text('Not saved'), findsNothing);
     await tapSave(tester);
-    expect(patches, isEmpty);
+    expect(patches(), isEmpty);
     await tester.pump(const Duration(seconds: 10));
   });
 

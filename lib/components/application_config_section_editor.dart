@@ -3,7 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
-import '../core/services/coolify_client_service.dart';
+import 'coolify_scope.dart';
 import '../core/utils/draft.dart';
 import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
@@ -111,7 +111,7 @@ class _ApplicationConfigSectionEditorState
 
     setState(() => _saving = true);
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final updated = await api.updateApplication(
         _application.uuid,
         changes.body.cast<String, dynamic>(),

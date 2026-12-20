@@ -4,7 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_widgets.dart';
 
@@ -40,7 +40,7 @@ class _ApplicationLogsPageState extends State<ApplicationLogsPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final response = await api.applications.getApplicationLogsByUuid(
         widget.applicationUuid,
         lines: '500',

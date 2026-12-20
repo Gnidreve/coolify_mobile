@@ -3,7 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
-import '../core/services/coolify_client_service.dart';
+import 'coolify_scope.dart';
 import '../design/coolify_widgets.dart';
 
 /// The deploy actions Coolify offers for an application.
@@ -152,7 +152,7 @@ class _ApplicationActionMenuButtonState
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final apps = api.applications;
       final uuid = widget.applicationUuid;
       // `force` is Coolify's "without cache".

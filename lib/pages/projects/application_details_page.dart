@@ -6,7 +6,7 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/application_action_menu_button.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
@@ -69,7 +69,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final application = await api.getApplicationDetails(
         widget.applicationUuid,
       );

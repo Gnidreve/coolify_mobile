@@ -3,7 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/utils/relative_time.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
@@ -43,7 +43,7 @@ class _ApplicationDeploymentsPageState
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final deployments = await api.listApplicationDeployments(
         widget.application.uuid,
       );

@@ -6,7 +6,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../components/state_views.dart';
 import '../../core/utils/deployment_logs.dart';
 import '../../core/utils/relative_time.dart';
@@ -48,7 +48,7 @@ class _ApplicationDeploymentDetailsPageState
     setState(() => _error = null);
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final deployment = await api.deployments.getDeploymentByUuid(
         widget.deploymentUuid,
       );
@@ -69,7 +69,7 @@ class _ApplicationDeploymentDetailsPageState
   /// its log to the open sheet.
   Future<String?> _reloadLogs() async {
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final deployment = await api.deployments.getDeploymentByUuid(
         widget.deploymentUuid,
       );

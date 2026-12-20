@@ -8,11 +8,10 @@ import 'package:coolify_mobile/pages/projects/application_deployment_details_pag
 import 'package:coolify_mobile/pages/projects/deployment_log_sheet.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+
+import 'support/fake_coolify.dart';
 
 void main() {
   var calls = 0;
@@ -43,19 +42,17 @@ void main() {
   ]);
 
   // Details and logs come from the same call; the second answers more.
-  http.Client fakeApi() => MockClient((request) async {
-    calls++;
-    if (calls == 1) await gate.future;
-    return http.Response(
-      jsonEncode({
+  FakeCoolify newCoolify() => FakeCoolify({
+    'GET /deployments/d1': (_) async {
+      calls++;
+      if (calls == 1) await gate.future;
+      return FakeCoolify.json({
         'deployment_uuid': 'd1',
         'application_name': 'shop',
         'status': 'finished',
         'logs': logs(calls == 1 ? 6 : 7),
-      }),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
+      });
+    },
   });
 
   testWidgets('list data and skeletons first, the whole log in the sheet', (
@@ -63,27 +60,26 @@ void main() {
   ) async {
     calls = 0;
     gate = Completer<void>();
-    FlutterSecureStorage.setMockInitialValues({
-      'coolify_base_url': 'https://coolify.test',
-      'coolify_api_token': 'token',
-    });
+    final coolify = newCoolify();
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    await http.runWithClient(() async {
+    {
       await tester.pumpWidget(
-        ShadApp(
-          theme: buildLightTheme(),
-          home: ApplicationDeploymentDetailsPage(
-            deploymentUuid: 'd1',
-            parentCrumbs: const ['Dashboard', 'Deployment'],
-            // As the deployments list has it.
-            initial: ApplicationDeploymentQueue(
+        coolify.scope(
+          ShadApp(
+            theme: buildLightTheme(),
+            home: ApplicationDeploymentDetailsPage(
               deploymentUuid: 'd1',
-              applicationName: 'shop',
-              commitMessage: 'Fix checkout',
-              status: 'finished',
+              parentCrumbs: const ['Dashboard', 'Deployment'],
+              // As the deployments list has it.
+              initial: ApplicationDeploymentQueue(
+                deploymentUuid: 'd1',
+                applicationName: 'shop',
+                commitMessage: 'Fix checkout',
+                status: 'finished',
+              ),
             ),
           ),
         ),
@@ -151,6 +147,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DeploymentLogSheet), findsNothing);
       expect(find.text('Logs · 7 lines', findRichText: true), findsOneWidget);
-    }, fakeApi);
+    }
   });
 }

@@ -5,44 +5,35 @@ import 'package:coolify_mobile/components/application_config_section_editor.dart
 import 'package:coolify_mobile/pages/projects/application_config_schema.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-void main() {
-  final patches = <http.Request>[];
+import 'support/fake_coolify.dart';
 
-  http.Client fakeApi() => MockClient((request) async {
-    if (request.method == 'PATCH') patches.add(request);
-    return http.Response(
-      jsonEncode({
-        'uuid': 'a1',
-        'name': 'web',
-        'description': request.method == 'PATCH' ? 'changed' : 'old',
-      }),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
+void main() {
+  final coolify = FakeCoolify({
+    '* /applications/a1': (request) => FakeCoolify.json({
+      'uuid': 'a1',
+      'name': 'web',
+      'description': request.method == 'PATCH' ? 'changed' : 'old',
+    }),
   });
+
+  List<http.Request> patches() => coolify.sent('PATCH /applications/a1');
 
   Future<void> pumpEditor(
     WidgetTester tester, {
     List<ApplicationConfigFieldDefinition>? fields,
     Map<String, dynamic> raw = const {},
   }) async {
-    FlutterSecureStorage.setMockInitialValues({
-      'coolify_base_url': 'https://coolify.test',
-      'coolify_api_token': 'token',
-    });
     tester.view.physicalSize = const Size(1080, 40000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    patches.clear();
+    coolify.requests.clear();
 
-    await http.runWithClient(() async {
-      await tester.pumpWidget(
+    await tester.pumpWidget(
+      coolify.scope(
         ShadApp(
           theme: buildLightTheme(),
           builder: (context, child) => ShadSonner(child: child!),
@@ -63,19 +54,17 @@ void main() {
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-    }, fakeApi);
+      ),
+    );
+    await tester.pumpAndSettle();
   }
 
   Future<void> tapSave(WidgetTester tester) async {
-    await http.runWithClient(() async {
-      await tester.tap(find.text('Save'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pump();
-    }, fakeApi);
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
   }
 
   test('server and destination are not editable after creation', () {
@@ -103,7 +92,7 @@ void main() {
     await pumpEditor(tester);
     await tapSave(tester);
 
-    expect(patches, isEmpty);
+    expect(patches(), isEmpty);
     expect(find.text('Nothing to save.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
   });
@@ -122,9 +111,9 @@ void main() {
     );
     await tapSave(tester);
 
-    expect(patches, hasLength(1));
-    expect(patches.single.url.path, '/api/v1/applications/a1');
-    expect(jsonDecode(patches.single.body), {'description': 'changed'});
+    expect(patches(), hasLength(1));
+    expect(patches().single.url.path, '/api/v1/applications/a1');
+    expect(jsonDecode(patches().single.body), {'description': 'changed'});
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -138,7 +127,7 @@ void main() {
     await tester.enterText(input('description'), '');
     await tapSave(tester);
 
-    expect(jsonDecode(patches.single.body), {'description': null});
+    expect(jsonDecode(patches().single.body), {'description': null});
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -151,7 +140,7 @@ void main() {
     await tester.enterText(input('health_check_interval'), '');
     await tapSave(tester);
 
-    expect(jsonDecode(patches.single.body), {'health_check_interval': null});
+    expect(jsonDecode(patches().single.body), {'health_check_interval': null});
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -166,7 +155,7 @@ void main() {
     await tester.enterText(input('health_check_interval'), 'soon');
     await tapSave(tester);
 
-    expect(patches, isEmpty);
+    expect(patches(), isEmpty);
     expect(
       find.text('Health check interval must be a whole number.'),
       findsOneWidget,
