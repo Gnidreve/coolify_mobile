@@ -104,6 +104,9 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
             : [
                 ApplicationActionMenuButton(
                   applicationUuid: application.uuid,
+                  applicationName: application.name,
+                  status: application.application.statusOrEmpty,
+                  buildPack: application.application.buildPackName,
                   onActionCompleted: _load,
                 ),
                 const SizedBox(width: 8),

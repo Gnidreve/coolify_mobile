@@ -435,6 +435,25 @@ void main() {
     );
   });
 
+  for (final dark in [true, false]) {
+    testWidgets('application actions ${dark ? 'dark' : 'light'}', (tester) async {
+      await http.runWithClient(
+        () => _shoot(
+          tester,
+          'application_actions_${dark ? 'dark' : 'light'}',
+          () => const ApplicationDetailsPage(
+            applicationUuid: 'a1',
+            fallbackTitle: 'dormed24.de',
+            parentCrumbs: ['Projects', 'dormed24', 'production'],
+          ),
+          dark: dark,
+          then: () => tester.tap(find.byTooltip('Open actions')),
+        ),
+        _fakeApi,
+      );
+    });
+  }
+
   testWidgets('application deployments dark', (tester) async {
     await http.runWithClient(
       () => _shoot(
