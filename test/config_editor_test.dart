@@ -27,7 +27,11 @@ void main() {
     );
   });
 
-  Future<void> pumpEditor(WidgetTester tester) async {
+  Future<void> pumpEditor(
+    WidgetTester tester, {
+    List<ApplicationConfigFieldDefinition>? fields,
+    Map<String, dynamic> raw = const {},
+  }) async {
     FlutterSecureStorage.setMockInitialValues({
       'coolify_base_url': 'https://coolify.test',
       'coolify_api_token': 'token',
@@ -49,8 +53,12 @@ void main() {
                   'uuid': 'a1',
                   'name': 'web',
                   'description': 'old',
+                  ...raw,
                 }),
-                groups: ApplicationConfigSchema.generalGroups,
+                groups: fields == null
+                    ? ApplicationConfigSchema.generalGroups
+                    : const [],
+                fields: fields ?? const [],
               ),
             ),
           ),
@@ -117,6 +125,52 @@ void main() {
     expect(patches, hasLength(1));
     expect(patches.single.url.path, '/api/v1/applications/a1');
     expect(jsonDecode(patches.single.body), {'description': 'changed'});
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  Finder input(String key) => find.descendant(
+    of: find.byWidgetPredicate((w) => w is ShadInputFormField && w.id == key),
+    matching: find.byType(EditableText),
+  );
+
+  testWidgets('emptying a text field clears it', (tester) async {
+    await pumpEditor(tester);
+    await tester.enterText(input('description'), '');
+    await tapSave(tester);
+
+    expect(jsonDecode(patches.single.body), {'description': null});
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('an empty number is cleared, not sent as 0', (tester) async {
+    await pumpEditor(
+      tester,
+      fields: ApplicationConfigSchema.healthCheckFields,
+      raw: {'health_check_interval': 30},
+    );
+    await tester.enterText(input('health_check_interval'), '');
+    await tapSave(tester);
+
+    expect(jsonDecode(patches.single.body), {'health_check_interval': null});
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a number that is none sends nothing and says why', (
+    tester,
+  ) async {
+    await pumpEditor(
+      tester,
+      fields: ApplicationConfigSchema.healthCheckFields,
+      raw: {'health_check_interval': 30},
+    );
+    await tester.enterText(input('health_check_interval'), 'soon');
+    await tapSave(tester);
+
+    expect(patches, isEmpty);
+    expect(
+      find.text('Health check interval must be a whole number.'),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(seconds: 10));
   });
 }
