@@ -8,6 +8,7 @@ import '../core/services/app_toast.dart';
 import '../core/services/coolify_client_service.dart';
 import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
+import 'domains_editor.dart';
 
 class ApplicationConfigSectionEditor extends StatefulWidget {
   const ApplicationConfigSectionEditor({
@@ -332,6 +333,22 @@ class _ApplicationConfigSectionEditorState
     }
 
     final controller = _controllers[field.key]!;
+
+    if (field.key == 'domains') {
+      final buildPack =
+          _dropdownValues['build_pack'] ??
+          ApplicationConfigSchema.stringValue(_application.raw['build_pack']);
+      // The API refuses `domains` for Compose apps: they are set per service.
+      final compose = buildPack == 'dockercompose';
+      return DomainsField(
+        value: controller.text,
+        enabled: field.editable && !compose,
+        disabledHint: 'Compose applications set domains per service, under '
+            'Advanced > Docker compose domains.',
+        dirty: controller.text.trim() != _initialValues[field.key],
+        onChanged: (value) => setState(() => controller.text = value),
+      );
+    }
 
     return ShadInputFormField(
       id: field.key,

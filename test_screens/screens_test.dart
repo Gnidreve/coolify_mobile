@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
@@ -474,6 +475,63 @@ void main() {
       );
     });
   }
+
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    testWidgets('application domains field $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(
+          tester,
+          'application_domains_field_$mode',
+          () => const ApplicationDetailsPage(
+            applicationUuid: 'a1',
+            fallbackTitle: 'dormed24.de',
+            parentCrumbs: ['Projects', 'dormed24', 'production'],
+          ),
+          dark: dark,
+          then: () async {
+            await Scrollable.ensureVisible(tester.element(find.byKey(const Key('domains-field'))), alignment: 0.25);
+            await tester.pumpAndSettle();
+          },
+        ),
+        _fakeApi,
+      );
+    });
+    testWidgets('application domains dialog $mode', (tester) async {
+      await http.runWithClient(
+        () => _shoot(
+          tester,
+          'application_domains_dialog_$mode',
+          () => const ApplicationDetailsPage(
+            applicationUuid: 'a1',
+            fallbackTitle: 'dormed24.de',
+            parentCrumbs: ['Projects', 'dormed24', 'production'],
+          ),
+          dark: dark,
+          then: () async {
+            await Scrollable.ensureVisible(tester.element(find.byKey(const Key('domains-field'))), alignment: 0.25);
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const Key('domains-field')));
+            await tester.pumpAndSettle();
+            await tester.enterText(find.byKey(const Key('domain-input')), 'ftp://shop.example.com');
+            await tester.tap(find.byKey(const Key('domain-add')));
+            await tester.pumpAndSettle();
+          },
+        ),
+        _fakeApi,
+      );
+    });
+  }
+  testWidgets('application domains empty dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'application_domains_empty_dark',
+        () => const Scaffold(body: DomainsEditorDialog(domains: [])),
+      ),
+      _fakeApi,
+    );
+  });
 
   testWidgets('application deployments dark', (tester) async {
     await http.runWithClient(

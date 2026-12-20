@@ -6,6 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
+import '../../components/domains_editor.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../design/coolify_widgets.dart';
@@ -631,6 +632,19 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
                   setState(() => _boolValues[field.key] = value),
             ),
           ],
+        ),
+      );
+    }
+
+    if (field.key == 'domains') {
+      final controller = _controllers['domains']!;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: DomainsField(
+          value: controller.text,
+          // autogenerate_domain defaults to true in Coolify's create API.
+          emptyHint: 'Leave empty and Coolify generates one',
+          onChanged: (value) => setState(() => controller.text = value),
         ),
       );
     }

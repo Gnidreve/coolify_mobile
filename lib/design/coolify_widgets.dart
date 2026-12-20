@@ -1034,6 +1034,8 @@ class CoolMenuDialog extends StatelessWidget {
     required this.title,
     this.trailing,
     required this.children,
+    this.footer,
+    this.maxWidth = 360,
   });
 
   final String title;
@@ -1041,6 +1043,10 @@ class CoolMenuDialog extends StatelessWidget {
   /// Next to the title, e.g. a status.
   final Widget? trailing;
   final List<Widget> children;
+
+  /// Below the scrolling options, e.g. an input or buttons; stays visible.
+  final Widget? footer;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -1050,7 +1056,7 @@ class CoolMenuDialog extends StatelessWidget {
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: Container(
           decoration: BoxDecoration(
             color: t.menuBg,
@@ -1106,6 +1112,11 @@ class CoolMenuDialog extends StatelessWidget {
                   ),
                 ),
               ),
+              if (footer != null) ...[
+                const SizedBox(height: 6),
+                Divider(height: 1, thickness: 1, color: t.menuBorder),
+                footer!,
+              ],
             ],
           ),
         ),
