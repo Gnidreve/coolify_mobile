@@ -5,7 +5,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../components/coolify_primary_button.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
@@ -36,7 +36,7 @@ class KeysTokensPageState extends State<KeysTokensPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final keys =
           await api.privateKeys.listPrivateKeys() ?? const <PrivateKey>[];
       if (!mounted) return;
@@ -207,7 +207,7 @@ class _PrivateKeyEditorPageState extends State<_PrivateKeyEditorPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final key = await api.privateKeys.getPrivateKeyByUuid(widget.uuid!);
       final keyName = key?.name ?? '';
       final keyDescription = key?.description ?? '';
@@ -252,7 +252,7 @@ class _PrivateKeyEditorPageState extends State<_PrivateKeyEditorPage> {
     setState(() => _saving = true);
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       if (widget.isEditing) {
         await api.privateKeys.updatePrivateKey(
           widget.uuid!,

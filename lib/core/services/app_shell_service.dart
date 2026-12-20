@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
-import 'coolify_client_service.dart';
+import 'coolify_connection.dart';
 
 /// Sidebar groups, mirroring the navigation of the Coolify web UI.
 enum AppSidebarGroup { workspace, infrastructure, manage }
@@ -121,10 +121,10 @@ class AppShellService {
   }
 
   /// Loads version and team name; each is optional and fails independently.
-  Future<void> loadInstanceInfo() async {
+  Future<void> loadInstanceInfo(CoolifyConnection connection) async {
     final CoolifyApi api;
     try {
-      api = await CoolifyClientService.createClient();
+      api = await connection.client();
     } catch (_) {
       return;
     }

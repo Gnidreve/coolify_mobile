@@ -23,8 +23,12 @@ typedef FakeRoute = FutureOr<http.Response> Function(http.Request request);
 ///   });
 ///   await tester.pumpWidget(coolify.scope(const ServersPage()));
 class FakeCoolify {
-  FakeCoolify([Map<String, FakeRoute> routes = const {}])
+  /// [fallback] answers what no route does, instead of a 404; screenshots use
+  /// it for pages whose data does not matter.
+  FakeCoolify([Map<String, FakeRoute> routes = const {}, this.fallback])
     : _routes = {...routes};
+
+  final FakeRoute? fallback;
 
   static const baseUrl = 'https://coolify.test';
 
@@ -85,6 +89,8 @@ class FakeCoolify {
     for (final entry in _routes.entries) {
       if (_matches(entry.key, request)) return entry.value(request);
     }
+    final fallback = this.fallback;
+    if (fallback != null) return fallback(request);
     unhandled.add(request);
     return http.Response('not found', 404);
   }

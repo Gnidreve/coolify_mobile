@@ -5,7 +5,7 @@ import '../../api/coolify_api.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/utils/relative_time.dart';
 import '../projects/application_deployment_details_page.dart';
 
@@ -48,7 +48,7 @@ class _DashboardPageState extends State<DashboardPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final applications =
           await api.applications.listApplications() ?? const <Application>[];
 

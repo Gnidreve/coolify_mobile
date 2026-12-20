@@ -4,13 +4,14 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_shell_service.dart';
-import '../core/services/coolify_client_service.dart';
+import '../core/services/coolify_connection.dart';
+import 'coolify_scope.dart';
 
 /// Names of the teams the user belongs to.
 typedef TeamLoader = Future<List<String>> Function();
 
-Future<List<String>> _loadTeamNames() async {
-  final api = await CoolifyClientService.createClient();
+Future<List<String>> _loadTeamNames(CoolifyConnection connection) async {
+  final api = await connection.client();
   final teams = await api.teams.listTeams() ?? const <Team>[];
   return [
     for (final team in teams)
@@ -47,7 +48,8 @@ class _TeamBadgeState extends State<TeamBadge> {
   /// A failed lookup must not break the dropdown, the current team stays.
   Future<List<String>> _safeLoad() async {
     try {
-      return await (widget.loadTeams ?? _loadTeamNames)();
+      final connection = CoolifyScope.of(context);
+      return await (widget.loadTeams ?? () => _loadTeamNames(connection))();
     } catch (_) {
       return const [];
     }

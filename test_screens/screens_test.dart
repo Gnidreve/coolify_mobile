@@ -12,7 +12,6 @@ import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
-import 'package:coolify_mobile/core/services/coolify_client_service.dart';
 import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
 import 'package:coolify_mobile/design/cool_toc.dart';
@@ -43,8 +42,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../test/support/fake_coolify.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFonts() async {
@@ -95,175 +95,158 @@ Future<void> _showKeyCard(WidgetTester tester) async {
 Completer<void>? _keysHold;
 var _keyListCalls = 0;
 
-http.Client _fakeApi() => MockClient((request) async {
-  final path = request.url.path;
-  Object body;
-  if (path.endsWith('/applications')) {
-    body = [
-      {'uuid': 'a1', 'name': 'dormed24.de'},
-      {'uuid': 'a2', 'name': 'timing-lab'},
-    ];
-  } else if (path.endsWith('/deployments/applications/a1')) {
-    body = {
-      'deployments': [
-        _deployment('d1', 'finished', const Duration(hours: 2), 'Merge pull request #89 from claude/admin-panel'),
-        _deployment('d2', 'failed', const Duration(hours: 6), 'Merge pull request #88 from claude/contact-form'),
-      ],
-    };
-  } else if (path.endsWith('/deployments/applications/a2')) {
-    body = {
-      'deployments': [
-        _deployment('d3', 'in_progress', const Duration(minutes: 3), 'Tune the scheduler'),
-        _deployment('d4', 'finished', const Duration(hours: 7), ''),
-      ],
-    };
-  } else if (path.endsWith('/deployments/d1')) {
-    body = {
-      'deployment_uuid': 'd1',
-      'application_name': 'dormed24.de',
-      'server_name': 'localhost',
-      'status': 'finished',
-      'commit': '3f9c2a71b0d4e8f6a2c1',
-      'commit_message': 'Merge pull request #89 from claude/admin-panel',
-      'created_at': DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
-      'git_type': 'github',
-      'is_webhook': true,
-      'logs': jsonEncode([
-        for (final (i, e) in <(String?, String, String, bool)>[
-          (null, 'Docker 29.2.1 with BuildKit and Buildx detected on deployment server.', 'stdout', false),
-          (null, 'Starting deployment of dormed24.de to localhost.', 'stdout', false),
-          (null, 'Preparing container with helper image: coollabsio/coolify-helper:1.0.19', 'stdout', false),
-          ('docker run -d --network coolify --name ozn62o helper:1.0.19', "Unable to find image 'helper:1.0.19' locally", 'stderr', true),
-          (null, '----------------------------------------', 'stdout', false),
-          (null, 'Importing Gnidreve/dormed24:main (commit sha aeffb23) to /artifacts/ozn62o.', 'stdout', false),
-          (null, 'Build-time environment variable warning: APP_ENV=staging', 'warning', false),
-          (null, 'Pulling & building required images.', 'stdout', false),
-          (null, 'Removing old containers.', 'stdout', false),
-          (null, 'Starting new application.', 'stdout', false),
-          (null, 'Container app-fxhxu5 Created \n Container app-fxhxu5 Starting', 'stdout', false),
-          (null, 'Container app-fxhxu5 Started', 'stdout', false),
-          (null, 'New container started.', 'stdout', false),
-          ('docker logs app-fxhxu5', 'Error: could not reach redis, retrying', 'stderr', false),
-        ].indexed)
-          {
-            'command': e.$1,
-            'output': e.$2,
-            'type': e.$3,
-            'hidden': e.$4,
-            'timestamp': DateTime.utc(2026, 12, 20, 10, 27, 18 + i * 3).toIso8601String(),
-            'batch': e.$1 == null ? 1 : 2 + i,
-            'order': i + 1,
-          },
-      ]),
-    };
-  } else if (path.endsWith('/servers/s1')) {
-    body = {
-      'uuid': 's1',
-      'name': 'localhost',
-      'description': 'This machine',
-      'ip': 'host.docker.internal',
-      'port': 22,
-      'user': 'root',
-      'private_key_id': 1,
-      'proxy': {'type': 'TRAEFIK'},
-      'settings': {
-        'concurrent_builds': 2,
-        'dynamic_timeout': 3600,
-        'deployment_queue_limit': 25,
-        'connection_timeout': 10,
-        'server_disk_usage_notification_threshold': 80,
-        'server_disk_usage_check_frequency': '0 23 * * *',
-        'server_disk_usage_notification_interval_hours': 24,
-        'server_timezone': 'Europe/Berlin',
-        'server_role': 'both',
-        'is_terminal_enabled': true,
-        'backup_compression_cpu_percentage': 100,
-        'wildcard_domain': 'https://apps.example.com',
-      },
-    };
-  } else if (path.endsWith('/security/keys')) {
+final _coolify = FakeCoolify(
+  {
+  'GET /applications': (_) => FakeCoolify.json([
+    {'uuid': 'a1', 'name': 'dormed24.de'},
+    {'uuid': 'a2', 'name': 'timing-lab'},
+  ]),
+  'GET /deployments/applications/a1': (_) => FakeCoolify.json({
+    'deployments': [
+      _deployment('d1', 'finished', const Duration(hours: 2), 'Merge pull request #89 from claude/admin-panel'),
+      _deployment('d2', 'failed', const Duration(hours: 6), 'Merge pull request #88 from claude/contact-form'),
+    ],
+  }),
+  'GET /deployments/applications/a2': (_) => FakeCoolify.json({
+    'deployments': [
+      _deployment('d3', 'in_progress', const Duration(minutes: 3), 'Tune the scheduler'),
+      _deployment('d4', 'finished', const Duration(hours: 7), ''),
+    ],
+  }),
+  'GET /deployments/d1': (_) => FakeCoolify.json({
+    'deployment_uuid': 'd1',
+    'application_name': 'dormed24.de',
+    'server_name': 'localhost',
+    'status': 'finished',
+    'commit': '3f9c2a71b0d4e8f6a2c1',
+    'commit_message': 'Merge pull request #89 from claude/admin-panel',
+    'created_at': DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
+    'git_type': 'github',
+    'is_webhook': true,
+    'logs': jsonEncode([
+      for (final (i, e) in <(String?, String, String, bool)>[
+        (null, 'Docker 29.2.1 with BuildKit and Buildx detected on deployment server.', 'stdout', false),
+        (null, 'Starting deployment of dormed24.de to localhost.', 'stdout', false),
+        (null, 'Preparing container with helper image: coollabsio/coolify-helper:1.0.19', 'stdout', false),
+        ('docker run -d --network coolify --name ozn62o helper:1.0.19', "Unable to find image 'helper:1.0.19' locally", 'stderr', true),
+        (null, '----------------------------------------', 'stdout', false),
+        (null, 'Importing Gnidreve/dormed24:main (commit sha aeffb23) to /artifacts/ozn62o.', 'stdout', false),
+        (null, 'Build-time environment variable warning: APP_ENV=staging', 'warning', false),
+        (null, 'Pulling & building required images.', 'stdout', false),
+        (null, 'Removing old containers.', 'stdout', false),
+        (null, 'Starting new application.', 'stdout', false),
+        (null, 'Container app-fxhxu5 Created \n Container app-fxhxu5 Starting', 'stdout', false),
+        (null, 'Container app-fxhxu5 Started', 'stdout', false),
+        (null, 'New container started.', 'stdout', false),
+        ('docker logs app-fxhxu5', 'Error: could not reach redis, retrying', 'stderr', false),
+      ].indexed)
+        {
+          'command': e.$1,
+          'output': e.$2,
+          'type': e.$3,
+          'hidden': e.$4,
+          'timestamp': DateTime.utc(2026, 12, 20, 10, 27, 18 + i * 3).toIso8601String(),
+          'batch': e.$1 == null ? 1 : 2 + i,
+          'order': i + 1,
+        },
+    ]),
+  }),
+  'GET /servers/s1': (_) => FakeCoolify.json({
+    'uuid': 's1',
+    'name': 'localhost',
+    'description': 'This machine',
+    'ip': 'host.docker.internal',
+    'port': 22,
+    'user': 'root',
+    'private_key_id': 1,
+    'proxy': {'type': 'TRAEFIK'},
+    'settings': {
+      'concurrent_builds': 2,
+      'dynamic_timeout': 3600,
+      'deployment_queue_limit': 25,
+      'connection_timeout': 10,
+      'server_disk_usage_notification_threshold': 80,
+      'server_disk_usage_check_frequency': '0 23 * * *',
+      'server_disk_usage_notification_interval_hours': 24,
+      'server_timezone': 'Europe/Berlin',
+      'server_role': 'both',
+      'is_terminal_enabled': true,
+      'backup_compression_cpu_percentage': 100,
+      'wildcard_domain': 'https://apps.example.com',
+    },
+  }),
+  'GET /security/keys': (_) async {
     // The page's own lookup answers; the picker's call can be held.
     _keyListCalls++;
     if (_keyListCalls > 1) await _keysHold?.future;
-    body = [
+    return FakeCoolify.json([
       {'id': 1, 'uuid': 'k1', 'name': 'localhost key', 'fingerprint': 'SHA256:3v8kL0Pq2mB9xY7cT4rE1wN6uH5gJ0aZ'},
       {'id': 2, 'uuid': 'k2', 'name': 'hetzner deploy', 'fingerprint': 'SHA256:Qe7Rt2Yu9Io4Pa1Sd6Fg3Hj8Kl5Zx0Cv'},
-    ];
-  } else if (path.endsWith('/applications/a1/logs')) {
-    body = {
-      'logs': [
-        for (var i = 0; i < 40; i++)
-          '2026-12-18T21:${(10 + i).toString().padLeft(2, '0')}:04Z GET /api/products 200 ${12 + i % 7}ms',
-      ].join('\n'),
-    };
-  } else if (path.endsWith('/applications/a1')) {
-    body = {
-      'uuid': 'a1',
-      'name': 'dormed24.de',
-      'description': 'Shop',
-      'status': 'running:healthy',
-      'fqdn': 'https://dormed24.de,https://www.dormed24.de',
-      'git_repository': 'Gnidreve/dormed24',
-      'git_branch': 'main',
-      'build_pack': 'nixpacks',
-      'ports_exposes': '3000',
-      'is_static': false,
-      'is_force_https_enabled': true,
-      'install_command': 'npm ci',
-      'build_command': 'npm run build',
-      'start_command': 'npm start',
-    };
-  } else if (path.endsWith('/projects')) {
-    body = [
-      {'uuid': 'p1', 'name': 'dormed24', 'description': 'Shop and admin'},
-      {'uuid': 'p2', 'name': 'timing-lab', 'description': ''},
-    ];
-  } else if (path.endsWith('/environments')) {
-    body = [
-      {'id': 1, 'name': 'production'},
-      {'id': 2, 'name': 'staging'},
-    ];
-  } else if (path.endsWith('/resources')) {
-    body = [
-      {'uuid': 'r1', 'environment_id': 1, 'type': 'application'},
-      {'uuid': 'r2', 'environment_id': 1, 'type': 'application'},
-      {'uuid': 'r3', 'environment_id': 2, 'type': 'application'},
-    ];
-  } else if (path.endsWith('/servers/s1/destinations')) {
-    body = [
-      {'uuid': 'd1', 'name': 'Coolify', 'network': 'coolify', 'type': 'standalone'},
-      {'uuid': 'd2', 'name': 'Shop internal', 'network': 'shop-internal', 'type': 'standalone'},
-    ];
-  } else if (path.endsWith('/github-apps')) {
-    body = [
-      {'id': 1, 'uuid': 'g1', 'name': 'coolifyxxx', 'html_url': 'https://github.com'},
-      {'id': 2, 'uuid': 'g2', 'name': 'Dormed GitHub', 'html_url': 'https://github.com'},
-      {'id': 3, 'uuid': 'g3', 'name': 'coolify-newnew', 'organization': 'Dormed-medizinische-Geraete', 'html_url': 'https://github.com'},
-    ];
-  } else if (path.endsWith('/github-apps/2/repositories')) {
-    body = {
-      'repositories': [
-        for (final name in ['dormed24', 'dormed24-admin-mcp', 'blog', 'coolify_mobile', 'infra', 'landing'])
-          {'full_name': 'Gnidreve/$name', 'private': name != 'blog', 'default_branch': 'main', if (name == 'dormed24') 'description': 'Online shop for medical devices'},
-      ],
-    };
-  } else if (path.endsWith('/branches')) {
-    body = {
-      'branches': [
-        {'name': 'main'},
-        {'name': 'develop'},
-      ],
-    };
-  } else if (path.endsWith('/servers')) {
-    body = [
-      {'uuid': 's1', 'name': 'localhost', 'description': 'This machine', 'ip': 'host.docker.internal'},
-      {'uuid': 's2', 'name': 'hetzner-fsn1', 'description': 'Build server', 'ip': '10.0.0.2'},
-    ];
-  } else {
-    return http.Response('[]', 200);
-  }
-  return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
-});
+    ]);
+  },
+  'GET /applications/a1/logs': (_) => FakeCoolify.json({
+    'logs': [
+      for (var i = 0; i < 40; i++)
+        '2026-12-18T21:${(10 + i).toString().padLeft(2, '0')}:04Z GET /api/products 200 ${12 + i % 7}ms',
+    ].join('\n'),
+  }),
+  'GET /applications/a1': (_) => FakeCoolify.json({
+    'uuid': 'a1',
+    'name': 'dormed24.de',
+    'description': 'Shop',
+    'status': 'running:healthy',
+    'fqdn': 'https://dormed24.de,https://www.dormed24.de',
+    'git_repository': 'Gnidreve/dormed24',
+    'git_branch': 'main',
+    'build_pack': 'nixpacks',
+    'ports_exposes': '3000',
+    'is_static': false,
+    'is_force_https_enabled': true,
+    'install_command': 'npm ci',
+    'build_command': 'npm run build',
+    'start_command': 'npm start',
+  }),
+  'GET /projects': (_) => FakeCoolify.json([
+    {'uuid': 'p1', 'name': 'dormed24', 'description': 'Shop and admin'},
+    {'uuid': 'p2', 'name': 'timing-lab', 'description': ''},
+  ]),
+  'GET /projects/*/environments': (_) => FakeCoolify.json([
+    {'id': 1, 'name': 'production'},
+    {'id': 2, 'name': 'staging'},
+  ]),
+  'GET /resources': (_) => FakeCoolify.json([
+    {'uuid': 'r1', 'environment_id': 1, 'type': 'application'},
+    {'uuid': 'r2', 'environment_id': 1, 'type': 'application'},
+    {'uuid': 'r3', 'environment_id': 2, 'type': 'application'},
+  ]),
+  'GET /servers/s1/destinations': (_) => FakeCoolify.json([
+    {'uuid': 'd1', 'name': 'Coolify', 'network': 'coolify', 'type': 'standalone'},
+    {'uuid': 'd2', 'name': 'Shop internal', 'network': 'shop-internal', 'type': 'standalone'},
+  ]),
+  'GET /github-apps': (_) => FakeCoolify.json([
+    {'id': 1, 'uuid': 'g1', 'name': 'coolifyxxx', 'html_url': 'https://github.com'},
+    {'id': 2, 'uuid': 'g2', 'name': 'Dormed GitHub', 'html_url': 'https://github.com'},
+    {'id': 3, 'uuid': 'g3', 'name': 'coolify-newnew', 'organization': 'Dormed-medizinische-Geraete', 'html_url': 'https://github.com'},
+  ]),
+  'GET /github-apps/2/repositories': (_) => FakeCoolify.json({
+    'repositories': [
+      for (final name in ['dormed24', 'dormed24-admin-mcp', 'blog', 'coolify_mobile', 'infra', 'landing'])
+        {'full_name': 'Gnidreve/$name', 'private': name != 'blog', 'default_branch': 'main', if (name == 'dormed24') 'description': 'Online shop for medical devices'},
+    ],
+  }),
+  'GET /github-apps/*/repositories/*/*/branches': (_) => FakeCoolify.json({
+    'branches': [
+      {'name': 'main'},
+      {'name': 'develop'},
+    ],
+  }),
+  'GET /servers': (_) => FakeCoolify.json([
+    {'uuid': 's1', 'name': 'localhost', 'description': 'This machine', 'ip': 'host.docker.internal'},
+    {'uuid': 's2', 'name': 'hetzner-fsn1', 'description': 'Build server', 'ip': '10.0.0.2'},
+  ]),
+  },
+  (_) => FakeCoolify.json([]),
+);
 
 Future<void> _shoot(
   WidgetTester tester,
@@ -272,12 +255,15 @@ Future<void> _shoot(
   bool dark = true,
   Future<void> Function()? then,
   double width = 412,
+  FakeCoolify? coolify,
 }) async {
   tester.view.physicalSize = Size(width * 2, 860 * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
+  _keyListCalls = 0;
   await tester.pumpWidget(
-    ShadApp(
+    (coolify ?? _coolify).scope(
+      ShadApp(
       debugShowCheckedModeBanner: false,
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
       theme: buildLightTheme(),
@@ -291,6 +277,7 @@ Future<void> _shoot(
           );
         },
       ),
+    ),
     ),
   );
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
@@ -387,7 +374,6 @@ Widget _gallery() => Scaffold(
 void main() {
   setUpAll(_loadFonts);
   setUp(() {
-    CoolifyClientService.reset();
     FlutterSecureStorage.setMockInitialValues({
       'coolify_base_url': 'https://coolify.test',
       'coolify_api_token': 'token',
@@ -412,23 +398,14 @@ void main() {
   for (final dark in [true, false]) {
     final mode = dark ? 'dark' : 'light';
     testWidgets('dashboard $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(tester, 'dashboard_$mode', () => page('Dashboard', const DashboardPage()), dark: dark),
-        _fakeApi,
-      );
+      await _shoot(tester, 'dashboard_$mode', () => page('Dashboard', const DashboardPage()), dark: dark);
     });
     testWidgets('projects $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(tester, 'projects_$mode', () => page('Projects', const ProjectsPage()), dark: dark),
-        _fakeApi,
-      );
+      await _shoot(tester, 'projects_$mode', () => page('Projects', const ProjectsPage()), dark: dark);
     });
   }
   testWidgets('servers dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(tester, 'servers_dark', () => page('Servers', const ServersPage())),
-      _fakeApi,
-    );
+    await _shoot(tester, 'servers_dark', () => page('Servers', const ServersPage()));
   });
   testWidgets('notifications dark', (tester) async {
     await _shoot(tester, 'notifications_dark', () => page('Notifications', const NotificationsPage()));
@@ -443,8 +420,7 @@ void main() {
   });
 
   testWidgets('application dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'application_dark',
         () => const ApplicationDetailsPage(
@@ -452,15 +428,12 @@ void main() {
           fallbackTitle: 'dormed24.de',
           parentCrumbs: ['Projects', 'dormed24', 'production'],
         ),
-      ),
-      _fakeApi,
-    );
+      );
   });
 
   for (final dark in [true, false]) {
     testWidgets('application actions ${dark ? 'dark' : 'light'}', (tester) async {
-      await http.runWithClient(
-        () => _shoot(
+      await _shoot(
           tester,
           'application_actions_${dark ? 'dark' : 'light'}',
           () => const ApplicationDetailsPage(
@@ -470,17 +443,14 @@ void main() {
           ),
           dark: dark,
           then: () => tester.tap(find.byTooltip('Open actions')),
-        ),
-        _fakeApi,
-      );
+        );
     });
   }
 
   for (final dark in [true, false]) {
     final mode = dark ? 'dark' : 'light';
     testWidgets('application domains field $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(
+      await _shoot(
           tester,
           'application_domains_field_$mode',
           () => const ApplicationDetailsPage(
@@ -493,13 +463,10 @@ void main() {
             await Scrollable.ensureVisible(tester.element(find.byKey(const Key('domains-field'))), alignment: 0.25);
             await tester.pumpAndSettle();
           },
-        ),
-        _fakeApi,
-      );
+        );
     });
     testWidgets('application domains dialog $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(
+      await _shoot(
           tester,
           'application_domains_dialog_$mode',
           () => const ApplicationDetailsPage(
@@ -517,25 +484,19 @@ void main() {
             await tester.tap(find.byKey(const Key('domain-add')));
             await tester.pumpAndSettle();
           },
-        ),
-        _fakeApi,
-      );
+        );
     });
   }
   testWidgets('application domains empty dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'application_domains_empty_dark',
         () => const Scaffold(body: DomainsEditorDialog(domains: [])),
-      ),
-      _fakeApi,
-    );
+      );
   });
 
   testWidgets('application deployments dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'application_deployments_dark',
         () => const ApplicationDetailsPage(
@@ -544,26 +505,17 @@ void main() {
           parentCrumbs: ['Projects', 'dormed24', 'production'],
         ),
         then: () => tester.tap(find.text('Deployments')),
-      ),
-      _fakeApi,
-    );
+      );
   });
 
   testWidgets('server editor dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(tester, 'server_editor_dark', () => const ServerEditorPage(uuid: 's1')),
-      _fakeApi,
-    );
+    await _shoot(tester, 'server_editor_dark', () => const ServerEditorPage(uuid: 's1'));
   });
   testWidgets('server editor narrow', (tester) async {
-    await http.runWithClient(
-      () => _shoot(tester, 'server_editor_narrow', () => const ServerEditorPage(uuid: 's1'), width: 360),
-      _fakeApi,
-    );
+    await _shoot(tester, 'server_editor_narrow', () => const ServerEditorPage(uuid: 's1'), width: 360);
   });
   testWidgets('server keys dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'server_keys_dark',
         () => const ServerEditorPage(uuid: 's1'),
@@ -571,24 +523,18 @@ void main() {
           await _showKeyCard(tester);
           await tester.tap(find.text('Change'));
         },
-      ),
-      _fakeApi,
-    );
+      );
   });
   testWidgets('server page dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'server_page_dark',
         () => const ServerEditorPage(uuid: 's1'),
         then: () => _showKeyCard(tester),
-      ),
-      _fakeApi,
-    );
+      );
   });
   testWidgets('server toc dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'server_toc_dark',
         () => const ServerEditorPage(uuid: 's1'),
@@ -597,13 +543,10 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(CoolTocScrollView.barKey));
         },
-      ),
-      _fakeApi,
-    );
+      );
   });
   testWidgets('server actions dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'server_actions_dark',
         () => const ServerEditorPage(uuid: 's1'),
@@ -613,17 +556,14 @@ void main() {
           await tester.tap(find.descendant(of: find.byType(CoolTocScrollView), matching: find.text('Other')).last);
           await tester.pumpAndSettle();
         },
-      ),
-      _fakeApi,
-    );
+      );
   });
   // The picker's key list never answers: the dialog's loading state.
   testWidgets('server keys loading dark', (tester) async {
     _keysHold = Completer<void>();
     _keyListCalls = 0;
     addTearDown(() => _keysHold = null);
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'server_keys_loading_dark',
         () => const ServerEditorPage(uuid: 's1'),
@@ -631,14 +571,11 @@ void main() {
           await _showKeyCard(tester);
           await tester.tap(find.text('Change'));
         },
-      ),
-      _fakeApi,
-    );
+      );
   });
 
   testWidgets('database create dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'database_create_dark',
         () => const DatabaseFormPage(
@@ -650,16 +587,11 @@ void main() {
             environmentName: 'production',
           ),
         ),
-      ),
-      _fakeApi,
-    );
+      );
   });
 
   testWidgets('keys dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(tester, 'keys_dark', () => page('Keys & Tokens', const KeysTokensPage())),
-      _fakeApi,
-    );
+    await _shoot(tester, 'keys_dark', () => page('Keys & Tokens', const KeysTokensPage()));
   });
 
   for (final dark in [true, false]) {
@@ -694,44 +626,31 @@ void main() {
   for (final dark in [true, false]) {
     final mode = dark ? 'dark' : 'light';
     testWidgets('wizard server $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(tester, 'wizard_server_$mode', wizard, dark: dark),
-        _fakeApi,
-      );
+      await _shoot(tester, 'wizard_server_$mode', wizard, dark: dark);
     });
     testWidgets('wizard destination $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(tester, 'wizard_destination_$mode', wizard, dark: dark,
-            then: () => step(tester, 'localhost')),
-        _fakeApi,
-      );
+      await _shoot(tester, 'wizard_destination_$mode', wizard, dark: dark,
+            then: () => step(tester, 'localhost'));
     });
     testWidgets('wizard github app $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(tester, 'wizard_github_app_$mode', wizard, dark: dark,
+      await _shoot(tester, 'wizard_github_app_$mode', wizard, dark: dark,
             then: () async {
               await step(tester, 'localhost');
               await step(tester, 'Coolify');
-            }),
-        _fakeApi,
-      );
+            });
     });
     testWidgets('wizard repository $mode', (tester) async {
-      await http.runWithClient(
-        () => _shoot(tester, 'wizard_repository_$mode', wizard, dark: dark,
+      await _shoot(tester, 'wizard_repository_$mode', wizard, dark: dark,
             then: () async {
               await step(tester, 'localhost');
               await step(tester, 'Coolify');
               await step(tester, 'Dormed GitHub');
-            }),
-        _fakeApi,
-      );
+            });
     });
   }
 
   testWidgets('deployment sheet dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'deployment_sheet_dark',
         () => const ApplicationDeploymentDetailsPage(
@@ -745,14 +664,11 @@ void main() {
           await tester.tap(find.byTooltip('Show debug lines'));
           await tester.pump();
         },
-      ),
-      _fakeApi,
-    );
+      );
   });
 
   testWidgets('create application dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'create_application_dark',
         () => ApplicationCreatePage(
@@ -776,17 +692,14 @@ void main() {
           ),
         ),
         then: () => tester.tap(find.text('Source')),
-      ),
-      _fakeApi,
-    );
+      );
   });
   testWidgets('create project dark', (tester) async {
     await _shoot(tester, 'create_project_dark', () => const CreateProjectPage());
   });
 
   testWidgets('application logs dark', (tester) async {
-    await http.runWithClient(
-      () => _shoot(
+    await _shoot(
         tester,
         'application_logs_dark',
         () => const ApplicationDetailsPage(
@@ -795,15 +708,12 @@ void main() {
           parentCrumbs: ['Projects', 'dormed24', 'production'],
         ),
         then: () => tester.tap(find.text('Logs')),
-      ),
-      _fakeApi,
-    );
+      );
   });
 
   for (final dark in [true, false]) {
     testWidgets('deployment ${dark ? 'dark' : 'light'}', (tester) async {
-      await http.runWithClient(
-        () => _shoot(
+      await _shoot(
           tester,
           'deployment_${dark ? 'dark' : 'light'}',
           () => const ApplicationDeploymentDetailsPage(
@@ -811,32 +721,28 @@ void main() {
             parentCrumbs: ['Dashboard', 'Deployment'],
           ),
           dark: dark,
-        ),
-        _fakeApi,
-      );
+        );
     });
   }
 
   // Before the details answer: list data in the header, skeletons in the values.
   testWidgets('deployment loading dark', (tester) async {
     final never = Completer<http.Response>();
-    await http.runWithClient(
-      () => _shoot(
-        tester,
-        'deployment_loading_dark',
-        () => ApplicationDeploymentDetailsPage(
+    await _shoot(
+      tester,
+      'deployment_loading_dark',
+      () => ApplicationDeploymentDetailsPage(
+        deploymentUuid: 'd1',
+        parentCrumbs: const ['Dashboard', 'Deployment'],
+        initial: ApplicationDeploymentQueue(
           deploymentUuid: 'd1',
-          parentCrumbs: const ['Dashboard', 'Deployment'],
-          initial: ApplicationDeploymentQueue(
-            deploymentUuid: 'd1',
-            applicationName: 'shop',
-            commitMessage: 'Merge pull request #89 from claude/admin-panel',
-            status: 'finished',
-            createdAt: DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
-          ),
+          applicationName: 'shop',
+          commitMessage: 'Merge pull request #89 from claude/admin-panel',
+          status: 'finished',
+          createdAt: DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
         ),
       ),
-      () => MockClient((_) => never.future),
+      coolify: FakeCoolify({}, (_) => never.future),
     );
   });
 

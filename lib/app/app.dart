@@ -266,6 +266,7 @@ class _RootGateState extends State<_RootGate> {
 
   /// Where the gate goes next: login, the instance or its error. Never throws.
   Future<({_GateState state, String? error})> _probeInstance() async {
+    final connection = CoolifyScope.of(context);
     final creds = CredentialsService.instance;
     try {
       if (!await creds.hasCredentials()) {
@@ -280,7 +281,7 @@ class _RootGateState extends State<_RootGate> {
 
     try {
       // The shared client: the connection opened here serves the first page.
-      final api = await CoolifyClientService.createClient();
+      final api = await connection.client();
       final isUp = await api.isHealthy();
       return (
         state: isUp ? _GateState.home : _GateState.healthError,

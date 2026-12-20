@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../components/app_page_header.dart';
 import '../../components/team_badge.dart';
 import '../../components/app_sidebar_drawer.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/services/app_shell_service.dart';
 import '../dashboard/index.dart';
 import '../keys_tokens/index.dart';
@@ -39,7 +40,7 @@ class _HomePageState extends State<HomePage> {
     shell.activeItemListenable.addListener(_handleActiveItem);
     shell.onThemeModeChanged = widget.onThemeModeChanged;
     shell.onLogout = widget.onLogout;
-    shell.loadInstanceInfo();
+    shell.loadInstanceInfo(CoolifyScope.of(context));
   }
 
   @override

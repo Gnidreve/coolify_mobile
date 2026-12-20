@@ -9,7 +9,7 @@ import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import '../../core/services/app_shell_service.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/services/fcm_client_service.dart';
 import 'fcm_device_section.dart';
 import 'notification_channel_ui.dart';
@@ -175,7 +175,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final settings = await api.getNotificationSettings(widget.channel);
       if (!mounted) return;
       for (final controller in _controllers.values) {
@@ -254,7 +254,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
     if (_changes.isEmpty || _saving) return;
     setState(() => _saving = true);
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       await api.updateNotificationSettings(widget.channel, Map.of(_changes));
       if (!mounted) return;
       AppToast.success(context, '${widget.channel.label} settings saved.');
