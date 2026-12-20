@@ -4,7 +4,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/coolify_client_service.dart';
-import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 
 /// The deploy actions Coolify offers for an application.
@@ -232,119 +231,22 @@ class ApplicationActionMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = CoolifyTokens.of(context);
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: Container(
-          decoration: BoxDecoration(
-            color: t.menuBg,
-            border: Border.all(color: t.menuBorder),
-            borderRadius: CoolifyTokens.radiusMenu,
-            boxShadow: [
-              BoxShadow(
-                // Softer on light, where a dark shadow reads as a band.
-                color: t.brightness == Brightness.dark
-                    ? const Color(0x40000000)
-                    : const Color(0x1A000000),
-                blurRadius: 24,
-                offset: Offset(0, 8),
-              ),
-            ],
+    return CoolMenuDialog(
+      title: applicationName,
+      trailing: status.isEmpty ? null : CoolStatus.of(status),
+      children: [
+        for (final action in actions) ...[
+          // Stop stands apart from the deploy actions, as in Coolify.
+          if (action.destructive) const SizedBox(height: 6),
+          CoolMenuOption(
+            icon: action.icon,
+            label: action.label,
+            destructive: action.destructive,
+            quiet: action.secondary,
+            onTap: () => Navigator.of(context).pop(action),
           ),
-          padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        applicationName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: t.fg,
-                        ),
-                      ),
-                    ),
-                    if (status.isNotEmpty) ...[
-                      const SizedBox(width: 12),
-                      CoolStatus.of(status),
-                    ],
-                  ],
-                ),
-              ),
-              Divider(height: 1, thickness: 1, color: t.menuBorder),
-              const SizedBox(height: 6),
-              for (final action in actions) ...[
-                // Stop stands apart from the deploy actions, as in Coolify.
-                if (action.destructive) const SizedBox(height: 6),
-                _ActionOption(action: action),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionOption extends StatelessWidget {
-  const _ActionOption({required this.action});
-
-  final ApplicationAction action;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = CoolifyTokens.of(context);
-    final destructive = action.destructive;
-    final fg = destructive ? t.error : t.fg;
-    final iconColor = destructive
-        ? t.error
-        : action.secondary
-        ? t.fgFaint
-        : t.fgDim;
-    return Material(
-      color: destructive ? t.error.withValues(alpha: 0.12) : Colors.transparent,
-      borderRadius: CoolifyTokens.radiusOption,
-      child: InkWell(
-        borderRadius: CoolifyTokens.radiusOption,
-        hoverColor: destructive ? t.error.withValues(alpha: 0.18) : t.hover,
-        highlightColor: destructive ? t.error.withValues(alpha: 0.22) : t.hover,
-        splashColor: Colors.transparent,
-        onTap: () => Navigator.of(context).pop(action),
-        child: SizedBox(
-          height: 46,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Icon(action.icon, size: 16, color: iconColor),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    action.label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: destructive ? FontWeight.w500 : null,
-                      color: fg,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }

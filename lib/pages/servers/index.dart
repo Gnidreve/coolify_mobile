@@ -7,6 +7,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/coolify_primary_button.dart';
 import '../../components/app_sidebar_drawer.dart';
+import '../../components/private_key_picker.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
@@ -176,8 +177,6 @@ class _ServerCard extends StatelessWidget {
   }
 }
 
-enum _ServerSection { general, advanced, privateKey, proxy }
-
 /// One server: its settings, opened from the list or from a push message.
 class ServerEditorPage extends StatefulWidget {
   const ServerEditorPage({super.key, this.uuid});
@@ -207,14 +206,13 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   bool _loading = true;
   bool _saving = false;
   bool _isBuildServer = false;
-  _ServerSection _section = _ServerSection.general;
   String? _error;
   Map<String, dynamic> _initial = const {};
 
-  // Private Keys section
-  List<PrivateKey> _privateKeys = const [];
-  bool _loadingKeys = false;
-  String? _keysError;
+  /// The key in use, for its name and fingerprint. The server only names
+  /// its UUID, so it is fetched on its own.
+  PrivateKey? _selectedKey;
+  bool _loadingSelectedKey = false;
 
   bool get _isDirty =>
       _nameController.text.trim() != (_initial['name'] ?? '') ||
@@ -307,7 +305,12 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       final port = text(json['port'], '22');
       final user = text(json['user']);
       final privateKeyUuid = text(json['private_key_uuid']);
-      final proxyType = text(json['proxy_type']);
+      // The API answers the proxy as `proxy.type` (e.g. TRAEFIK) and takes
+      // it back as lowercase `proxy_type`.
+      final proxy = json['proxy'];
+      final proxyType = text(
+        (proxy is Map ? proxy['type'] : null) ?? json['proxy_type'],
+      ).toLowerCase();
       final concurrentBuilds = text(settings['concurrent_builds'], '1');
       final dynamicTimeout = text(settings['dynamic_timeout'], '30');
       final queueLimit = text(settings['deployment_queue_limit'], '1');
@@ -350,6 +353,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       _diskThresholdController.text = diskThreshold;
       _diskCheckFrequencyController.text = diskFrequency;
       _isBuildServer = isBuildServer;
+      if (privateKeyUuid.isNotEmpty) _loadSelectedKey(privateKeyUuid);
     } catch (error) {
       _error = apiErrorMessage(error);
       if (mounted) {
@@ -409,6 +413,13 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       'server_disk_usage_check_frequency': _diskCheckFrequencyController.text
           .trim(),
     };
+
+    // Only a change is sent: an empty value is rejected, and a changed one
+    // starts the new proxy on the server.
+    if (body['proxy_type'] == '' ||
+        body['proxy_type'] == (_initial['proxy_type'] ?? '')) {
+      body.remove('proxy_type');
+    }
 
     setState(() => _saving = true);
 
@@ -489,154 +500,178 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     );
   }
 
-  Future<void> _loadPrivateKeys() async {
-    if (_loadingKeys) return;
-    setState(() {
-      _loadingKeys = true;
-      _keysError = null;
-    });
+  Future<void> _loadSelectedKey(String uuid) async {
+    setState(() => _loadingSelectedKey = true);
     try {
       final api = await CoolifyClientService.createClient();
-      final keys =
-          await api.privateKeys.listPrivateKeys() ?? const <PrivateKey>[];
-      if (!mounted) return;
-      setState(() => _privateKeys = keys);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _keysError = apiErrorMessage(error));
+      final key = await api.privateKeys.getPrivateKeyByUuid(uuid);
+      if (mounted && _privateKeyUuidController.text.trim() == uuid) {
+        setState(() => _selectedKey = key);
+      }
+    } catch (_) {
+      // The card falls back to the UUID.
     } finally {
-      if (mounted) setState(() => _loadingKeys = false);
+      if (mounted) setState(() => _loadingSelectedKey = false);
     }
   }
 
-  Widget _buildSection() {
-    return switch (_section) {
-      _ServerSection.general => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Future<void> _pickKey() async {
+    final key = await showPrivateKeyPicker(
+      context,
+      selectedUuid: _privateKeyUuidController.text.trim(),
+    );
+    if (key == null || !mounted) return;
+    setState(() {
+      _selectedKey = key;
+      _loadingSelectedKey = false;
+      _privateKeyUuidController.text = key.uuid ?? '';
+    });
+  }
+
+  Widget _generalFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _field('name', 'Name', _nameController),
+        _field(
+          'description',
+          'Description',
+          _descriptionController,
+          keyboardType: TextInputType.multiline,
+          minLines: 3,
+          maxLines: 6,
+        ),
+        _field('ip', 'IP', _ipController),
+        _field(
+          'port',
+          'Port',
+          _portController,
+          keyboardType: TextInputType.number,
+        ),
+        _field('user', 'User', _userController),
+      ],
+    );
+  }
+
+  Widget _advancedFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _field(
+          'concurrent_builds',
+          'Concurrent Builds',
+          _concurrentBuildsController,
+          keyboardType: TextInputType.number,
+        ),
+        _field(
+          'dynamic_timeout',
+          'Dynamic Timeout',
+          _dynamicTimeoutController,
+          keyboardType: TextInputType.number,
+        ),
+        _field(
+          'deployment_queue_limit',
+          'Deployment Queue Limit',
+          _deploymentQueueLimitController,
+          keyboardType: TextInputType.number,
+        ),
+        _field(
+          'server_disk_usage_notification_threshold',
+          'Server disk usage notification threshold (%)',
+          _diskThresholdController,
+          keyboardType: TextInputType.number,
+          infoDescription:
+              'If the server disk usage exceeds this threshold, Coolify will send a notification to the team members.',
+        ),
+        _field(
+          'server_disk_usage_check_frequency',
+          'Disk usage check frequency',
+          _diskCheckFrequencyController,
+          infoDescription:
+              'Cron expression for disk usage check frequency.\nYou can use every_minute, hourly, daily, weekly, monthly, yearly.\n\nDefault is every night at 11:00 PM.',
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              const Expanded(child: CoolFieldLabel('Build server')),
+              ShadSwitch(
+                value: _isBuildServer,
+                onChanged: (value) => setState(() => _isBuildServer = value),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The key in use and a button that opens the picker.
+  Widget _privateKeyRow() {
+    final t = CoolifyTokens.of(context);
+    final uuid = _privateKeyUuidController.text.trim();
+    final key = _selectedKey;
+    final Widget details;
+    if (uuid.isEmpty) {
+      details = Text(
+        'No key selected',
+        style: TextStyle(fontSize: 14, color: t.fgFaint),
+      );
+    } else if (key == null && _loadingSelectedKey) {
+      details = const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _field('name', 'Name', _nameController),
-          _field(
-            'description',
-            'Description',
-            _descriptionController,
-            keyboardType: TextInputType.multiline,
-            minLines: 3,
-            maxLines: 6,
-          ),
-          _field('ip', 'IP', _ipController),
-          _field(
-            'port',
-            'Port',
-            _portController,
-            keyboardType: TextInputType.number,
-          ),
-          _field('user', 'User', _userController),
+          CoolSkeleton(width: 120, height: 13),
+          SizedBox(height: 6),
+          CoolSkeleton(width: 180, height: 10),
         ],
-      ),
-      _ServerSection.advanced => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      );
+    } else {
+      final name = (key?.name ?? '').isNotEmpty ? key!.name! : 'Unnamed key';
+      details = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _field(
-            'concurrent_builds',
-            'Concurrent Builds',
-            _concurrentBuildsController,
-            keyboardType: TextInputType.number,
+          Text(
+            key == null ? 'Key not found' : name,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: t.fg,
+            ),
           ),
-          _field(
-            'dynamic_timeout',
-            'Dynamic Timeout',
-            _dynamicTimeoutController,
-            keyboardType: TextInputType.number,
-          ),
-          _field(
-            'deployment_queue_limit',
-            'Deployment Queue Limit',
-            _deploymentQueueLimitController,
-            keyboardType: TextInputType.number,
-          ),
-          _field(
-            'server_disk_usage_notification_threshold',
-            'Server disk usage notification threshold (%)',
-            _diskThresholdController,
-            keyboardType: TextInputType.number,
-            infoDescription:
-                'If the server disk usage exceeds this threshold, Coolify will send a notification to the team members.',
-          ),
-          _field(
-            'server_disk_usage_check_frequency',
-            'Disk usage check frequency',
-            _diskCheckFrequencyController,
-            infoDescription:
-                'Cron expression for disk usage check frequency.\nYou can use every_minute, hourly, daily, weekly, monthly, yearly.\n\nDefault is every night at 11:00 PM.',
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                const Expanded(child: CoolFieldLabel('Build server')),
-                ShadSwitch(
-                  value: _isBuildServer,
-                  onChanged: (value) => setState(() => _isBuildServer = value),
-                ),
-              ],
+          const SizedBox(height: 2),
+          Text(
+            key?.fingerprint ?? uuid,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: CoolifyTokens.fontMono,
+              fontSize: 11,
+              color: t.fgFaint,
             ),
           ),
         ],
-      ),
-      _ServerSection.proxy => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [_field('proxy_type', 'Proxy Type', _proxyTypeController)],
-      ),
-      _ServerSection.privateKey => _buildPrivateKeySection(),
-    };
-  }
-
-  Widget _buildPrivateKeySection() {
-    final activeUuid = _privateKeyUuidController.text.trim();
-
-    if (_loadingKeys) return const LoadingStateView();
-
-    if (_keysError != null) {
-      return ErrorStateView(message: _keysError!, onRetry: _loadPrivateKeys);
-    }
-
-    if (_privateKeys.isEmpty) {
-      return const CoolCard(
-        title: 'Private key',
-        child: CoolEmptyState(
-          icon: LucideIcons.keyRound,
-          title: 'No private keys',
-          description: 'Add a key under Keys & Tokens first.',
-        ),
       );
     }
-
-    return CoolCard(
-      title: 'Private key',
-      description: 'Coolify connects to the server with the selected key.',
-      flush: true,
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
         children: [
-          for (final (i, key) in _privateKeys.indexed)
-            CoolListRow(
-              leading: CoolNavTile(
-                icon: LucideIcons.keyRound,
-                active: (key.uuid ?? '') == activeUuid,
-              ),
-              title: (key.name ?? '').isNotEmpty ? key.name! : 'Unnamed key',
-              subtitle: key.fingerprint ?? '',
-              trailing: (key.uuid ?? '') == activeUuid
-                  ? const CoolStatus(label: 'In use', tone: CoolTone.success)
-                  : null,
-              showDivider: i < _privateKeys.length - 1,
-              onTap: () => setState(
-                () => _privateKeyUuidController.text = key.uuid ?? '',
-              ),
-            ),
+          CoolNavTile(icon: LucideIcons.keyRound, active: uuid.isNotEmpty),
+          const SizedBox(width: 12),
+          Expanded(child: details),
+          const SizedBox(width: 12),
+          ShadButton.outline(
+            size: ShadButtonSize.sm,
+            onPressed: _pickKey,
+            child: Text(uuid.isEmpty ? 'Select' : 'Change'),
+          ),
         ],
       ),
     );
   }
+
+  static const _fieldsPadding = EdgeInsets.fromLTRB(16, 16, 16, 4);
 
   @override
   Widget build(BuildContext context) {
@@ -657,32 +692,35 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
                     child: ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        ShadTabs<_ServerSection>(
-                          value: _section,
-                          onChanged: _selectSection,
-                          tabs: [
-                            for (final section in _ServerSection.values)
-                              ShadTab(
-                                value: section,
-                                content: const SizedBox.shrink(),
-                                child: CoolTabLabel(_sectionLabel(section)),
-                              ),
-                          ],
+                        CoolCard(
+                          title: 'General',
+                          wellPadding: _fieldsPadding,
+                          child: _generalFields(),
                         ),
                         const SizedBox(height: 16),
-                        if (_section == _ServerSection.privateKey)
-                          _buildPrivateKeySection()
-                        else
-                          CoolCard(
-                            title: _sectionLabel(_section),
-                            wellPadding: const EdgeInsets.fromLTRB(
-                              16,
-                              16,
-                              16,
-                              4,
-                            ),
-                            child: _buildSection(),
+                        CoolCard(
+                          title: 'Private key',
+                          description:
+                              'Coolify connects to the server with this key.',
+                          flush: true,
+                          child: _privateKeyRow(),
+                        ),
+                        const SizedBox(height: 16),
+                        CoolCard(
+                          title: 'Proxy',
+                          wellPadding: _fieldsPadding,
+                          child: _field(
+                            'proxy_type',
+                            'Proxy Type',
+                            _proxyTypeController,
                           ),
+                        ),
+                        const SizedBox(height: 16),
+                        CoolCard(
+                          title: 'Advanced',
+                          wellPadding: _fieldsPadding,
+                          child: _advancedFields(),
+                        ),
                       ],
                     ),
                   ),
@@ -707,22 +745,6 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       ),
     );
   }
-
-  void _selectSection(_ServerSection value) {
-    setState(() => _section = value);
-    if (value == _ServerSection.privateKey &&
-        _privateKeys.isEmpty &&
-        !_loadingKeys) {
-      _loadPrivateKeys();
-    }
-  }
-
-  static String _sectionLabel(_ServerSection section) => switch (section) {
-    _ServerSection.general => 'General',
-    _ServerSection.advanced => 'Advanced',
-    _ServerSection.privateKey => 'Key',
-    _ServerSection.proxy => 'Proxy',
-  };
 }
 
 class _FieldInfoPopover extends StatefulWidget {

@@ -1025,3 +1025,196 @@ class _CoolSkeletonState extends State<CoolSkeleton>
     );
   }
 }
+
+/// A centred dialog to pick one option, like a native select, in Coolify's
+/// menu style: a header row, a divider, then the options.
+class CoolMenuDialog extends StatelessWidget {
+  const CoolMenuDialog({
+    super.key,
+    required this.title,
+    this.trailing,
+    required this.children,
+  });
+
+  final String title;
+
+  /// Next to the title, e.g. a status.
+  final Widget? trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Container(
+          decoration: BoxDecoration(
+            color: t.menuBg,
+            border: Border.all(color: t.menuBorder),
+            borderRadius: CoolifyTokens.radiusMenu,
+            boxShadow: [
+              BoxShadow(
+                // Softer on light, where a dark shadow reads as a band.
+                color: t.brightness == Brightness.dark
+                    ? const Color(0x40000000)
+                    : const Color(0x1A000000),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: t.fg,
+                        ),
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: 12),
+                      trailing!,
+                    ],
+                  ],
+                ),
+              ),
+              Divider(height: 1, thickness: 1, color: t.menuBorder),
+              const SizedBox(height: 6),
+              // Scrolls when there are more options than fit.
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One option in a [CoolMenuDialog].
+class CoolMenuOption extends StatelessWidget {
+  const CoolMenuOption({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.subtitle,
+    this.selected = false,
+    this.destructive = false,
+    this.quiet = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// A second line, in mono, e.g. a fingerprint.
+  final String? subtitle;
+
+  /// The current value: a check at the end.
+  final bool selected;
+
+  /// Red and tinted, as Coolify marks stopping.
+  final bool destructive;
+
+  /// A fainter icon, for a variant of the option above.
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    final subtitle = this.subtitle;
+    final iconColor = destructive
+        ? t.error
+        : selected
+        ? t.fg
+        : quiet
+        ? t.fgFaint
+        : t.fgDim;
+    return Material(
+      color: destructive
+          ? t.error.withValues(alpha: 0.12)
+          : selected
+          ? t.hover
+          : Colors.transparent,
+      borderRadius: CoolifyTokens.radiusOption,
+      child: InkWell(
+        borderRadius: CoolifyTokens.radiusOption,
+        hoverColor: destructive ? t.error.withValues(alpha: 0.18) : t.hover,
+        highlightColor: destructive ? t.error.withValues(alpha: 0.22) : t.hover,
+        splashColor: Colors.transparent,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Icon(icon, size: 16, color: iconColor),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: destructive || selected
+                              ? FontWeight.w500
+                              : null,
+                          color: destructive ? t.error : t.fg,
+                        ),
+                      ),
+                      if (subtitle != null && subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: CoolifyTokens.fontMono,
+                            fontSize: 11,
+                            color: t.fgFaint,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (selected) ...[
+                  const SizedBox(width: 12),
+                  Icon(LucideIcons.check, size: 16, color: t.fg),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
