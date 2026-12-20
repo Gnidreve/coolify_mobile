@@ -174,14 +174,14 @@ class _ApplicationDeploymentDetailsPageState
                         TextSpan(
                           children: [
                             const TextSpan(text: 'Logs · '),
+                            // While loading, count and "lines" are one bar.
                             if (loaded)
-                              TextSpan(text: '${log.lines.length}')
+                              TextSpan(text: '${log.lines.length} lines')
                             else
                               const WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
-                                child: CoolSkeleton(width: 18, height: 12),
+                                child: CoolSkeleton(width: 56, height: 12),
                               ),
-                            const TextSpan(text: ' lines'),
                           ],
                         ),
                         maxLines: 1,
