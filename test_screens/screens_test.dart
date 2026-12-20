@@ -114,7 +114,33 @@ http.Client _fakeApi() => MockClient((request) async {
       'created_at': DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
       'git_type': 'github',
       'is_webhook': true,
-      'logs': '[2026-12-18 21:04:11] Starting deployment of Gnidreve/dormed24:main\n[2026-12-18 21:04:12] Building image with Nixpacks\n[2026-12-18 21:05:40] Image built, 412 MB\n[2026-12-18 21:05:44] Rolling update started\n[2026-12-18 21:05:58] New container is healthy\n[2026-12-18 21:06:01] Deployment finished',
+      'logs': jsonEncode([
+        for (final (i, e) in <(String?, String, String, bool)>[
+          (null, 'Docker 29.2.1 with BuildKit and Buildx detected on deployment server.', 'stdout', false),
+          (null, 'Starting deployment of dormed24.de to localhost.', 'stdout', false),
+          (null, 'Preparing container with helper image: coollabsio/coolify-helper:1.0.19', 'stdout', false),
+          ('docker run -d --network coolify --name ozn62o helper:1.0.19', "Unable to find image 'helper:1.0.19' locally", 'stderr', true),
+          (null, '----------------------------------------', 'stdout', false),
+          (null, 'Importing Gnidreve/dormed24:main (commit sha aeffb23) to /artifacts/ozn62o.', 'stdout', false),
+          (null, 'Build-time environment variable warning: APP_ENV=staging', 'warning', false),
+          (null, 'Pulling & building required images.', 'stdout', false),
+          (null, 'Removing old containers.', 'stdout', false),
+          (null, 'Starting new application.', 'stdout', false),
+          (null, 'Container app-fxhxu5 Created \n Container app-fxhxu5 Starting', 'stdout', false),
+          (null, 'Container app-fxhxu5 Started', 'stdout', false),
+          (null, 'New container started.', 'stdout', false),
+          ('docker logs app-fxhxu5', 'Error: could not reach redis, retrying', 'stderr', false),
+        ].indexed)
+          {
+            'command': e.$1,
+            'output': e.$2,
+            'type': e.$3,
+            'hidden': e.$4,
+            'timestamp': DateTime.utc(2026, 12, 20, 10, 27, 18 + i * 3).toIso8601String(),
+            'batch': e.$1 == null ? 1 : 2 + i,
+            'order': i + 1,
+          },
+      ]),
     };
   } else if (path.endsWith('/servers/s1')) {
     body = {
@@ -540,6 +566,26 @@ void main() {
       );
     });
   }
+
+  testWidgets('deployment debug dark', (tester) async {
+    await http.runWithClient(
+      () => _shoot(
+        tester,
+        'deployment_debug_dark',
+        () => const ApplicationDeploymentDetailsPage(
+          deploymentUuid: 'd1',
+          parentCrumbs: ['Dashboard', 'Deployment'],
+        ),
+        then: () async {
+          await tester.scrollUntilVisible(find.text('Debug'), 300, scrollable: find.byType(Scrollable).first);
+          await tester.tap(find.text('Debug'));
+          await tester.pump();
+          await tester.scrollUntilVisible(find.textContaining('Unable to find'), 300, scrollable: find.byType(Scrollable).first);
+        },
+      ),
+      _fakeApi,
+    );
+  });
 
   testWidgets('create application dark', (tester) async {
     await http.runWithClient(

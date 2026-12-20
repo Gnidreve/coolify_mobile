@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../design/coolify_tokens.dart';
@@ -8,6 +9,7 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/coolify_client_service.dart';
 import '../../components/state_views.dart';
+import '../../core/utils/deployment_logs.dart';
 import '../../core/utils/relative_time.dart';
 import '../../design/coolify_widgets.dart';
 
@@ -87,9 +89,48 @@ class _ApplicationDeploymentDetailsPageState
     }
   }
 
+  /// Debug lines (`hidden` in Coolify), off as in the web UI by default.
+  bool _showDebug = false;
+
+  List<CoolLogLine> _logLines(DeploymentLog log) => [
+    for (final line in log.lines)
+      CoolLogLine(
+        line.text,
+        time: formatLogTime(line.timestamp),
+        bold: line.command,
+        tone: line.stderr
+            ? CoolLogTone.error
+            : line.type == 'warning'
+            ? CoolLogTone.warning
+            : line.hidden
+            ? CoolLogTone.debug
+            : CoolLogTone.normal,
+      ),
+  ];
+
+  /// Parsed once per log and debug setting, not on every rebuild.
+  (String?, bool, DeploymentLog)? _logCache;
+
+  DeploymentLog _parsedLog(String? raw) {
+    final cache = _logCache;
+    if (cache != null && cache.$1 == raw && cache.$2 == _showDebug) {
+      return cache.$3;
+    }
+    final log = parseDeploymentLogs(raw, includeHidden: _showDebug);
+    _logCache = (raw, _showDebug, log);
+    return log;
+  }
+
+  Future<void> _copyLogs(DeploymentLog log) async {
+    await Clipboard.setData(ClipboardData(text: deploymentLogText(log.lines)));
+    if (!mounted) return;
+    AppToast.success(context, 'Logs copied.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final deployment = _deployment;
+    final log = _parsedLog(deployment?.logs);
 
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
@@ -125,8 +166,30 @@ class _ApplicationDeploymentDetailsPageState
                   const SizedBox(height: 16),
                   CoolLogView(
                     title: 'Logs',
-                    text: deployment.logs ?? '',
+                    lines: _logLines(log),
+                    emptyText: log.hiddenCount > 0
+                        ? 'Only debug lines so far.'
+                        : 'No logs available.',
                     actions: [
+                      if (log.hiddenCount > 0 || _showDebug)
+                        ShadButton.ghost(
+                          size: ShadButtonSize.sm,
+                          onPressed: () =>
+                              setState(() => _showDebug = !_showDebug),
+                          leading: Icon(
+                            _showDebug ? LucideIcons.bugOff : LucideIcons.bug,
+                            size: 15,
+                          ),
+                          child: Text(_showDebug ? 'Hide debug' : 'Debug'),
+                        ),
+                      ShadButton.ghost(
+                        size: ShadButtonSize.sm,
+                        enabled: log.lines.isNotEmpty,
+                        onPressed: log.lines.isEmpty
+                            ? null
+                            : () => _copyLogs(log),
+                        child: const Icon(LucideIcons.copy, size: 15),
+                      ),
                       _refreshingLogs
                           ? const Padding(
                               padding: EdgeInsets.all(10),

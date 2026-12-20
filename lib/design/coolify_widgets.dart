@@ -645,11 +645,32 @@ class CoolKeyValue extends StatelessWidget {
 
 /// A recessed terminal surface for runtime and deployment logs: one
 /// compact toolbar on top, monospace lines below.
+/// How a log line is coloured, as Coolify's deployment log.
+enum CoolLogTone { normal, error, warning, debug }
+
+/// One line of a [CoolLogView] with its time and colour.
+class CoolLogLine {
+  const CoolLogLine(
+    this.text, {
+    this.time = '',
+    this.tone = CoolLogTone.normal,
+    this.bold = false,
+  });
+
+  final String text;
+  final String time;
+  final CoolLogTone tone;
+
+  /// Commands are bold, as `[CMD]:` lines in Coolify.
+  final bool bold;
+}
+
 class CoolLogView extends StatelessWidget {
   const CoolLogView({
     super.key,
     required this.title,
-    required this.text,
+    this.text = '',
+    this.lines,
     this.actions = const [],
     this.emptyText = 'No logs available.',
     this.maxHeight,
@@ -658,6 +679,9 @@ class CoolLogView extends StatelessWidget {
 
   final String title;
   final String text;
+
+  /// Coloured lines; replaces [text] when set.
+  final List<CoolLogLine>? lines;
   final List<Widget> actions;
   final String emptyText;
 
@@ -670,16 +694,51 @@ class CoolLogView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
-    final empty = text.trim().isEmpty;
-    Widget body = SelectableText(
-      empty ? emptyText : text,
-      style: TextStyle(
-        fontFamily: CoolifyTokens.fontMono,
-        fontSize: 12,
-        height: 1.55,
-        color: empty ? t.fgFaint : t.fgDim,
-      ),
+    final lines = this.lines;
+    final empty = lines != null ? lines.isEmpty : text.trim().isEmpty;
+    final style = TextStyle(
+      fontFamily: CoolifyTokens.fontMono,
+      fontSize: 12,
+      height: 1.55,
+      color: empty ? t.fgFaint : t.fgDim,
     );
+    Widget body = lines == null || empty
+        ? SelectableText(empty ? emptyText : text, style: style)
+        // One row per line: a wrapped line stays right of the time.
+        : SelectionArea(
+            child: DefaultTextStyle.merge(
+              style: style,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final line in lines)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (line.time.isNotEmpty) ...[
+                          Text(line.time, style: TextStyle(color: t.fgFaint)),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Text(
+                            line.bold ? '[CMD]: ${line.text}' : line.text,
+                            style: TextStyle(
+                              color: switch (line.tone) {
+                                CoolLogTone.normal => t.fgDim,
+                                CoolLogTone.error => t.error,
+                                CoolLogTone.warning => t.warning,
+                                CoolLogTone.debug => t.success,
+                              },
+                              fontWeight: line.bold ? FontWeight.w700 : null,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          );
     if (maxHeight != null) {
       body = ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight!),
