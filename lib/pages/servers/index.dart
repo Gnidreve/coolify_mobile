@@ -12,7 +12,7 @@ import '../../components/coolify_primary_button.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/private_key_picker.dart';
 import '../../core/services/app_toast.dart';
-import '../../core/services/coolify_client_service.dart';
+import '../../components/coolify_scope.dart';
 import '../../components/state_views.dart';
 
 class ServersPage extends StatefulWidget {
@@ -61,7 +61,7 @@ class ServersPageState extends State<ServersPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final servers = await api.servers.listServers() ?? const <Server>[];
       if (!mounted) return;
       setState(() => _servers = servers);
@@ -344,7 +344,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     });
 
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final json = await api.getServerJson(widget.uuid!);
       final settings = json['settings'] is Map
           ? JsonMap.from(json['settings'] as Map)
@@ -405,7 +405,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   Future<void> _loadSelectedKey() async {
     setState(() => _loadingSelectedKey = true);
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final keys = await api.privateKeys.listPrivateKeys() ?? const [];
       final key = keys
           .where(
@@ -480,7 +480,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
     setState(() => _saving = true);
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       if (widget.isEditing) {
         await api.servers.updateServerByUuid(
           widget.uuid!,
@@ -521,7 +521,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     if (_busyAction != null) return;
     setState(() => _busyAction = label);
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final message = await action(api);
       if (!mounted) return;
       AppToast.success(context, message ?? 'Request sent.', title: label);
@@ -558,7 +558,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     if (confirmed != true || !mounted) return;
     setState(() => _busyAction = 'Delete server');
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final response = await api.servers.deleteServerByUuid(widget.uuid!);
       if (!mounted) return;
       AppToast.success(context, response?.message ?? 'Server deleted.');

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
-import '../core/services/coolify_client_service.dart';
+import 'coolify_scope.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 
@@ -44,7 +44,7 @@ class _PrivateKeyPickerState extends State<PrivateKeyPicker> {
       _error = null;
     });
     try {
-      final api = await CoolifyClientService.createClient();
+      final api = await CoolifyScope.of(context).client();
       final keys = await api.privateKeys.listPrivateKeys() ?? const [];
       if (mounted) setState(() => _keys = keys);
     } catch (error) {

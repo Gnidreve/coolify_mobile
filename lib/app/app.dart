@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
+import '../components/coolify_scope.dart';
 import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/fcm_client_service.dart';
@@ -43,39 +44,43 @@ class _CoolifyAppState extends State<CoolifyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ShadApp(
-      title: 'Coolify Mobile',
-      debugShowCheckedModeBanner: false,
-      themeMode: _themeMode,
-      theme: buildLightTheme(),
-      darkTheme: buildDarkTheme(),
-      home: _SonnerShell(
-        child: Builder(
-          builder: (context) {
-            final isDark = ShadTheme.of(context).brightness == Brightness.dark;
-            final bgColor = ShadTheme.of(context).colorScheme.background;
-            return Theme(
-              data: Theme.of(context).copyWith(
-                scaffoldBackgroundColor: bgColor,
-                appBarTheme: AppBarTheme(
-                  backgroundColor: bgColor,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
+    return CoolifyScope(
+      connection: CoolifyClientService.shared,
+      child: ShadApp(
+        title: 'Coolify Mobile',
+        debugShowCheckedModeBanner: false,
+        themeMode: _themeMode,
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        home: _SonnerShell(
+          child: Builder(
+            builder: (context) {
+              final isDark =
+                  ShadTheme.of(context).brightness == Brightness.dark;
+              final bgColor = ShadTheme.of(context).colorScheme.background;
+              return Theme(
+                data: Theme.of(context).copyWith(
+                  scaffoldBackgroundColor: bgColor,
+                  appBarTheme: AppBarTheme(
+                    backgroundColor: bgColor,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                  ),
                 ),
-              ),
-              child: AnnotatedRegion<SystemUiOverlayStyle>(
-                value: SystemUiOverlayStyle(
-                  systemNavigationBarColor: bgColor,
-                  systemNavigationBarIconBrightness: isDark
-                      ? Brightness.light
-                      : Brightness.dark,
-                  systemNavigationBarContrastEnforced: false,
-                  systemNavigationBarDividerColor: Colors.transparent,
+                child: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: SystemUiOverlayStyle(
+                    systemNavigationBarColor: bgColor,
+                    systemNavigationBarIconBrightness: isDark
+                        ? Brightness.light
+                        : Brightness.dark,
+                    systemNavigationBarContrastEnforced: false,
+                    systemNavigationBarDividerColor: Colors.transparent,
+                  ),
+                  child: _RootGate(onThemeModeChanged: _onThemeModeChanged),
                 ),
-                child: _RootGate(onThemeModeChanged: _onThemeModeChanged),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
