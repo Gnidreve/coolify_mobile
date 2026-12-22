@@ -105,11 +105,11 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
             for (final group in AppSidebarGroup.values) ...[
               _GroupLabel(group.label),
               for (final item in AppSidebarItem.values.where(
-                (item) => item.group == group,
+                (item) => item.group == group && item.parent == null,
               ))
                 _SidebarTile(
                   item: item,
-                  isActive: item == active,
+                  isActive: item == active || item == active.parent,
                   onTap: () => item.hasChildren
                       ? setState(() {
                           _section = item;
@@ -160,12 +160,21 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
           ),
         ),
         const SizedBox(height: 8),
-        for (final channel in NotificationChannel.values)
-          _MenuRow(
-            icon: channel.icon,
-            label: channel.label,
-            onTap: () => _openChannel(context, channel),
-          ),
+        if (section == AppSidebarItem.notifications)
+          for (final channel in NotificationChannel.values)
+            _MenuRow(
+              icon: channel.icon,
+              label: channel.label,
+              onTap: () => _openChannel(context, channel),
+            )
+        else
+          for (final item in AppSidebarItem.values)
+            if (item.parent == section)
+              _SidebarTile(
+                item: item,
+                isActive: item == AppShellService.instance.activeItem,
+                onTap: () => _navigate(context, item),
+              ),
       ],
     );
   }
@@ -458,7 +467,10 @@ class _UserMenuState extends State<_UserMenu> {
                         ],
                       ),
                     ),
-                    Divider(height: 9, color: CoolifyTokens.of(context).divider),
+                    Divider(
+                      height: 9,
+                      color: CoolifyTokens.of(context).divider,
+                    ),
                     _MenuOption(
                       icon: LucideIcons.user,
                       label: 'Profile',
@@ -496,7 +508,10 @@ class _UserMenuState extends State<_UserMenu> {
                             },
                           ),
                         ),
-                    Divider(height: 9, color: CoolifyTokens.of(context).divider),
+                    Divider(
+                      height: 9,
+                      color: CoolifyTokens.of(context).divider,
+                    ),
                     _MenuOption(
                       icon: LucideIcons.sparkles,
                       label: "What's New",
@@ -518,7 +533,10 @@ class _UserMenuState extends State<_UserMenu> {
                       color: const Color(0xFFEC4899),
                       onTap: () => _open(_sponsorUrl),
                     ),
-                    Divider(height: 9, color: CoolifyTokens.of(context).divider),
+                    Divider(
+                      height: 9,
+                      color: CoolifyTokens.of(context).divider,
+                    ),
                     _MenuOption(
                       icon: LucideIcons.logOut,
                       label: 'Log out',

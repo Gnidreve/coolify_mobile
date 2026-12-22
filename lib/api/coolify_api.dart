@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'api_support.dart';
 import 'environment_variables.dart';
 import 'app_models.dart';
+import 'backup_storages.dart';
 import 'notification_settings.dart';
 import 'resource_owner.dart';
 import 'scheduled_tasks.dart';
@@ -17,6 +18,7 @@ export 'package:coolify_api/api.dart';
 
 export 'api_support.dart';
 export 'app_models.dart';
+export 'backup_storages.dart';
 export 'notification_settings.dart';
 export 'resource_owner.dart';
 export 'scheduled_tasks.dart';
@@ -216,6 +218,48 @@ class CoolifyApi {
     );
     return list.map(CronExecution.new).toList();
   }
+
+  // Sent by hand: the generated client has no `private_key_uuid` and drops
+  // fields it does not know.
+  Future<List<BackupStorage>> listBackupStorages() async => decodeJsonList(
+    await _backupStorages('GET'),
+  ).map(BackupStorage.new).toList();
+
+  Future<BackupStorage> getBackupStorage(String uuid) async =>
+      BackupStorage(decodeJsonObject(await _backupStorages('GET', '/$uuid')));
+
+  /// The UUID of the new storage.
+  Future<String> createBackupStorage(JsonMap body) async =>
+      '${decodeJsonObject(await _backupStorages('POST', '', body))['uuid']}';
+
+  Future<void> updateBackupStorage(String uuid, JsonMap body) async =>
+      decodeJsonObject(await _backupStorages('PATCH', '/$uuid', body));
+
+  Future<void> deleteBackupStorage(String uuid) async =>
+      decodeJsonObject(await _backupStorages('DELETE', '/$uuid'));
+
+  /// Lets Coolify connect to the storage, which also marks it as usable or
+  /// not. Returns why it did not work, or null when it did.
+  Future<String?> validateBackupStorage(String uuid) async {
+    final json = decodeJsonObject(
+      await _backupStorages('POST', '/$uuid/validate'),
+    );
+    return json['valid'] == true ? null : '${json['message'] ?? ''}';
+  }
+
+  Future<http.Response> _backupStorages(
+    String method, [
+    String path = '',
+    JsonMap? body,
+  ]) => client.invokeAPI(
+    '/s3-storages$path',
+    method,
+    <QueryParam>[],
+    body,
+    <String, String>{},
+    <String, String>{},
+    body == null ? null : 'application/json',
+  );
 
   Future<http.Response> _owned(
     ResourceOwner owner,

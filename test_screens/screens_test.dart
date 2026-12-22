@@ -23,6 +23,8 @@ import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
 import 'package:coolify_mobile/design/cool_toc.dart';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
+import 'package:coolify_mobile/pages/backup_storages/backup_storage_page.dart';
+import 'package:coolify_mobile/pages/backup_storages/index.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/keys_tokens/index.dart';
@@ -205,6 +207,7 @@ final _coolify = FakeCoolify(
       'wildcard_domain': 'https://apps.example.com',
     },
   }),
+  'GET /s3-storages': (_) => FakeCoolify.json(_backupStorages),
   'GET /security/keys': (_) async {
     // The page's own lookup answers; the picker's call can be held.
     _keyListCalls++;
@@ -420,6 +423,15 @@ void main() {
     await _shoot(tester, 'sidebar_dark', () => const Scaffold(body: AppSidebarDrawer()));
   });
 
+  testWidgets('sidebar integrations light', (tester) async {
+    await tester.runAsync(PreferencesService.instance.init);
+    AppShellService.instance.instanceInfo = const InstanceInfo(version: '4.7.12', teamName: 'Root Team');
+    await _shoot(tester, 'sidebar_integrations_light', () => const Scaffold(body: AppSidebarDrawer()), dark: false, then: () async {
+      await tester.tap(find.text('Integrations'));
+      await tester.pumpAndSettle();
+    });
+  });
+
   Widget page(String crumb, Widget body) => Scaffold(
     appBar: AppPageHeader(crumbs: [crumb]),
     body: body,
@@ -434,6 +446,18 @@ void main() {
       await _shoot(tester, 'projects_$mode', () => page('Projects', const ProjectsPage()), dark: dark);
     });
   }
+  testWidgets('storages dark', (tester) async {
+    await _shoot(tester, 'storages_dark', () => page('Storage', const BackupStoragesPage()));
+  });
+  testWidgets('storage new dark', (tester) async {
+    await _shoot(tester, 'storage_new_dark', () => const BackupStoragePage());
+  });
+  testWidgets('storage s3 dark', (tester) async {
+    await _shoot(tester, 'storage_s3_dark', () => BackupStoragePage(storage: BackupStorage(_backupStorages.first)));
+  });
+  testWidgets('storage sftp dark', (tester) async {
+    await _shoot(tester, 'storage_sftp_dark', () => BackupStoragePage(storage: BackupStorage(_backupStorages.last)));
+  });
   testWidgets('servers dark', (tester) async {
     await _shoot(tester, 'servers_dark', () => page('Servers', const ServersPage()));
   });
@@ -1018,3 +1042,8 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 }
+
+const _backupStorages = <Map<String, dynamic>>[
+  {'uuid': 'b1', 'name': 'Backups', 'description': 'Nightly database backups', 'type': 's3', 'endpoint': 'https://s3.example.com', 'bucket': 'coolify-backups', 'region': 'us-east-1', 'key': 'EXAMPLE', 'use_path_style_endpoint': true, 'skip_tls_verification': false, 'is_usable': true},
+  {'uuid': 'b2', 'name': 'Storage Box', 'description': null, 'type': 'sftp', 'endpoint': 'sftp://box.example.com:23/home/backups', 'key': 'u123', 'private_key_uuid': 'k1', 'is_usable': false},
+];

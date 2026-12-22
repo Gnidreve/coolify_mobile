@@ -48,7 +48,10 @@ void main() {
       expect(find.text(group.label), findsOneWidget);
     }
     for (final item in AppSidebarItem.values) {
-      expect(find.text(item.label), findsOneWidget);
+      expect(
+        find.text(item.label),
+        item.parent == null ? findsOneWidget : findsNothing,
+      );
     }
   });
 
@@ -122,10 +125,32 @@ void main() {
       expect(find.byType(Drawer), findsNothing);
     });
 
-    testWidgets('only Notifications has a second level', (tester) async {
+    testWidgets('Integrations lists its pages and opens them', (tester) async {
+      addTearDown(
+        () => AppShellService.instance.setActiveItem(AppSidebarItem.dashboard),
+      );
       await pumpDrawer(tester);
+      await tester.tap(find.text('Integrations'));
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Sources',
+        'Destinations',
+        'Registries',
+        'Storage',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('Discord'), findsNothing);
 
+      await tester.tap(find.text('Storage'));
+      await tester.pumpAndSettle();
+      expect(AppShellService.instance.activeItem, AppSidebarItem.s3Storage);
+      expect(find.byType(Drawer), findsNothing);
+    });
+
+    test('only Integrations and Notifications have a second level', () {
       expect(AppSidebarItem.values.where((item) => item.hasChildren), [
+        AppSidebarItem.integrations,
         AppSidebarItem.notifications,
       ]);
     });

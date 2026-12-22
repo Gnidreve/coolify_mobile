@@ -6,6 +6,7 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../components/coolify_scope.dart';
 import '../../core/services/app_shell_service.dart';
 import '../dashboard/index.dart';
+import '../backup_storages/index.dart';
 import '../keys_tokens/index.dart';
 import '../projects/index.dart';
 import '../servers/index.dart';
@@ -64,9 +65,11 @@ class _HomePageState extends State<HomePage> {
     AppSidebarItem.keysTokens => KeysTokensPage(key: _keysTokensKey),
     AppSidebarItem.team => const TeamsPage(),
     AppSidebarItem.notifications => const NotificationsPage(),
+    AppSidebarItem.s3Storage => const BackupStoragesPage(),
+    AppSidebarItem.integrations ||
     AppSidebarItem.sources ||
     AppSidebarItem.destinations ||
-    AppSidebarItem.s3Storage ||
+    AppSidebarItem.registries ||
     AppSidebarItem.sharedVariables ||
     AppSidebarItem.tags => ComingSoonPage(
       title: _active.label,

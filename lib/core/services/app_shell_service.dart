@@ -20,8 +20,10 @@ enum AppSidebarItem {
   dashboard,
   projects,
   servers,
+  integrations,
   sources,
   destinations,
+  registries,
   s3Storage,
   sharedVariables,
   team,
@@ -36,8 +38,10 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.dashboard => 'Dashboard',
     AppSidebarItem.projects => 'Projects',
     AppSidebarItem.servers => 'Servers',
+    AppSidebarItem.integrations => 'Integrations',
     AppSidebarItem.sources => 'Sources',
     AppSidebarItem.destinations => 'Destinations',
+    AppSidebarItem.registries => 'Registries',
     AppSidebarItem.s3Storage => 'Storage',
     AppSidebarItem.sharedVariables => 'Shared Variables',
     AppSidebarItem.team => 'Team',
@@ -51,8 +55,10 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.dashboard ||
     AppSidebarItem.projects => AppSidebarGroup.workspace,
     AppSidebarItem.servers ||
+    AppSidebarItem.integrations ||
     AppSidebarItem.sources ||
     AppSidebarItem.destinations ||
+    AppSidebarItem.registries ||
     AppSidebarItem.s3Storage ||
     AppSidebarItem.sharedVariables => AppSidebarGroup.infrastructure,
     AppSidebarItem.team ||
@@ -62,16 +68,29 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.settings => AppSidebarGroup.manage,
   };
 
-  /// Items that open a second sidebar level instead of a page. Notifications
-  /// is the pilot, its level lists the channels.
-  bool get hasChildren => this == AppSidebarItem.notifications;
+  /// The item whose second sidebar level lists this one; null on the first.
+  AppSidebarItem? get parent => switch (this) {
+    AppSidebarItem.sources ||
+    AppSidebarItem.destinations ||
+    AppSidebarItem.registries ||
+    AppSidebarItem.s3Storage => AppSidebarItem.integrations,
+    _ => null,
+  };
+
+  /// Items that open a second sidebar level instead of a page: the channels
+  /// of Notifications, or the items with this [parent].
+  bool get hasChildren =>
+      this == AppSidebarItem.notifications ||
+      this == AppSidebarItem.integrations;
 
   IconData get icon => switch (this) {
     AppSidebarItem.dashboard => LucideIcons.house,
     AppSidebarItem.projects => LucideIcons.layoutGrid,
     AppSidebarItem.servers => LucideIcons.server,
+    AppSidebarItem.integrations => LucideIcons.link,
     AppSidebarItem.sources => LucideIcons.gitBranch,
     AppSidebarItem.destinations => LucideIcons.route,
+    AppSidebarItem.registries => LucideIcons.layers,
     AppSidebarItem.s3Storage => LucideIcons.package,
     AppSidebarItem.sharedVariables => LucideIcons.share2,
     AppSidebarItem.team => LucideIcons.users,
