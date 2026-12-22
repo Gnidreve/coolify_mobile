@@ -82,7 +82,7 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
           'Projects',
           projectName,
           environment.displayName,
-          'Add Resource',
+          'Add resource',
         ],
       ),
       body: SafeArea(

@@ -140,9 +140,8 @@ class ApplicationBuild {
     'connect_to_docker_network' ||
     'pre_deployment_command_container' ||
     'post_deployment_command_container' => isCompose,
-    // The services are only known once Coolify has read the compose file.
-    'docker_compose_domains' => isCompose && savedBuildPack == buildPack,
-    'domains' => !(isCompose && savedBuildPack == buildPack),
+    'docker_compose_domains' => isCompose,
+    'domains' ||
     'redirect' ||
     'docker_registry_image_name' ||
     'docker_registry_image_tag' ||
@@ -292,7 +291,7 @@ class ApplicationConfigSchema {
       'health_check_method',
       ApplicationConfigFieldType.dropdown,
       editable: true,
-      options: ['GET', 'POST'],
+      options: ['GET', 'HEAD', 'POST', 'OPTIONS'],
     ),
     ApplicationConfigFieldDefinition(
       'health_check_return_code',
@@ -645,183 +644,112 @@ class ApplicationConfigSchema {
     ...patchOnlyDefinitions,
   ];
 
-  static const Set<String> _gitKeys = {
-    'repository_project_id',
-    'git_repository',
-    'git_branch',
-    'git_commit_sha',
-    'git_full_url',
-    'source_id',
-    'github_app_uuid',
-  };
-
-  static const Set<String> _webhookKeys = {
-    'manual_webhook_secret_github',
-    'manual_webhook_secret_gitlab',
-    'manual_webhook_secret_bitbucket',
-    'manual_webhook_secret_gitea',
-  };
-
-  static const Set<String> _healthCheckKeys = {
-    'health_check_enabled',
-    'health_check_path',
-    'health_check_port',
-    'health_check_host',
-    'health_check_method',
-    'health_check_return_code',
-    'health_check_scheme',
-    'health_check_response_text',
-    'health_check_interval',
-    'health_check_timeout',
-    'health_check_retries',
-    'health_check_start_period',
-    'health_check_type',
-    'health_check_command',
-    'custom_healthcheck_found',
-  };
-
-  static const Set<String> _limitsKeys = {
-    'limits_memory',
-    'limits_memory_swap',
-    'limits_memory_swappiness',
-    'limits_memory_reservation',
-    'limits_cpus',
-    'limits_cpuset',
-    'limits_cpu_shares',
-  };
-
-  // Keys that belong to the General tab groups (excluded from Advanced).
-  static const Set<String> _generalGroupKeys = {
-    'name',
-    'description',
-    'build_pack',
-    'domains',
-    'redirect',
-    'docker_registry_image_name',
-    'docker_registry_image_tag',
-    'base_directory',
-    'publish_directory',
-    'dockerfile_location',
-    'dockerfile_target_build',
-    'custom_docker_run_options',
-    'use_build_server',
-    'install_command',
-    'build_command',
-    'start_command',
-    'ports_exposes',
-    'ports_mappings',
-    'custom_network_aliases',
-    'dockerfile',
-    'docker_compose_location',
-    'docker_compose_domains',
-    'docker_compose_custom_start_command',
-    'docker_compose_custom_build_command',
-    'is_static',
-    'is_spa',
-    'is_preserve_repository_enabled',
-  };
-
-  static const Set<String> _advancedKeys = {
-    'static_image',
-    'preview_url_template',
-    'custom_labels',
-    'docker_compose',
-    'docker_compose_raw',
-    'swarm_replicas',
-    'swarm_placement_constraints',
-    'post_deployment_command',
-    'post_deployment_command_container',
-    'pre_deployment_command',
-    'pre_deployment_command_container',
-    'watch_paths',
-    'compose_parsing_version',
-    'custom_nginx_configuration',
-    'is_http_basic_auth_enabled',
-    'http_basic_auth_username',
-    'http_basic_auth_password',
-    'is_auto_deploy_enabled',
-    'is_force_https_enabled',
-    'instant_deploy',
-    'connect_to_docker_network',
-    'is_container_label_escape_enabled',
-  };
-
-  static List<ApplicationConfigFieldDefinition> get generalFields =>
-      allDefinitions
-          .where(
-            (field) =>
-                !_gitKeys.contains(field.key) &&
-                !_webhookKeys.contains(field.key) &&
-                !_healthCheckKeys.contains(field.key) &&
-                !_advancedKeys.contains(field.key) &&
-                !_limitsKeys.contains(field.key) &&
-                !_generalGroupKeys.contains(field.key),
-          )
-          .toList();
-
   static ApplicationConfigFieldDefinition _def(String key) =>
       allDefinitions.firstWhere((f) => f.key == key);
 
-  static List<ApplicationConfigFieldGroup> get generalGroups => [
-    ApplicationConfigFieldGroup(fields: [
-      _def('name'),
-      _def('description'),
-      _def('build_pack'),
-      _def('domains'),
-      _def('redirect'),
+  static ApplicationConfigFieldGroup _group(String title, List<String> keys) =>
+      ApplicationConfigFieldGroup(
+        title: title,
+        fields: [for (final key in keys) _def(key)],
+      );
+
+  // The pages of Coolify's settings and the cards on them.
+
+  static final generalGroups = [
+    _group('Application details', ['name', 'description']),
+    _group('Build & deploy', [
+      'build_pack',
+      'is_static',
+      'is_spa',
+      'base_directory',
+      'dockerfile',
+      'dockerfile_location',
+      'docker_compose_location',
+      'publish_directory',
+      'install_command',
+      'build_command',
+      'start_command',
+      'docker_compose_custom_build_command',
+      'docker_compose_custom_start_command',
+      'watch_paths',
+      'dockerfile_target_build',
+      'use_build_server',
+      'is_preserve_repository_enabled',
     ]),
-    ApplicationConfigFieldGroup(title: 'Docker Registry', fields: [
-      _def('docker_registry_image_name'),
-      _def('docker_registry_image_tag'),
+    _group('Image registry', [
+      'docker_registry_image_name',
+      'docker_registry_image_tag',
     ]),
-    ApplicationConfigFieldGroup(title: 'Build', fields: [
-      _def('is_static'),
-      _def('is_spa'),
-      _def('base_directory'),
-      _def('publish_directory'),
-      _def('dockerfile'),
-      _def('dockerfile_location'),
-      _def('dockerfile_target_build'),
-      _def('custom_docker_run_options'),
-      _def('install_command'),
-      _def('build_command'),
-      _def('start_command'),
-      _def('use_build_server'),
-      _def('docker_compose_location'),
-      _def('docker_compose_custom_build_command'),
-      _def('docker_compose_custom_start_command'),
-      _def('is_preserve_repository_enabled'),
+    _group('Deployment commands', [
+      'pre_deployment_command',
+      'pre_deployment_command_container',
+      'post_deployment_command',
+      'post_deployment_command_container',
     ]),
-    ApplicationConfigFieldGroup(title: 'Domains per service', fields: [
-      _def('docker_compose_domains'),
+    _group('Networking', [
+      'ports_exposes',
+      'ports_mappings',
+      'custom_network_aliases',
     ]),
-    ApplicationConfigFieldGroup(title: 'Network', fields: [
-      _def('ports_exposes'),
-      _def('ports_mappings'),
-      _def('custom_network_aliases'),
+    _group('Container', [
+      'custom_docker_run_options',
+      'is_container_label_escape_enabled',
+      'custom_labels',
     ]),
   ];
 
-  static List<ApplicationConfigFieldDefinition> get limitsFields =>
-      _filterByKeys(_limitsKeys);
+  static final domainsGroups = [
+    _group('Domains', ['domains', 'docker_compose_domains']),
+    _group('Redirects', ['redirect', 'is_force_https_enabled']),
+  ];
 
-  static List<ApplicationConfigFieldDefinition> get gitFields =>
-      _filterByKeys(_gitKeys);
+  static final advancedGroups = [
+    _group('Build & deploy', [
+      'is_auto_deploy_enabled',
+      'connect_to_docker_network',
+      'instant_deploy',
+    ]),
+  ];
 
-  static List<ApplicationConfigFieldDefinition> get webhookFields =>
-      _filterByKeys(_webhookKeys);
+  static final healthCheckGroups = [
+    _group('Healthcheck', [
+      'health_check_enabled',
+      'health_check_method',
+      'health_check_scheme',
+      'health_check_host',
+      'health_check_port',
+      'health_check_path',
+      'health_check_return_code',
+      'health_check_response_text',
+      'health_check_interval',
+      'health_check_timeout',
+      'health_check_retries',
+      'health_check_start_period',
+    ]),
+  ];
 
-  static List<ApplicationConfigFieldDefinition> get healthCheckFields =>
-      _filterByKeys(_healthCheckKeys);
+  static final gitGroups = [
+    _group('Repository', ['git_repository', 'git_branch', 'git_commit_sha']),
+  ];
 
-  static List<ApplicationConfigFieldDefinition> get advancedFields =>
-      _filterByKeys(_advancedKeys);
+  static final webhookGroups = [
+    _group('Manual Git webhooks', [
+      'manual_webhook_secret_github',
+      'manual_webhook_secret_gitlab',
+      'manual_webhook_secret_bitbucket',
+      'manual_webhook_secret_gitea',
+    ]),
+  ];
 
-  static List<ApplicationConfigFieldDefinition> _filterByKeys(
-    Set<String> keys,
-  ) {
-    return allDefinitions.where((field) => keys.contains(field.key)).toList();
-  }
+  static final limitsGroups = [
+    _group('CPU', ['limits_cpus', 'limits_cpuset', 'limits_cpu_shares']),
+    _group('Memory', [
+      'limits_memory_reservation',
+      'limits_memory',
+      'limits_memory_swap',
+      'limits_memory_swappiness',
+    ]),
+  ];
 
   /// Fields `PATCH` takes under another name than `GET` answers.
   ///

@@ -79,7 +79,7 @@ class KeysTokensPageState extends State<KeysTokensPage> {
         CoolPageTitle(
           title: 'Keys & Tokens',
           summary: 'SSH keys Coolify uses to reach your servers.',
-          trailing: CoolifyPrimaryButton(label: 'New Key', onPressed: openAdd),
+          trailing: CoolifyPrimaryButton(label: 'New key', onPressed: openAdd),
         ),
         const SizedBox(height: 20),
         if (_keys.isEmpty)

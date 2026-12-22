@@ -473,7 +473,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
           'Projects',
           widget.projectName,
           widget.environment.displayName,
-          'Add Resource',
+          'Add resource',
           widget.type.title,
         ],
       ),

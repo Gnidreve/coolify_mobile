@@ -115,7 +115,7 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Create Project'),
+                    : const Text('Create project'),
               ),
             ),
           ],

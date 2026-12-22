@@ -302,7 +302,7 @@ class ProjectsPageState extends State<ProjectsPage> {
           }
 
           return AlertDialog(
-            title: const Text('Edit project'),
+            title: const Text('Project settings'),
             content: SizedBox(
               width: 420,
               child: Column(
@@ -398,7 +398,7 @@ class ProjectsPageState extends State<ProjectsPage> {
         CoolPageTitle(
           title: 'Projects',
           trailing: CoolifyPrimaryButton(
-            label: 'New Project',
+            label: 'New project',
             onPressed: _openCreateProject,
           ),
         ),
@@ -529,7 +529,7 @@ class _ProjectCard extends StatelessWidget {
                 icon: Icon(LucideIcons.plus, size: 18, color: t.fgDim),
               ),
               IconButton(
-                tooltip: 'Edit project',
+                tooltip: 'Project settings',
                 onPressed: onEdit,
                 icon: Icon(LucideIcons.settings, size: 18, color: t.fgDim),
               ),
@@ -650,7 +650,7 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
             }
 
             return AlertDialog(
-              title: const Text('Add Environment'),
+              title: const Text('New Environment'),
               content: SizedBox(
                 width: 420,
                 child: Column(

@@ -80,22 +80,23 @@ mixin RecordDialog<T extends StatefulWidget> on State<T> {
               ),
             ),
           ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        // The buttons stack when a label is too long for one line.
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             ShadButton.ghost(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(onSave == null ? 'Close' : 'Cancel'),
             ),
-            if (onSave != null) ...[
-              const SizedBox(width: 8),
+            if (onSave != null)
               ShadButton(
                 key: const Key('record-save'),
                 enabled: !busy,
                 onPressed: busy ? null : onSave,
                 child: Text(busy ? 'Saving...' : label),
               ),
-            ],
           ],
         ),
       ],

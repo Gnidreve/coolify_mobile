@@ -196,7 +196,7 @@ void main() {
     await settle(tester);
     expect(patched(), isNull);
     expect(
-      find.textContaining('Connection timeout (seconds) must be a whole'),
+      find.textContaining('Connection timeout must be a whole'),
       findsOneWidget,
     );
     expect(find.textContaining('Name must not be empty.'), findsOneWidget);
@@ -216,7 +216,7 @@ void main() {
           .first,
     );
     // The bar shows the first section.
-    expect(barTitle().data, 'General');
+    expect(barTitle().data, 'Connection');
 
     await tester.tap(find.byKey(CoolTocScrollView.barKey));
     await tester.pumpAndSettle();
@@ -232,22 +232,24 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('Validate connection'), findsOneWidget);
+    expect(find.text('Validate and configure'), findsOneWidget);
     expect(barTitle().data, 'Actions');
 
     // Picking a section that the end of the page stops short of the
     // top still names it.
     await tester.tap(find.byKey(CoolTocScrollView.barKey));
     await tester.pumpAndSettle();
-    await tester.tap(inToc('Other').last);
+    await tester.tap(inToc('Terminal access').last);
     await tester.pumpAndSettle();
-    expect(barTitle().data, 'Other');
+    expect(barTitle().data, 'Terminal access');
     // Scrolling by hand lets the position decide again.
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(barTitle().data, 'Actions');
 
-    await tester.tap(find.text('Validate connection'));
+    await tester.tap(find.text('Validate and configure'));
     await settle(tester);
     expect(coolify.sent('* /servers/s1/validate'), hasLength(1));
 

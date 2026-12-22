@@ -4,12 +4,14 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
+import '../../components/choice_field.dart';
 import '../../components/draft_controllers.dart';
 import '../../components/resource_action_menu_button.dart';
 import '../../components/resource_danger_zone.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../components/environment_variables.dart';
+import '../../core/utils/coolify_labels.dart';
 import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
 import '../../components/storages.dart';
@@ -81,6 +83,10 @@ class DatabaseFormPage extends StatefulWidget {
     this.parentCrumbs = const ['Projects'],
   });
 
+  /// Everything the page edits for a database of [type].
+  static List<DraftField> fieldsOf(DatabaseServiceType type) =>
+      _DatabaseFormPageState._fieldsOf(type);
+
   final DatabaseServiceType serviceType;
   final String databaseUuid;
 
@@ -101,19 +107,18 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   String _status = '';
   _DatabaseSection _section = _DatabaseSection.general;
 
-  static const _advancedEditKeys = {
+  static const _accessKeys = {
     'is_public',
     'public_port',
     'public_port_timeout',
+  };
+  static const _cpuKeys = {'limits_cpus', 'limits_cpuset', 'limits_cpu_shares'};
+  static const _memoryKeys = {
+    'limits_memory_reservation',
     'limits_memory',
     'limits_memory_swap',
     'limits_memory_swappiness',
-    'limits_memory_reservation',
-    'limits_cpus',
-    'limits_cpuset',
-    'limits_cpu_shares',
   };
-
   static const List<DraftField> _commonPatchFields = [
     DraftField('name', DraftType.text),
     DraftField('description', DraftType.text),
@@ -188,17 +193,46 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     ],
   };
 
-  List<DraftField> get _fields => [
+  static List<DraftField> _fieldsOf(DatabaseServiceType type) => [
     ..._commonPatchFields,
-    ..._serviceFields[widget.serviceType]!,
+    ..._serviceFields[type]!,
   ];
 
-  List<DraftField> get _visibleFields => [
-    for (final field in _fields)
-      if (_advancedEditKeys.contains(field.key) ==
-          (_section == _DatabaseSection.advanced))
-        field,
-  ];
+  late final List<DraftField> _fields = _fieldsOf(widget.serviceType);
+
+  /// The cards of the section, as on Coolify's pages.
+  List<(String, List<DraftField>)> get _cards {
+    List<DraftField> only(Set<String> keys) => [
+      for (final field in _fields)
+        if (keys.contains(field.key)) field,
+    ];
+    bool inContainer(String key) =>
+        key.endsWith('_conf') || key == 'instant_deploy';
+    if (_section == _DatabaseSection.limits) {
+      return [('CPU', only(_cpuKeys)), ('Memory', only(_memoryKeys))];
+    }
+    final elsewhere = {..._accessKeys, ..._cpuKeys, ..._memoryKeys};
+    return [
+      (
+        'Database details',
+        [
+          for (final field in _fields)
+            if (!elsewhere.contains(field.key) && !inContainer(field.key))
+              field,
+        ],
+      ),
+      // A file has no port to open.
+      if (widget.serviceType != DatabaseServiceType.sqlite)
+        ('Access', only(_accessKeys)),
+      (
+        'Container',
+        [
+          for (final field in _fields)
+            if (inContainer(field.key)) field,
+        ],
+      ),
+    ];
+  }
 
   @override
   void initState() {
@@ -391,26 +425,28 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                             ),
                           )
                         else
-                          CoolCard(
-                            title: _section.title,
-                            wellPadding: const EdgeInsets.fromLTRB(
-                              16,
-                              16,
-                              16,
-                              4,
+                          for (final (i, (title, fields))
+                              in _cards.indexed) ...[
+                            if (i > 0) const SizedBox(height: 16),
+                            CoolCard(
+                              title: title,
+                              wellPadding: const EdgeInsets.fromLTRB(
+                                16,
+                                16,
+                                16,
+                                4,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: fields.map(_buildField).toList(),
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: _visibleFields
-                                  .map(_buildField)
-                                  .toList(),
-                            ),
-                          ),
+                          ],
                       ],
                     ),
                   ),
                   if (_section == _DatabaseSection.general ||
-                      _section == _DatabaseSection.advanced)
+                      _section == _DatabaseSection.limits)
                     CoolSaveBar(
                       child: ShadButton(
                         enabled: !_saving,
@@ -452,6 +488,17 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       key == 'description' || key.endsWith('_conf');
 
   Widget _buildField(DraftField field) {
+    if (coolifyChoices[field.key] case final choices?) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: ChoiceField<bool>(
+          label: field.label,
+          value: _draft.flag(field.key),
+          options: choices,
+          onChanged: (value) => setState(() => _draft[field.key] = value),
+        ),
+      );
+    }
     if (field.type == DraftType.boolean) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -486,9 +533,9 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 
 enum _DatabaseSection {
   general('General'),
-  advanced('Advanced'),
   variables('Environment Variables'),
-  storage('Storage'),
+  storage('Persistent Storage'),
+  limits('Resource Limits'),
   danger('Danger Zone');
 
   const _DatabaseSection(this.title);

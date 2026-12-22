@@ -63,7 +63,7 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text('Projects'), findsOneWidget);
-    expect(find.text('New Project'), findsOneWidget);
+    expect(find.text('New project'), findsOneWidget);
     expect(find.text('Search projects'), findsOneWidget);
     expect(find.text('Sort'), findsOneWidget);
     expect(find.text('Canvas'), findsNothing);
@@ -85,7 +85,7 @@ void main() {
     expect(find.text('1 environment · 1 resource'), findsOneWidget);
     expect(find.text('2 environments · 3 resources'), findsOneWidget);
     expect(find.byTooltip('Add resource'), findsNWidgets(2));
-    expect(find.byTooltip('Edit project'), findsNWidgets(2));
+    expect(find.byTooltip('Project settings'), findsNWidgets(2));
   });
 
   testWidgets('sorts by name and filters with the search', (tester) async {
@@ -145,9 +145,9 @@ void main() {
   testWidgets('the gear edits name and description via PATCH', (tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Edit project').first);
+    await tester.tap(find.byTooltip('Project settings').first);
     await tester.pumpAndSettle();
-    expect(find.text('Edit project'), findsWidgets);
+    expect(find.text('Project settings'), findsWidgets);
 
     final fields = find.descendant(
       of: find.byType(AlertDialog),

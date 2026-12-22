@@ -101,14 +101,14 @@ class _EnvironmentVariablesSectionState
               ShadTab(
                 value: true,
                 content: SizedBox.shrink(),
-                child: CoolTabLabel('Preview'),
+                child: CoolTabLabel('Preview deployments'),
               ),
             ],
           ),
           const SizedBox(height: 16),
         ],
         CoolCard(
-          title: 'Environment Variables',
+          title: 'Environment variables',
           actions: [
             ShadButton.outline(
               key: const Key('env-add'),
@@ -116,7 +116,7 @@ class _EnvironmentVariablesSectionState
               enabled: _variables != null,
               onPressed: _open,
               leading: const Icon(LucideIcons.plus, size: 14),
-              child: const Text('Add'),
+              child: const Text('Add variable'),
             ),
           ],
           flush: true,
@@ -139,7 +139,7 @@ class _EnvironmentVariablesSectionState
     if (all.isEmpty) {
       return CoolEmptyState(
         icon: LucideIcons.variable,
-        title: 'No variables',
+        title: 'No environment variables',
         description: _preview
             ? 'Preview deployments have no variables of their own.'
             : 'Add the first one.',
@@ -213,7 +213,7 @@ class _VariableRow extends StatelessWidget {
       if (variable.isManaged)
         'Managed by Coolify'
       else ...[
-        if (showStages && variable.isBuildtime) 'Build',
+        if (showStages && variable.isBuildtime) 'Build time',
         if (showStages && variable.isRuntime) 'Runtime',
         if (variable.isLiteral) 'Literal',
         if (variable.isMultiline) 'Multiline',

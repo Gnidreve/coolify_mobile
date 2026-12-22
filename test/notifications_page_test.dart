@@ -23,8 +23,8 @@ void main() {
       });
 
       expect(toggles.map((t) => t.label), [
-        'Deployment succeeded',
-        'Deployment failed',
+        'Deployment success',
+        'Deployment failure',
         'Server unreachable',
         'Brand new event',
       ]);
@@ -96,7 +96,7 @@ void main() {
       await pumpPage(tester);
 
       expect(find.text('Enabled'), findsOneWidget);
-      expect(find.text('Deployment failed'), findsOneWidget);
+      expect(find.text('Deployment failure'), findsOneWidget);
       expect(find.text('Server unreachable'), findsOneWidget);
       expect(find.text('User key'), findsOneWidget);
       expect(find.text('API token'), findsOneWidget);
@@ -155,10 +155,10 @@ void main() {
     testWidgets('email prefills the returned settings', (tester) async {
       await pumpPage(tester, channel: NotificationChannel.email);
 
-      expect(find.text('Use instance settings'), findsOneWidget);
+      expect(find.text('Use system-wide settings'), findsOneWidget);
       expect(find.text('SMTP'), findsOneWidget);
       expect(find.text('Resend'), findsOneWidget);
-      expect(find.text('STARTTLS'), findsOneWidget);
+      expect(find.text('StartTLS'), findsOneWidget);
       expect(find.text('587'), findsOneWidget);
     });
   });
@@ -227,7 +227,7 @@ void main() {
       expect(coolify.requests.map((r) => r.url.path), [
         '/api/v1/notifications/discord',
       ]);
-      expect(find.text('Deployment failed'), findsOneWidget);
+      expect(find.text('Deployment failure'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
     });
 

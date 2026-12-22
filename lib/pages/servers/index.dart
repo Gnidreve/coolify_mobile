@@ -111,7 +111,7 @@ class ServersPageState extends State<ServersPage> {
         CoolPageTitle(
           title: 'Servers',
           trailing: CoolifyPrimaryButton(
-            label: 'New Server',
+            label: 'New server',
             onPressed: _openCreate,
           ),
         ),
@@ -204,10 +204,10 @@ const _serverRoles = [
   ('build', 'Builds only'),
 ];
 const _compressionLevels = [
-  ('25', '25 %'),
-  ('50', '50 %'),
-  ('75', '75 %'),
-  ('100', '100 %'),
+  ('25', 'Low (25%)'),
+  ('50', 'Balanced (50%)'),
+  ('75', 'High (75%)'),
+  ('100', 'Maximum (100%)'),
 ];
 
 class _ServerEditorPageState extends State<ServerEditorPage> {
@@ -574,25 +574,24 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   static String _label(String key) => switch (key) {
     'name' => 'Name',
     'description' => 'Description',
-    'ip' => 'IP address / domain',
-    'port' => 'Port',
-    'user' => 'User',
-    'connection_timeout' => 'Connection timeout (seconds)',
+    'ip' => 'IP address or domain',
+    'port' => 'SSH port',
+    'user' => 'SSH user',
+    'connection_timeout' => 'Connection timeout',
     'wildcard_domain' => 'Wildcard domain',
     'public_ipv4' => 'Public IPv4',
     'public_ipv6' => 'Public IPv6',
     'concurrent_builds' => 'Concurrent builds',
-    'dynamic_timeout' => 'Deployment timeout (seconds)',
-    'deployment_queue_limit' => 'Deployment queue limit',
-    'server_disk_usage_notification_threshold' =>
-      'Disk usage notification threshold (%)',
-    'server_disk_usage_check_frequency' => 'Disk usage check frequency',
+    'dynamic_timeout' => 'Deployment timeout',
+    'deployment_queue_limit' => 'Queue limit',
+    'server_disk_usage_notification_threshold' => 'Notification threshold',
+    'server_disk_usage_check_frequency' => 'Check frequency',
     'server_disk_usage_notification_interval_hours' =>
-      'Disk usage notification interval (hours)',
-    'server_timezone' => 'Timezone',
+      'Notification interval (hours)',
+    'server_timezone' => 'Server timezone',
     'proxy_type' => 'Proxy type',
     'server_role' => 'Server role',
-    'backup_compression_cpu_percentage' => 'Backup compression CPU limit',
+    'backup_compression_cpu_percentage' => 'Backup compression CPU',
     _ => key,
   };
 
@@ -808,30 +807,30 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
         children: [
           row(
             LucideIcons.plugZap,
-            'Validate connection',
+            'Validate and configure',
             'Checks SSH access and Docker on the server.',
             () => _runAction(
-              'Validate connection',
+              'Validate and configure',
               (api) async =>
                   (await api.servers.validateServerByUuid(uuid))?.message,
             ),
           ),
           row(
             LucideIcons.brushCleaning,
-            'Run Docker cleanup',
+            'Run Docker Cleanup',
             'Removes unused images and build cache now.',
             () => _runAction(
-              'Run Docker cleanup',
+              'Run Docker Cleanup',
               (api) async =>
                   (await api.servers.runServerDockerCleanup(uuid))?.message,
             ),
           ),
           row(
             LucideIcons.rotateCcw,
-            'Restart proxy',
+            'Restart Proxy',
             'Restarts the proxy container on the server.',
             () => _runAction(
-              'Restart proxy',
+              'Restart Proxy',
               (api) async =>
                   (await api.servers.restartServerProxy(uuid))?.message,
             ),
@@ -853,8 +852,8 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     final editing = widget.isEditing;
     return [
       CoolTocSection(
-        title: 'General',
-        child: _fieldsCard('General', [
+        title: 'Connection',
+        child: _fieldsCard('Connection', [
           _field('name'),
           _field(
             'description',
@@ -862,20 +861,51 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             minLines: 2,
             maxLines: 6,
           ),
-        ]),
-      ),
-      CoolTocSection(
-        title: 'Connection',
-        child: _fieldsCard('Connection', [
           _field('ip'),
-          _field('port', keyboardType: TextInputType.number),
           _field('user'),
-          if (editing)
+          _field('port', keyboardType: TextInputType.number),
+          if (editing) ...[
             _field(
               'connection_timeout',
               keyboardType: TextInputType.number,
               info: 'SSH connection timeout in seconds (1 to 300).',
             ),
+            _field(
+              'server_timezone',
+              placeholder: 'UTC',
+              info: 'A timezone such as Europe/Berlin.',
+            ),
+            _field(
+              'wildcard_domain',
+              keyboardType: TextInputType.url,
+              placeholder: 'https://example.com',
+              info:
+                  'New applications on this server get a generated domain '
+                  'under it.',
+            ),
+            _field(
+              'public_ipv4',
+              info:
+                  'Public IPv4 address that DNS records of resources on this '
+                  'server point to. Empty uses the server IP.',
+            ),
+            _field(
+              'public_ipv6',
+              info:
+                  'Public IPv6 address that DNS records of resources on this '
+                  'server point to. Empty uses the server IP.',
+            ),
+          ],
+          _select(
+            'Server role',
+            _draft.text('server_role'),
+            _serverRoles,
+            (value) => _draft['server_role'] = value,
+            info:
+                'Whether the server runs deployments, builds for other '
+                'servers, or both. A server with resources cannot be set '
+                'to builds only.',
+          ),
         ]),
       ),
       CoolTocSection(
@@ -902,55 +932,6 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
           ),
         ]),
       ),
-      if (editing)
-        CoolTocSection(
-          title: 'Domains & IPs',
-          child: _fieldsCard('Domains & IPs', [
-            _field(
-              'wildcard_domain',
-              keyboardType: TextInputType.url,
-              placeholder: 'https://example.com',
-              info:
-                  'New applications on this server get a generated domain '
-                  'under it.',
-            ),
-            _field(
-              'public_ipv4',
-              info:
-                  'Public IPv4 address that DNS records of resources on this '
-                  'server point to. Empty uses the server IP.',
-            ),
-            _field(
-              'public_ipv6',
-              info:
-                  'Public IPv6 address that DNS records of resources on this '
-                  'server point to. Empty uses the server IP.',
-            ),
-          ]),
-        ),
-      CoolTocSection(
-        title: 'Builds',
-        child: _fieldsCard('Builds', [
-          _select(
-            'Server role',
-            _draft.text('server_role'),
-            _serverRoles,
-            (value) => _draft['server_role'] = value,
-            info:
-                'Whether the server runs deployments, builds for other '
-                'servers, or both. A server with resources cannot be set '
-                'to builds only.',
-          ),
-          if (editing) ...[
-            _field('concurrent_builds', keyboardType: TextInputType.number),
-            _field('dynamic_timeout', keyboardType: TextInputType.number),
-            _field(
-              'deployment_queue_limit',
-              keyboardType: TextInputType.number,
-            ),
-          ],
-        ]),
-      ),
       if (editing) ...[
         CoolTocSection(
           title: 'Disk usage',
@@ -959,7 +940,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
               'server_disk_usage_notification_threshold',
               keyboardType: TextInputType.number,
               info:
-                  'If the server disk usage exceeds this threshold, Coolify '
+                  'If the server disk usage exceeds this percentage, Coolify '
                   'sends a notification to the team members.',
             ),
             _field(
@@ -976,20 +957,35 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
           ]),
         ),
         CoolTocSection(
-          title: 'Other',
-          child: _fieldsCard('Other', [
-            _field(
-              'server_timezone',
-              placeholder: 'UTC',
-              info: 'A timezone such as Europe/Berlin.',
-            ),
+          title: 'Backups',
+          child: _fieldsCard('Backups', [
             _select(
-              'Backup compression CPU limit',
+              'Backup compression CPU',
               _draft.text('backup_compression_cpu_percentage'),
               _compressionLevels,
               (value) => _draft['backup_compression_cpu_percentage'] = value,
               info: 'Share of the CPU that backup compression may use.',
             ),
+          ]),
+        ),
+        CoolTocSection(
+          title: 'Builds',
+          child: _fieldsCard('Builds', [
+            _field('concurrent_builds', keyboardType: TextInputType.number),
+            _field(
+              'dynamic_timeout',
+              keyboardType: TextInputType.number,
+              info: 'How long a deployment may take, in seconds.',
+            ),
+            _field(
+              'deployment_queue_limit',
+              keyboardType: TextInputType.number,
+            ),
+          ]),
+        ),
+        CoolTocSection(
+          title: 'Terminal access',
+          child: _fieldsCard('Terminal access', [
             _switch(
               'Terminal access',
               _draft.flag('is_terminal_enabled'),
@@ -1008,7 +1004,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
-        crumbs: ['Servers', widget.isEditing ? 'Edit Server' : 'Add Server'],
+        crumbs: ['Servers', widget.isEditing ? 'Server' : 'New server'],
       ),
       body: SafeArea(
         top: false,

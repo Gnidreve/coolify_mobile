@@ -10,6 +10,9 @@ enum StorageKind {
   const StorageKind(this.label);
 
   final String label;
+
+  /// What Coolify calls the mount of one.
+  String get mountLabel => '$label mount';
 }
 
 /// A mount as the API answers it.

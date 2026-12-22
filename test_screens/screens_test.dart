@@ -32,7 +32,8 @@ import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_config_danger_zone_page.dart';
-import 'package:coolify_mobile/pages/projects/application_config_general_page.dart';
+import 'package:coolify_mobile/components/application_config_section_editor.dart';
+import 'package:coolify_mobile/pages/projects/application_config_schema.dart';
 import 'package:coolify_mobile/pages/projects/application_create_page.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_selection.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
@@ -489,7 +490,10 @@ void main() {
           ),
           dark: dark,
           then: () async {
-            await Scrollable.ensureVisible(tester.element(find.byKey(const Key('domains-field'))), alignment: 0.25);
+            await tester.tap(find.text('General').first);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Domains').last);
+            await tester.pumpAndSettle();
             await tester.pumpAndSettle();
           },
         );
@@ -505,7 +509,10 @@ void main() {
           ),
           dark: dark,
           then: () async {
-            await Scrollable.ensureVisible(tester.element(find.byKey(const Key('domains-field'))), alignment: 0.25);
+            await tester.tap(find.text('General').first);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Domains').last);
+            await tester.pumpAndSettle();
             await tester.pumpAndSettle();
             await tester.tap(find.byKey(const Key('domains-field')));
             await tester.pumpAndSettle();
@@ -516,6 +523,22 @@ void main() {
         );
     });
   }
+  for (final section in ['Advanced', 'Healthcheck', 'Resource Limits']) {
+    testWidgets('application $section', (tester) async {
+      await _shoot(
+          tester,
+          'application_${section.toLowerCase().replaceAll(' ', '_')}_dark',
+          () => const ApplicationDetailsPage(applicationUuid: 'a1', fallbackTitle: 'dormed24.de'),
+          then: () async {
+            await tester.tap(find.text('General').first);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(section).last);
+            await tester.pumpAndSettle();
+          },
+        );
+    });
+  }
+
   testWidgets('application domains empty dark', (tester) async {
     await _shoot(
         tester,
@@ -537,7 +560,8 @@ void main() {
           () => Scaffold(
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: ApplicationConfigGeneralPage(
+              child: ApplicationConfigSectionEditor(
+                groups: ApplicationConfigSchema.generalGroups,
                 application: ApplicationDetails({
                   'uuid': 'a1',
                   'name': 'shop',
@@ -582,7 +606,7 @@ void main() {
           tester,
           'storage_${name}_dark',
           () => const ResourceSectionPage(
-                title: 'Storage',
+                title: 'Persistent Storage',
                 parentCrumbs: ['shop'],
                 child: StoragesSection(owner: (kind: OwnerKind.application, uuid: 'st1'), hasPreviews: true),
               ),
@@ -659,7 +683,8 @@ void main() {
         () => Scaffold(
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: ApplicationConfigGeneralPage(
+            child: ApplicationConfigSectionEditor(
+                groups: ApplicationConfigSchema.generalGroups,
               application: ApplicationDetails({'uuid': 'a1', 'name': 'shop', 'build_pack': 'dockercompose', 'docker_compose_raw': 'services:\n  web:\n    build: .\n'}),
             ),
           ),
@@ -734,7 +759,7 @@ void main() {
         then: () async {
           await tester.tap(find.byKey(CoolTocScrollView.barKey));
           await tester.pumpAndSettle();
-          await tester.tap(find.descendant(of: find.byType(CoolTocScrollView), matching: find.text('Other')).last);
+          await tester.tap(find.descendant(of: find.byType(CoolTocScrollView), matching: find.text('Terminal access')).last);
           await tester.pumpAndSettle();
         },
       );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/choice_field.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/coolify_scope.dart';
@@ -16,6 +17,7 @@ import '../../components/scheduled_tasks.dart';
 import '../../components/state_views.dart';
 import '../../components/storages.dart';
 import '../../core/services/app_toast.dart';
+import '../../core/utils/coolify_labels.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
 
@@ -236,14 +238,14 @@ class _ServicePageState extends State<ServicePage> {
               ),
               const SizedBox(height: 16),
               CoolCard(
-                title: 'Containers',
+                title: 'Compose resources',
                 description: 'Read from the compose file.',
                 wellPadding: const EdgeInsets.all(16),
                 child: _containers(service, draft),
               ),
               const SizedBox(height: 16),
               CoolCard(
-                title: 'General',
+                title: 'Service details',
                 wellPadding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -251,7 +253,7 @@ class _ServicePageState extends State<ServicePage> {
                     ShadInputFormField(
                       id: 'name',
                       controller: controllers['name'],
-                      label: const Text('Name'),
+                      label: const Text('Service name'),
                     ),
                     const SizedBox(height: 12),
                     ShadInputFormField(
@@ -260,18 +262,13 @@ class _ServicePageState extends State<ServicePage> {
                       label: const Text('Description'),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: CoolFieldLabel('Connect to Docker network'),
-                        ),
-                        ShadSwitch(
-                          value: draft.flag('connect_to_docker_network'),
-                          onChanged: (value) => setState(
-                            () => draft['connect_to_docker_network'] = value,
-                          ),
-                        ),
-                      ],
+                    ChoiceField<bool>(
+                      label: labelFor('connect_to_docker_network'),
+                      value: draft.flag('connect_to_docker_network'),
+                      options: coolifyChoices['connect_to_docker_network']!,
+                      onChanged: (value) => setState(
+                        () => draft['connect_to_docker_network'] = value,
+                      ),
                     ),
                   ],
                 ),
@@ -337,7 +334,7 @@ class _ServicePageState extends State<ServicePage> {
       ),
       (
         LucideIcons.hardDrive,
-        'Storage',
+        'Persistent Storage',
         StoragesSection(
           owner: owner,
           fromCompose: true,

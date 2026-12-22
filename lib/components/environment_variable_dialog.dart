@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../design/coolify_widgets.dart';
+import 'choice_field.dart';
 import 'record_dialog.dart';
 
 final _keyPattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_.]*$');
@@ -188,7 +189,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
         ? 'Coolify also adds a copy for preview deployments.'
         : null;
     return CoolMenuDialog(
-      title: old == null ? 'New variable' : old.key,
+      title: old == null ? 'New Environment Variable' : old.key,
       maxWidth: 440,
       trailing: old == null || _managed
           ? null
@@ -306,27 +307,43 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
     );
   }
 
-  static const _optionTexts = {
-    'is_multiline': ('Multiline', 'The value has several lines'),
-    'is_literal': ('Literal', r'Keep $ characters as they are'),
-    'is_buildtime': ('Build time', 'Available during the build'),
-    'is_runtime': ('Runtime', 'Available in the container'),
+  /// Coolify's listboxes for the options.
+  static const _choices = <String, (String, List<(bool, String)>)>{
+    'is_multiline': (
+      'Value type',
+      [(false, 'Single line'), (true, 'Multiline')],
+    ),
+    'is_literal': (
+      'Interpolation',
+      [
+        (false, r'Interpolate $VARIABLES'),
+        (true, r'Literal (keep $ characters as-is)'),
+      ],
+    ),
+    'is_buildtime': (
+      'Build time',
+      [
+        (true, 'Available during build (a change needs a rebuild)'),
+        (false, 'Not available during build'),
+      ],
+    ),
+    'is_runtime': (
+      'Runtime',
+      [
+        (true, 'Available in the container'),
+        (false, 'Not available in the container'),
+      ],
+    ),
   };
 
   Widget _option(String key) {
-    final (title, subtitle) = _optionTexts[key]!;
-    return Row(
-      children: [
-        Expanded(
-          child: CoolTitleBlock(title: title, subtitle: subtitle),
-        ),
-        const SizedBox(width: 12),
-        ShadSwitch(
-          key: Key(key),
-          value: _options[key]!,
-          onChanged: (value) => setState(() => _options[key] = value),
-        ),
-      ],
+    final (label, options) = _choices[key]!;
+    return ChoiceField<bool>(
+      key: Key(key),
+      label: label,
+      value: _options[key]!,
+      options: options,
+      onChanged: (value) => setState(() => _options[key] = value),
     );
   }
 }

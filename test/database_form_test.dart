@@ -105,22 +105,20 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await openSection(tester, 'Advanced');
     await tester.pumpAndSettle();
     await tester.enterText(input('public_port_timeout'), 'abc');
     await tapSave(tester, 'Save');
 
     expect(coolify.writes, isEmpty);
-    expect(find.text('Public port timeout must be a whole number.'), findsOne);
+    expect(find.text('Proxy timeout must be a whole number.'), findsOne);
     await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('changes of both tabs are sent together', (tester) async {
     await pump(tester);
     await tester.enterText(input('name'), 'orders');
-    await openSection(tester, 'Advanced');
-    await tester.pumpAndSettle();
     await tester.enterText(input('public_port'), '5433');
+    await openSection(tester, 'Resource Limits');
     await tester.enterText(input('limits_memory_swappiness'), '');
     await tapSave(tester, 'Save');
 

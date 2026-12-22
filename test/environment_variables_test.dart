@@ -144,7 +144,10 @@ void main() {
       tester.widget<EditableText>(input('env_value')).controller.text,
       'a\nb\n',
     );
-    await tester.tap(find.byKey(const Key('is_buildtime')));
+    await tester.tap(find.textContaining('Available during build'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not available during build').last);
+    await tester.pumpAndSettle();
     await save(tester);
     expect(sentBody(), {'key': 'KEY', 'is_buildtime': false});
     await dropToasts(tester);
@@ -161,7 +164,7 @@ void main() {
   testWidgets('preview variables are apart and named as such', (tester) async {
     await pump(tester, [variable('PROD'), variable('PREV', preview: true)]);
     expect(find.text('PREV'), findsNothing);
-    await tester.tap(find.text('Preview'));
+    await tester.tap(find.text('Preview deployments'));
     await tester.pumpAndSettle();
     expect(find.text('PROD'), findsNothing);
 
@@ -250,7 +253,7 @@ void main() {
     for (final kind in [OwnerKind.database, OwnerKind.service]) {
       await tester.pumpWidget(const SizedBox());
       await pump(tester, [variable('KEY')], kind: kind);
-      expect(find.text('Preview'), findsNothing);
+      expect(find.text('Preview deployments'), findsNothing);
       await tester.tap(find.byKey(const Key('env-add')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('is_buildtime')), findsNothing);

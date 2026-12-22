@@ -359,7 +359,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
             'Projects',
             widget.projectName,
             widget.environment.displayName,
-            'Add Resource',
+            'Add resource',
             widget.title,
           ],
         ),

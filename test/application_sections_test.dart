@@ -9,8 +9,8 @@ import 'support/fake_coolify.dart';
 void main() {
   for (final (buildPack, hidden) in [
     ('railpack', <String>{}),
-    ('dockerimage', {'Git', 'Webhooks'}),
-    ('dockercompose', {'Resource Limits', 'Health Checks'}),
+    ('dockerimage', {'Git Source', 'Webhooks'}),
+    ('dockercompose', {'Resource Limits', 'Healthcheck'}),
   ]) {
     testWidgets('$buildPack offers the sections it has', (tester) async {
       final coolify = FakeCoolify({
@@ -42,14 +42,15 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final section in [
-        'Advanced',
+        'Domains',
         'Environment Variables',
-        'Storage',
+        'Persistent Storage',
+        'Advanced',
+        'Healthcheck',
+        'Git Source',
         'Scheduled Tasks',
-        'Resource Limits',
-        'Git',
         'Webhooks',
-        'Health Checks',
+        'Resource Limits',
         'Danger Zone',
       ]) {
         expect(

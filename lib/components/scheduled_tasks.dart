@@ -63,7 +63,7 @@ class _ScheduledTasksSectionState extends State<ScheduledTasksSection> {
 
   @override
   Widget build(BuildContext context) => CoolCard(
-    title: 'Scheduled Tasks',
+    title: 'Scheduled tasks',
     actions: [
       ShadButton.outline(
         key: const Key('task-add'),
@@ -71,7 +71,7 @@ class _ScheduledTasksSectionState extends State<ScheduledTasksSection> {
         enabled: _tasks != null,
         onPressed: _open,
         leading: const Icon(LucideIcons.plus, size: 14),
-        child: const Text('Add'),
+        child: const Text('Add task'),
       ),
     ],
     flush: true,
@@ -107,11 +107,7 @@ class _ScheduledTasksSectionState extends State<ScheduledTasksSection> {
             showDivider: i < tasks.length - 1,
             onTap: () => _open(task),
             trailing: CoolStatus(
-              label: task.isEnabled
-                  ? 'Enabled'
-                  : task.disabledReason.isEmpty
-                  ? 'Disabled'
-                  : 'Failing',
+              label: task.isEnabled ? 'Enabled' : 'Disabled',
               tone: task.isEnabled
                   ? CoolTone.success
                   : task.disabledReason.isEmpty

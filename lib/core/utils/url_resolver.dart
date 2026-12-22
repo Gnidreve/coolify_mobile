@@ -6,7 +6,7 @@ Uri resolveRequestUri({required String rawUrl, required String? appBaseUrl}) {
   final baseUrl = appBaseUrl?.trim();
   if (baseUrl == null || baseUrl.isEmpty) {
     throw const FormatException(
-      'Relative URL ohne globale Base URL ist nicht erlaubt.',
+      'A relative URL needs the URL of the Coolify instance.',
     );
   }
 
@@ -50,7 +50,7 @@ Uri resolveCoolifyDeployUri({
   final baseUrl = appBaseUrl?.trim();
   if (baseUrl == null || baseUrl.isEmpty) {
     throw const FormatException(
-      'UUID ohne globale Base URL ist nicht erlaubt.',
+      'A UUID needs the URL of the Coolify instance.',
     );
   }
 

@@ -86,7 +86,7 @@ void main() {
       await pump(tester);
       await tester.tap(find.byKey(const Key('storage-add')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(kind));
+      await tester.tap(find.text('$kind mount'));
       await tester.pumpAndSettle();
       await tester.enterText(inputOf('storage_source'), source);
       await tester.enterText(inputOf('storage_mount_path'), '/app/x');
@@ -106,7 +106,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.byKey(const Key('storage-add')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Volume'));
+    await tester.tap(find.text('Volume mount'));
     await tester.pumpAndSettle();
     await save(tester);
     expect(find.text('Name must not be empty.'), findsOneWidget);
@@ -167,7 +167,10 @@ void main() {
       isTrue,
     );
     await tester.enterText(inputOf('storage_mount_path'), '/new');
-    await tester.tap(find.byKey(const Key('preview-suffix')));
+    await tester.tap(find.text('Add suffix'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share volume').last);
+    await tester.pumpAndSettle();
     await save(tester);
     expect(sent(), {
       'uuid': 'v1',
@@ -189,7 +192,7 @@ void main() {
       containers: {'c1': 'web'},
     );
     expect(find.byKey(const Key('storage-add')), findsNothing);
-    expect(find.text('Volume · web'), findsOneWidget);
+    expect(find.text('Volume mount · web'), findsOneWidget);
     await tester.tap(find.text('/data'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Delete storage'), findsNothing);

@@ -6,8 +6,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import 'build_pack.dart';
+import 'choice_field.dart';
 import 'coolify_scope.dart';
 import '../core/utils/compose_domains.dart';
+import '../core/utils/coolify_labels.dart';
 import '../core/utils/draft.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
@@ -124,8 +126,7 @@ class _ApplicationConfigSectionEditorState
           if (build.shows(field.key) ||
               field.key == 'is_static' ||
               field.key == 'is_spa')
-            if (field.key != 'domains' || _domainsHint(build) == null)
-              field.key,
+            field.key,
       },
     );
     if (!changes.isValid) {
@@ -234,14 +235,6 @@ class _ApplicationConfigSectionEditorState
       ],
     );
   }
-
-  /// Why the domains cannot be edited here, or null.
-  static String? _domainsHint(ApplicationBuild build) => build.isCompose
-      ? 'Compose applications set domains per service.'
-      // The API refuses domains as long as it has a Compose application.
-      : build.savedBuildPack == 'dockercompose'
-      ? 'Save the new build pack first.'
-      : null;
 
   /// What Coolify's form changes along with the build pack.
   void _setBuildPack(String value) => setState(() {
@@ -358,32 +351,43 @@ class _ApplicationConfigSectionEditorState
     final label = labelFor(field.key);
 
     if (field.key == 'is_static') {
-      const siteTypes = {
-        'dynamic': 'Dynamic',
-        'static': 'Static',
-        'spa': 'SPA (single-page application)',
-      };
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const CoolFieldLabel('Site type'),
-          const SizedBox(height: 8),
-          ShadSelect<String>(
-            initialValue: !_draft.flag('is_static')
-                ? 'dynamic'
-                : _draft.flag('is_spa')
-                ? 'spa'
-                : 'static',
-            onChanged: (value) {
-              if (value != null) _setSiteType(value);
-            },
-            options: [
-              for (final MapEntry(:key, :value) in siteTypes.entries)
-                ShadOption(value: key, child: Text(value)),
-            ],
-            selectedOptionBuilder: (context, value) => Text(siteTypes[value]!),
-          ),
+      return ChoiceField<String>(
+        label: label,
+        value: !_draft.flag('is_static')
+            ? 'dynamic'
+            : _draft.flag('is_spa')
+            ? 'spa'
+            : 'static',
+        options: const [
+          ('dynamic', 'Dynamic'),
+          ('static', 'Static'),
+          ('spa', 'SPA (single-page application)'),
         ],
+        onChanged: _setSiteType,
+      );
+    }
+
+    if (field.key == 'redirect') {
+      final value = _draft.text('redirect');
+      return ChoiceField<String>(
+        label: label,
+        // Coolify redirects nothing until one is chosen.
+        value: value.isEmpty ? 'both' : value,
+        options: const [
+          ('both', 'No redirect'),
+          ('www', 'Redirect to www'),
+          ('non-www', 'Redirect to non-www'),
+        ],
+        onChanged: (value) => setState(() => _draft['redirect'] = value),
+      );
+    }
+
+    if (coolifyChoices[field.key] case final choices?) {
+      return ChoiceField<bool>(
+        label: label,
+        value: _draft.flag(field.key),
+        options: choices,
+        onChanged: (value) => setState(() => _draft[field.key] = value),
       );
     }
 
@@ -417,36 +421,27 @@ class _ApplicationConfigSectionEditorState
 
     if (field.type == ApplicationConfigFieldType.dropdown) {
       final value = _draft.text(field.key);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CoolFieldLabel(label),
-          const SizedBox(height: 8),
-          ShadSelect<String>(
-            initialValue: value.isEmpty ? null : value,
-            // Required by ShadSelect whenever no value is selected.
-            placeholder: const Text('Select…'),
-            enabled: field.editable,
-            onChanged: field.editable
-                ? (value) => setState(() => _draft[field.key] = value)
-                : null,
-            options: field.options
-                .map((opt) => ShadOption(value: opt, child: Text(opt)))
-                .toList(),
-            selectedOptionBuilder: (context, value) => Text(value),
-          ),
+      return ChoiceField<String>(
+        label: label,
+        value: value.isEmpty ? null : value,
+        options: [
+          for (final option in field.options)
+            (
+              option,
+              field.key == 'health_check_scheme'
+                  ? option.toUpperCase()
+                  : option,
+            ),
         ],
+        onChanged: (value) => setState(() => _draft[field.key] = value),
       );
     }
 
     if (field.key == 'docker_compose_domains') return _buildComposeDomains();
 
     if (field.key == 'domains') {
-      final hint = _domainsHint(_build);
       return DomainsField(
         value: _draft.text('domains'),
-        enabled: field.editable && hint == null,
-        disabledHint: hint,
         dirty: _draft.isChanged('domains'),
         onChanged: (value) => setState(() {
           _draft['domains'] = value;

@@ -188,7 +188,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     final task = _task!;
     if (!await _do(
       (api) => api.executeCronTask(widget.owner, task.uuid),
-      'Could not run the task',
+      'Could not execute the task',
     )) {
       return;
     }
@@ -205,7 +205,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
       context,
       title: 'Delete ${task.name}?',
       description:
-          'The task and the history of its runs will be permanently deleted.',
+          'The task and its execution history will be permanently deleted.',
       action: 'Delete task',
     );
     if (!confirmed || !mounted) return;
@@ -226,7 +226,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
-        crumbs: [...widget.parentCrumbs, task?.name ?? 'New task'],
+        crumbs: [...widget.parentCrumbs, task?.name ?? 'New scheduled task'],
       ),
       body: SafeArea(
         top: false,
@@ -246,7 +246,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
                     _runs(),
                     const SizedBox(height: 16),
                     CoolCard(
-                      title: 'Danger Zone',
+                      title: 'Delete scheduled task',
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: ShadButton.destructive(
@@ -289,7 +289,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   Widget _form() {
     const gap = SizedBox(height: 12);
     return CoolCard(
-      title: 'Task',
+      title: 'Task configuration',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -398,7 +398,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   );
 
   Widget _runs() => CoolCard(
-    title: 'Recent runs',
+    title: 'Recent executions',
     actions: [
       ShadButton.outline(
         key: const Key('task-execute'),
@@ -406,7 +406,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
         enabled: !_busy,
         onPressed: _execute,
         leading: const Icon(LucideIcons.play, size: 14),
-        child: const Text('Run now'),
+        child: const Text('Execute now'),
       ),
     ],
     flush: true,
@@ -416,7 +416,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   Widget _runList() {
     if (_executionsError case final error?) {
       return RecordListError(
-        title: 'Could not load the runs',
+        title: 'Could not load the executions',
         message: error,
         onRetry: () {
           setState(() => _executionsError = null);
@@ -429,8 +429,9 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     if (executions.isEmpty) {
       return const CoolEmptyState(
         icon: LucideIcons.history,
-        title: 'No runs yet',
-        description: 'Run it now or wait for its schedule.',
+        title: 'No executions yet',
+        description:
+            'Run this task now or wait for its next scheduled execution.',
       );
     }
     final shown = _showAll
@@ -486,7 +487,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
             ? 'Hidden: the API token has no read:sensitive permission.'
             : execution.isRunning
             ? 'Waiting for output…'
-            : 'No output was recorded for this run.',
+            : 'No output was recorded for this execution.',
         actions: [
           ShadButton.ghost(
             size: ShadButtonSize.sm,

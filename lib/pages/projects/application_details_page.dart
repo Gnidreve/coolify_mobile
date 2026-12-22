@@ -5,6 +5,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/application_action_menu_button.dart';
+import '../../components/application_config_section_editor.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../components/environment_variables.dart';
@@ -14,14 +15,8 @@ import '../../core/utils/compose_domains.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
-import 'application_config_advanced_page.dart';
-import 'application_config_limits_page.dart';
 import 'application_config_danger_zone_page.dart';
-import 'application_config_general_page.dart';
-import 'application_config_git_page.dart';
-import 'application_config_healthchecks_page.dart';
 import 'application_config_schema.dart';
-import 'application_config_webhooks_page.dart';
 import 'application_deployments_page.dart';
 import 'application_logs_page.dart';
 
@@ -52,18 +47,20 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
 
   static const _topTabs = <String>['Config', 'Deployments', 'Logs'];
 
-  /// The sections that apply, as in Coolify's sidebar.
+  /// The sections that apply, named and ordered as in Coolify's sidebar.
   static List<String> _sectionsOf(ApplicationDetails application) {
     final build = ApplicationBuild.of(application.raw);
     return [
       'General',
-      'Advanced',
+      'Domains',
       'Environment Variables',
-      'Storage',
+      'Persistent Storage',
+      'Advanced',
+      if (!build.isCompose) 'Healthcheck',
+      if (build.isGit) 'Git Source',
       'Scheduled Tasks',
+      if (build.isGit) 'Webhooks',
       if (!build.isCompose) 'Resource Limits',
-      if (build.isGit) ...['Git', 'Webhooks'],
-      if (!build.isCompose) 'Health Checks',
       'Danger Zone',
     ];
   }
@@ -203,7 +200,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
             return EnvironmentVariablesSection(
               owner: (kind: OwnerKind.application, uuid: application.uuid),
             );
-          case 'Storage':
+          case 'Persistent Storage':
             final build = ApplicationBuild.of(application.raw);
             return StoragesSection(
               owner: (kind: OwnerKind.application, uuid: application.uuid),
@@ -218,40 +215,25 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                   : null,
               parentCrumbs: [...widget.parentCrumbs, application.name],
             );
-          case 'Git':
-            return ApplicationConfigGitPage(
-              application: application,
-              onUpdated: _handleApplicationUpdated,
-            );
-          case 'Webhooks':
-            return ApplicationConfigWebhooksPage(
-              application: application,
-              onUpdated: _handleApplicationUpdated,
-            );
-          case 'Health Checks':
-            return ApplicationConfigHealthchecksPage(
-              application: application,
-              onUpdated: _handleApplicationUpdated,
-            );
-          case 'Advanced':
-            return ApplicationConfigAdvancedPage(
-              application: application,
-              onUpdated: _handleApplicationUpdated,
-            );
-          case 'Resource Limits':
-            return ApplicationConfigLimitsPage(
-              application: application,
-              onUpdated: _handleApplicationUpdated,
-            );
           case 'Danger Zone':
             return ApplicationConfigDangerZonePage(
               application: application,
               onDeleted: () => Navigator.of(context).pop(true),
             );
-          case 'General':
           default:
-            return ApplicationConfigGeneralPage(
+            return ApplicationConfigSectionEditor(
+              // Each section has fields, and so a state, of its own.
+              key: ValueKey(_section),
               application: application,
+              groups: switch (_section) {
+                'Domains' => ApplicationConfigSchema.domainsGroups,
+                'Advanced' => ApplicationConfigSchema.advancedGroups,
+                'Healthcheck' => ApplicationConfigSchema.healthCheckGroups,
+                'Git Source' => ApplicationConfigSchema.gitGroups,
+                'Webhooks' => ApplicationConfigSchema.webhookGroups,
+                'Resource Limits' => ApplicationConfigSchema.limitsGroups,
+                _ => ApplicationConfigSchema.generalGroups,
+              },
               onUpdated: _handleApplicationUpdated,
             );
         }

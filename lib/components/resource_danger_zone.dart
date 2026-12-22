@@ -151,27 +151,29 @@ class _DeleteDialogState extends State<_DeleteDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _option(
-                'Delete all volumes of this ${widget.kind}',
+                'Permanently delete all volumes associated with this resource.',
                 _options.volumes,
                 (value) => _options.volumes = value,
               ),
               _option(
-                'Delete all its non-predefined networks',
+                'Permanently delete all non-predefined networks associated with '
+                'this resource.',
                 _options.networks,
                 (value) => _options.networks = value,
               ),
               _option(
-                'Delete all configuration files from the server',
+                'Permanently delete all configuration files from the server.',
                 _options.configurations,
                 (value) => _options.configurations = value,
               ),
               _option(
-                'Run Docker cleanup (unused images and builder cache)',
+                'Run Docker Cleanup (remove unused images and builder cache).',
                 _options.dockerCleanup,
                 (value) => _options.dockerCleanup = value,
               ),
               _option(
-                'Delete all backups, on the server and on S3',
+                'Permanently delete all database and storage backups of this '
+                'resource, on the server and on S3.',
                 _options.backups,
                 (value) => _options.backups = value,
               ),

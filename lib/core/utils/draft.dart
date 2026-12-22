@@ -9,6 +9,8 @@ library;
 
 import 'dart:convert';
 
+import 'coolify_labels.dart';
+
 /// How a field travels in the JSON.
 enum DraftType {
   /// A string; also what a multi-line input or a select holds.
@@ -54,15 +56,8 @@ class DraftField {
   final Blank blank;
   final String? _label;
 
-  /// What an error says about this field; `build_pack` reads "Build pack".
+  /// What an error says about this field; `build_pack` reads "Build strategy".
   String get label => _label ?? labelFor(key);
-}
-
-/// `build_pack` reads as "Build pack", as the labels of Coolify's forms.
-String labelFor(String key) {
-  final words = key.replaceAll('_', ' ').trim();
-  if (words.isEmpty) return key;
-  return '${words[0].toUpperCase()}${words.substring(1)}';
 }
 
 class DraftError {

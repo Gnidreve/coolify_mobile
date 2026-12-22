@@ -1,4 +1,5 @@
 import 'package:coolify_mobile/api/coolify_api.dart';
+import 'package:coolify_mobile/core/utils/coolify_labels.dart';
 import 'package:coolify_mobile/core/utils/draft.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -173,7 +174,7 @@ void main() {
   });
 
   test('labelFor reads like the labels of Coolify', () {
-    expect(labelFor('build_pack'), 'Build pack');
+    expect(labelFor('build_pack'), 'Build strategy');
     expect(labelFor('name'), 'Name');
   });
 

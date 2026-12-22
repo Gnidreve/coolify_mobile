@@ -337,7 +337,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
         ],
         if (events.isNotEmpty) ...[
           CoolCard(
-            title: 'Notify me about',
+            title: 'Notification events',
             wellPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 6,

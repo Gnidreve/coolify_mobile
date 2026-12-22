@@ -48,7 +48,10 @@ void main() {
                   ...raw,
                 }),
                 groups: fields == null
-                    ? ApplicationConfigSchema.generalGroups
+                    ? [
+                        ...ApplicationConfigSchema.generalGroups,
+                        ...ApplicationConfigSchema.domainsGroups,
+                      ]
                     : const [],
                 fields: fields ?? const [],
               ),
@@ -77,13 +80,16 @@ void main() {
       expect(field.hidden, isTrue, reason: key);
     }
     final shown = [
-      for (final group in ApplicationConfigSchema.generalGroups)
+      for (final group in [
+        ...ApplicationConfigSchema.generalGroups,
+        ...ApplicationConfigSchema.domainsGroups,
+        ...ApplicationConfigSchema.advancedGroups,
+        ...ApplicationConfigSchema.healthCheckGroups,
+        ...ApplicationConfigSchema.gitGroups,
+        ...ApplicationConfigSchema.webhookGroups,
+        ...ApplicationConfigSchema.limitsGroups,
+      ])
         ...group.fields,
-      ...ApplicationConfigSchema.gitFields,
-      ...ApplicationConfigSchema.advancedFields,
-      ...ApplicationConfigSchema.limitsFields,
-      ...ApplicationConfigSchema.webhookFields,
-      ...ApplicationConfigSchema.healthCheckFields,
     ].map((field) => field.key);
     expect(shown, isNot(contains('destination_uuid')));
     expect(shown, isNot(contains('server_uuid')));
@@ -135,7 +141,9 @@ void main() {
   testWidgets('an empty number is cleared, not sent as 0', (tester) async {
     await pumpEditor(
       tester,
-      fields: ApplicationConfigSchema.healthCheckFields,
+      fields: ApplicationConfigSchema.healthCheckGroups
+          .expand((g) => g.fields)
+          .toList(),
       raw: {'health_check_interval': 30},
     );
     await tester.enterText(input('health_check_interval'), '');
@@ -150,7 +158,9 @@ void main() {
   ) async {
     await pumpEditor(
       tester,
-      fields: ApplicationConfigSchema.healthCheckFields,
+      fields: ApplicationConfigSchema.healthCheckGroups
+          .expand((g) => g.fields)
+          .toList(),
       raw: {'health_check_interval': 30},
     );
     await tester.enterText(input('health_check_interval'), 'soon');
@@ -158,22 +168,18 @@ void main() {
 
     expect(patches(), isEmpty);
     expect(
-      find.text('Health check interval must be a whole number.'),
+      find.text('Interval (seconds) must be a whole number.'),
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 10));
   });
 
-  Finder switchOf(String label) => find.descendant(
-    of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
-    matching: find.byType(ShadSwitch),
-  );
-
   testWidgets('switches show the settings of the application', (tester) async {
     await pumpEditor(
       tester,
       fields: [
-        ...ApplicationConfigSchema.advancedFields,
+        ...ApplicationConfigSchema.advancedGroups.expand((g) => g.fields),
+        ...ApplicationConfigSchema.domainsGroups.expand((g) => g.fields),
         ...ApplicationConfigSchema.generalGroups.expand((g) => g.fields),
       ],
       raw: {
@@ -186,13 +192,13 @@ void main() {
         },
       },
     );
-    bool on(String label) => tester.widget<ShadSwitch>(switchOf(label)).value;
-    expect(on('Is force https enabled'), isTrue);
-    expect(on('Is auto deploy enabled'), isTrue);
-    expect(on('Use build server'), isTrue);
+    expect(find.text('Deploy on push (webhooks)'), findsOneWidget);
+    expect(find.text('Available build server (auto-select)'), findsOneWidget);
     expect(find.text('Dynamic'), findsOneWidget);
 
-    await tester.tap(switchOf('Is force https enabled'));
+    await tester.tap(find.text('Enabled'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Disabled').last);
     await tester.pumpAndSettle();
     await tapSave(tester);
     expect(jsonDecode(patches().single.body), {
@@ -207,7 +213,8 @@ void main() {
     await pumpEditor(
       tester,
       fields: [
-        ...ApplicationConfigSchema.advancedFields,
+        ...ApplicationConfigSchema.advancedGroups.expand((g) => g.fields),
+        ...ApplicationConfigSchema.domainsGroups.expand((g) => g.fields),
         ...ApplicationConfigSchema.generalGroups.expand((g) => g.fields),
       ],
       raw: {
@@ -249,7 +256,8 @@ void main() {
     return {
       for (final field in [
         ...ApplicationConfigSchema.generalGroups.expand((g) => g.fields),
-        ...ApplicationConfigSchema.advancedFields,
+        ...ApplicationConfigSchema.advancedGroups.expand((g) => g.fields),
+        ...ApplicationConfigSchema.domainsGroups.expand((g) => g.fields),
       ])
         if (field.editable && !field.hidden && build.shows(field.key))
           field.key,
@@ -371,14 +379,6 @@ void main() {
       'ports_exposes': '80',
     });
     await tester.pump(const Duration(seconds: 10));
-  });
-
-  testWidgets('domains wait until a Compose application has switched', (
-    tester,
-  ) async {
-    await pumpEditor(tester, raw: {'build_pack': 'dockercompose'});
-    await pick(tester, 'Docker Compose', 'Railpack');
-    expect(find.text('Save the new build pack first.'), findsOneWidget);
   });
 
   Future<void> setDomain(

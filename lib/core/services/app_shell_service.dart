@@ -38,7 +38,7 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.servers => 'Servers',
     AppSidebarItem.sources => 'Sources',
     AppSidebarItem.destinations => 'Destinations',
-    AppSidebarItem.s3Storage => 'S3 Storage',
+    AppSidebarItem.s3Storage => 'Storage',
     AppSidebarItem.sharedVariables => 'Shared Variables',
     AppSidebarItem.team => 'Team',
     AppSidebarItem.notifications => 'Notifications',

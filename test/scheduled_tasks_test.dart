@@ -152,7 +152,7 @@ void main() {
       tester,
       task: {...task, 'enabled': false, 'disabled_reason': 'It failed.'},
     );
-    expect(find.text('Failing'), findsOneWidget);
+    expect(find.text('Disabled'), findsOneWidget);
     await open(tester);
     expect(find.textContaining('It failed. Fix the task'), findsOneWidget);
   });
@@ -160,7 +160,7 @@ void main() {
   testWidgets('follows a run it started until it is done', (tester) async {
     await pump(tester);
     await open(tester);
-    expect(find.text('No runs yet'), findsOneWidget);
+    expect(find.text('No executions yet'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('task-execute')));
     await settleRequests(tester);

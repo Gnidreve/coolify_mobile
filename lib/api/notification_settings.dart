@@ -69,7 +69,7 @@ ChannelForm channelForm(NotificationChannel channel) => switch (channel) {
     toggles: [
       NotificationToggle(
         'use_instance_email_settings',
-        'Use instance settings',
+        'Use system-wide settings',
       ),
       NotificationToggle('smtp_enabled', 'SMTP'),
       NotificationToggle('resend_enabled', 'Resend'),
@@ -85,7 +85,7 @@ ChannelForm channelForm(NotificationChannel channel) => switch (channel) {
         'smtp_encryption',
         'Encryption',
         kind: NotificationFieldKind.choice,
-        options: {'none': 'None', 'starttls': 'STARTTLS', 'tls': 'TLS'},
+        options: {'none': 'None', 'starttls': 'StartTLS', 'tls': 'TLS / SSL'},
       ),
       NotificationField('smtp_username', 'SMTP username', kind: _secret),
       NotificationField('smtp_password', 'SMTP password', kind: _secret),
@@ -97,19 +97,24 @@ ChannelForm channelForm(NotificationChannel channel) => switch (channel) {
       NotificationField('smtp_ehlo_domain', 'EHLO domain'),
       NotificationField('smtp_from_address', 'From address'),
       NotificationField('smtp_from_name', 'From name'),
-      NotificationField('smtp_recipients', 'Recipients'),
+      NotificationField('smtp_recipients', 'Recipient'),
       NotificationField('resend_api_key', 'Resend API key', kind: _secret),
     ],
   ),
   NotificationChannel.discord => const ChannelForm(
-    toggles: [NotificationToggle('discord_ping_enabled', 'Ping on messages')],
+    toggles: [
+      NotificationToggle(
+        'discord_ping_enabled',
+        'Critical event mention (@here)',
+      ),
+    ],
     fields: [
       NotificationField('discord_webhook_url', 'Webhook URL', kind: _secret),
     ],
   ),
   NotificationChannel.telegram => const ChannelForm(
     fields: [
-      NotificationField('telegram_token', 'Bot token', kind: _secret),
+      NotificationField('telegram_token', 'Bot API token', kind: _secret),
       NotificationField('telegram_chat_id', 'Chat ID', kind: _secret),
     ],
   ),
@@ -143,23 +148,23 @@ ChannelForm channelForm(NotificationChannel channel) => switch (channel) {
 /// Events in the order they are shown, with their label. Anything Coolify
 /// adds later is still listed, with a label made from its key.
 const _eventLabels = <String, String>{
-  'deployment_success': 'Deployment succeeded',
-  'deployment_failure': 'Deployment failed',
-  'deployment_commit_details': 'Deployment commit details',
-  'status_change': 'Status change',
-  'backup_success': 'Backup succeeded',
-  'backup_failure': 'Backup failed',
-  'scheduled_task_success': 'Scheduled task succeeded',
-  'scheduled_task_failure': 'Scheduled task failed',
-  'docker_cleanup_success': 'Docker cleanup succeeded',
-  'docker_cleanup_failure': 'Docker cleanup failed',
+  'deployment_success': 'Deployment success',
+  'deployment_failure': 'Deployment failure',
+  'deployment_commit_details': 'Include commit details in deployment emails',
+  'status_change': 'Resource status changes',
+  'backup_success': 'Backup success',
+  'backup_failure': 'Backup failure',
+  'scheduled_task_success': 'Scheduled task success',
+  'scheduled_task_failure': 'Scheduled task failure',
+  'docker_cleanup_success': 'Docker cleanup success',
+  'docker_cleanup_failure': 'Docker cleanup failure',
   'server_reachable': 'Server reachable',
   'server_unreachable': 'Server unreachable',
-  'server_disk_usage': 'Server disk usage',
-  'server_patch': 'Server patch available',
+  'server_disk_usage': 'Disk usage warning',
+  'server_patch': 'Server patching',
   'restart_limit_reached': 'Restart limit reached',
   'image_vulnerabilities': 'Image vulnerabilities',
-  'traefik_outdated': 'Traefik outdated',
+  'traefik_outdated': 'Traefik proxy outdated',
 };
 
 String _eventLabel(String event) {

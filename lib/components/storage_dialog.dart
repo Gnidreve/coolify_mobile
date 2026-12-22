@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../design/coolify_widgets.dart';
+import 'choice_field.dart';
 import 'record_dialog.dart';
 
 /// Adds, changes or deletes one storage. Resolves to what was done, or null
@@ -77,10 +78,14 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
 
   String get _sourceLabel => switch (_kind) {
     StorageKind.volume => 'Name',
-    StorageKind.file => 'Source path',
-    StorageKind.hostFile => 'Host file path',
-    StorageKind.directory => 'Source directory',
+    StorageKind.file => 'Source Path',
+    StorageKind.hostFile => 'Host File Path',
+    StorageKind.directory => 'Source Directory',
   };
+
+  String get _destinationLabel => _kind == StorageKind.directory
+      ? 'Destination Directory'
+      : 'Destination Path';
 
   Future<void> _save() async {
     final old = _old;
@@ -90,7 +95,7 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
       return refuse('$_sourceLabel must not be empty.');
     }
     if (_canEditMountPath && mountPath.isEmpty) {
-      return refuse('Destination must not be empty.');
+      return refuse('$_destinationLabel must not be empty.');
     }
 
     if (old == null) {
@@ -194,7 +199,9 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
     final old = _old;
     final note = _note;
     return CoolMenuDialog(
-      title: old == null ? 'New ${_kind.label.toLowerCase()}' : _kind.label,
+      title: old == null
+          ? 'Add ${_kind.mountLabel.toLowerCase()}'
+          : _kind.mountLabel,
       maxWidth: 440,
       trailing: old == null || (_isVolume && widget.fromCompose)
           ? null
@@ -205,7 +212,7 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
               destructive: true,
             ),
       footer: footer(
-        label: old == null ? 'Add storage' : 'Save',
+        label: old == null ? 'Add ${_kind.label.toLowerCase()}' : 'Save',
         onSave: _canSave ? _save : null,
       ),
       children: [
@@ -232,7 +239,7 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
               ShadInputFormField(
                 id: 'storage_mount_path',
                 controller: _mountPath,
-                label: const Text('Destination in the container'),
+                label: Text(_destinationLabel),
                 placeholder: Text(switch (_kind) {
                   StorageKind.volume || StorageKind.directory => '/app/data',
                   _ => '/etc/nginx/nginx.conf',
@@ -257,22 +264,20 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
               if (note != null) ...[const SizedBox(height: 8), HintText(note)],
               if (old != null && widget.hasPreviews) ...[
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: CoolTitleBlock(
-                        title: 'Separate for previews',
-                        subtitle: 'Off: previews use production data',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ShadSwitch(
-                      key: const Key('preview-suffix'),
-                      value: _previewSuffix,
-                      onChanged: (value) =>
-                          setState(() => _previewSuffix = value),
-                    ),
+                ChoiceField<bool>(
+                  key: const Key('preview-suffix'),
+                  label: _isVolume ? 'PR suffix' : 'PR deployment suffix',
+                  value: _previewSuffix,
+                  options: [
+                    (true, 'Add suffix'),
+                    (false, _isVolume ? 'Share volume' : 'Share path'),
                   ],
+                  onChanged: (value) => setState(() => _previewSuffix = value),
+                ),
+                const SizedBox(height: 8),
+                const HintText(
+                  'With a suffix each preview has its own data. Without one '
+                  'previews use the data of production.',
                 ),
               ],
             ],

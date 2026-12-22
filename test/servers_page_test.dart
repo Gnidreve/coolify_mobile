@@ -40,7 +40,7 @@ void main() {
       await pumpPage(tester);
 
       expect(find.text('Servers'), findsOneWidget);
-      expect(find.text('New Server'), findsOneWidget);
+      expect(find.text('New server'), findsOneWidget);
       expect(find.text('Search servers'), findsOneWidget);
       expect(find.text('localhost'), findsOneWidget);
       expect(find.text('build-box'), findsOneWidget);
@@ -51,7 +51,7 @@ void main() {
 
       // New Server sits on the right, level with the title.
       final title = tester.getCenter(find.text('Servers'));
-      final button = tester.getCenter(find.text('New Server'));
+      final button = tester.getCenter(find.text('New server'));
       expect(button.dx, greaterThan(title.dx));
       expect((button.dy - title.dy).abs(), lessThan(20));
     },

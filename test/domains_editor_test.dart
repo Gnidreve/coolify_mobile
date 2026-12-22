@@ -91,7 +91,7 @@ void main() {
                   'build_pack': buildPack,
                   'fqdn': 'https://app.example.com,https://www.example.com',
                 }),
-                groups: ApplicationConfigSchema.generalGroups,
+                groups: ApplicationConfigSchema.domainsGroups,
               ),
             ),
           ),

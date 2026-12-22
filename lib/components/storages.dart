@@ -67,12 +67,12 @@ class _StoragesSectionState extends State<StoragesSection> {
     final kind = await showDialog<StorageKind>(
       context: context,
       builder: (context) => CoolMenuDialog(
-        title: 'Add storage',
+        title: 'Add mount',
         children: [
           for (final kind in StorageKind.values)
             CoolMenuOption(
               icon: _iconOf(kind),
-              label: kind.label,
+              label: kind.mountLabel,
               onTap: () => Navigator.of(context).pop(kind),
             ),
         ],
@@ -102,7 +102,7 @@ class _StoragesSectionState extends State<StoragesSection> {
 
   @override
   Widget build(BuildContext context) => CoolCard(
-    title: 'Storage',
+    title: 'Persistent storage',
     description: widget.fromCompose
         ? 'Read from the compose file. Edit it there to add or change mounts.'
         : null,
@@ -114,7 +114,7 @@ class _StoragesSectionState extends State<StoragesSection> {
           enabled: _storages != null,
           onPressed: _add,
           leading: const Icon(LucideIcons.plus, size: 14),
-          child: const Text('Add'),
+          child: const Text('Add mount'),
         ),
     ],
     flush: true,
@@ -134,7 +134,7 @@ class _StoragesSectionState extends State<StoragesSection> {
     if (storages.isEmpty) {
       return CoolEmptyState(
         icon: LucideIcons.hardDrive,
-        title: 'No storage',
+        title: 'No persistent storage',
         description: widget.fromCompose
             ? 'The compose file mounts nothing.'
             : 'Data in the container is lost with the next deployment.',
@@ -148,7 +148,7 @@ class _StoragesSectionState extends State<StoragesSection> {
             title: storage.mountPath,
             subtitle: storage.source,
             meta: [
-              storage.kind.label,
+              storage.kind.mountLabel,
               ?widget.containers[storage.containerUuid],
             ].join(' · '),
             showDivider: i < storages.length - 1,
