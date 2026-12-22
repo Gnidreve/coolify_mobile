@@ -162,4 +162,78 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 10));
   });
+
+  Finder switchOf(String label) => find.descendant(
+    of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+    matching: find.byType(ShadSwitch),
+  );
+
+  testWidgets('switches show the settings of the application', (tester) async {
+    await pumpEditor(
+      tester,
+      fields: [
+        ...ApplicationConfigSchema.advancedFields,
+        ...ApplicationConfigSchema.generalGroups.expand((g) => g.fields),
+      ],
+      raw: {
+        'settings': {
+          'is_force_https_enabled': true,
+          'is_auto_deploy_enabled': true,
+          'is_static': false,
+          'is_build_server_enabled': true,
+        },
+      },
+    );
+    bool on(String label) => tester.widget<ShadSwitch>(switchOf(label)).value;
+    expect(on('Is force https enabled'), isTrue);
+    expect(on('Is auto deploy enabled'), isTrue);
+    expect(on('Use build server'), isTrue);
+    expect(on('Is static'), isFalse);
+
+    await tester.tap(switchOf('Is force https enabled'));
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+    expect(jsonDecode(patches().single.body), {
+      'is_force_https_enabled': false,
+    });
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('labels and Dockerfile are plain here, encoded in the request', (
+    tester,
+  ) async {
+    await pumpEditor(
+      tester,
+      fields: ApplicationConfigSchema.advancedFields,
+      raw: {
+        'custom_labels': base64Encode(utf8.encode('a=1')),
+        'dockerfile': 'FROM nginx',
+      },
+    );
+    expect(find.text('a=1'), findsOneWidget);
+    await tester.enterText(input('custom_labels'), 'a=2');
+    await tester.enterText(input('dockerfile'), 'FROM caddy');
+    await tapSave(tester);
+    expect(jsonDecode(patches().single.body), {
+      'custom_labels': base64Encode(utf8.encode('a=2')),
+      'dockerfile': base64Encode(utf8.encode('FROM caddy')),
+    });
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('Railpack can be picked, Nixpacks is marked deprecated', (
+    tester,
+  ) async {
+    await pumpEditor(tester, raw: {'build_pack': 'nixpacks'});
+    expect(find.text('Nixpacks is deprecated'), findsOneWidget);
+
+    await tester.tap(find.text('Nixpacks (deprecated)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Railpack').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Nixpacks is deprecated'), findsNothing);
+    await tapSave(tester);
+    expect(jsonDecode(patches().single.body), {'build_pack': 'railpack'});
+    await tester.pump(const Duration(seconds: 10));
+  });
 }

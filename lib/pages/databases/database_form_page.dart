@@ -150,7 +150,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       DraftField('postgres_db', DraftType.text),
       DraftField('postgres_initdb_args', DraftType.text),
       DraftField('postgres_host_auth_method', DraftType.text),
-      DraftField('postgres_conf', DraftType.text),
+      DraftField('postgres_conf', DraftType.base64Text),
       DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.clickhouse: [
@@ -164,16 +164,16 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     ],
     DatabaseServiceType.redis: [
       DraftField('redis_password', DraftType.text),
-      DraftField('redis_conf', DraftType.text),
+      DraftField('redis_conf', DraftType.base64Text),
       DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.keydb: [
       DraftField('keydb_password', DraftType.text),
-      DraftField('keydb_conf', DraftType.text),
+      DraftField('keydb_conf', DraftType.base64Text),
       DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.mariadb: [
-      DraftField('mariadb_conf', DraftType.text),
+      DraftField('mariadb_conf', DraftType.base64Text),
       DraftField('mariadb_root_password', DraftType.text),
       DraftField('mariadb_user', DraftType.text),
       DraftField('mariadb_password', DraftType.text),
@@ -185,11 +185,11 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       DraftField('mysql_password', DraftType.text),
       DraftField('mysql_user', DraftType.text),
       DraftField('mysql_database', DraftType.text),
-      DraftField('mysql_conf', DraftType.text),
+      DraftField('mysql_conf', DraftType.base64Text),
       DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.mongodb: [
-      DraftField('mongo_conf', DraftType.text),
+      DraftField('mongo_conf', DraftType.base64Text),
       DraftField('mongo_initdb_root_username', DraftType.text),
       DraftField('mongo_initdb_root_password', DraftType.text),
       DraftField('mongo_initdb_database', DraftType.text),

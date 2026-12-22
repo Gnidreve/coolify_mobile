@@ -169,4 +169,24 @@ void main() {
     });
     await tester.pump(const Duration(seconds: 10));
   });
+
+  String decoded(Object? value) => utf8.decode(base64Decode(value as String));
+
+  testWidgets('a configuration is sent base64 encoded', (tester) async {
+    await pump(tester, uuid: 'd1');
+    await tester.enterText(input('postgres_conf'), 'max_connections = 50');
+    await tapSave(tester, 'Save');
+    final patch = jsonDecode(coolify.writes.single.body) as Map;
+    expect(patch.keys, ['postgres_conf']);
+    expect(decoded(patch['postgres_conf']), 'max_connections = 50');
+    await tester.pump(const Duration(seconds: 10));
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester);
+    await tester.enterText(input('postgres_conf'), 'max_connections = 60');
+    await tapSave(tester, 'Create');
+    final post = jsonDecode(coolify.writes.single.body) as Map;
+    expect(decoded(post['postgres_conf']), 'max_connections = 60');
+    await tester.pump(const Duration(seconds: 10));
+  });
 }

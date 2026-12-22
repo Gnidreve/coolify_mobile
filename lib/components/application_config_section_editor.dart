@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
+import 'build_pack.dart';
 import 'coolify_scope.dart';
 import '../core/utils/draft.dart';
 import '../design/coolify_widgets.dart';
@@ -47,6 +48,7 @@ class _ApplicationConfigSectionEditorState
           ApplicationConfigFieldType.integer => DraftType.integer,
           ApplicationConfigFieldType.boolean => DraftType.boolean,
           ApplicationConfigFieldType.jsonArray => DraftType.jsonList,
+          ApplicationConfigFieldType.encoded => DraftType.base64Text,
           _ => DraftType.text,
         },
         // Coolify cannot do without a name.
@@ -84,14 +86,13 @@ class _ApplicationConfigSectionEditorState
   /// What the instance reports becomes both baseline and edits.
   void _seedFromApplication(ApplicationDetails application) {
     final raw = application.raw;
-    final patchDefaults = ApplicationConfigSchema.patchOnlyDefaults(raw);
 
     _draft.load({
       for (final field in widget._effectiveFields)
         if (_draft.has(field.key))
           field.key: field.type == ApplicationConfigFieldType.boolean
-              ? ApplicationConfigSchema.readBool(field, raw, patchDefaults)
-              : ApplicationConfigSchema.readText(field, raw, patchDefaults),
+              ? ApplicationConfigSchema.readBool(field, raw)
+              : ApplicationConfigSchema.readText(field, raw),
     });
     _controllers.pull();
   }
@@ -223,6 +224,20 @@ class _ApplicationConfigSectionEditorState
       );
     }
 
+    if (field.key == 'build_pack') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CoolFieldLabel(label),
+          const SizedBox(height: 8),
+          BuildPackSelect(
+            value: _draft.text(field.key),
+            onChanged: (value) => setState(() => _draft[field.key] = value),
+          ),
+        ],
+      );
+    }
+
     if (field.type == ApplicationConfigFieldType.dropdown) {
       final value = _draft.text(field.key);
       return Column(
@@ -269,6 +284,7 @@ class _ApplicationConfigSectionEditorState
 
     final multiline =
         field.type == ApplicationConfigFieldType.multiline ||
+        field.type == ApplicationConfigFieldType.encoded ||
         field.type == ApplicationConfigFieldType.jsonArray;
     return ShadInputFormField(
       id: field.key,

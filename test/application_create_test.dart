@@ -75,10 +75,10 @@ void main() {
     'use_build_server': false,
     'connect_to_docker_network': false,
     'force_domain_override': false,
-    'is_container_label_escape_enabled': false,
+    'is_container_label_escape_enabled': true,
     'is_static': false,
     'is_spa': false,
-    'is_force_https_enabled': false,
+    'is_force_https_enabled': true,
   };
 
   testWidgets('a public repository sends what was filled in and the defaults', (
@@ -100,7 +100,7 @@ void main() {
       'ports_exposes': '3000',
       'git_repository': 'https://github.com/a/b',
       'git_branch': 'main',
-      'build_pack': 'nixpacks',
+      'build_pack': 'railpack',
     });
     await tester.pump(const Duration(seconds: 10));
   });
@@ -135,6 +135,38 @@ void main() {
 
     expect(coolify.writes, isEmpty);
     expect(find.textContaining('Git Repository'), findsWidgets);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a Dockerfile is sent base64 encoded', (tester) async {
+    await pump(tester, ApplicationCreateType.dockerfile);
+    await tester.tap(find.text('Source'));
+    await tester.pumpAndSettle();
+    await tester.enterText(input('dockerfile'), 'FROM nginx\n# Grüße');
+    await tapCreate(tester);
+
+    expect(coolify.writes.single.url.path, '/api/v1/applications/dockerfile');
+    final body = jsonDecode(coolify.writes.single.body) as Map;
+    expect(
+      utf8.decode(base64Decode(body['dockerfile'] as String)),
+      'FROM nginx\n# Grüße',
+    );
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a compose file is encoded once', (tester) async {
+    await pump(tester, ApplicationCreateType.dockerCompose);
+    await tester.tap(find.text('Source'));
+    await tester.pumpAndSettle();
+    await tester.enterText(input('docker_compose_raw'), 'services: {}');
+    await tapCreate(tester);
+
+    final body = coolify.lastBody('POST /services');
+    expect(
+      utf8.decode(base64Decode(body['docker_compose_raw'] as String)),
+      'services: {}',
+    );
+    expect(body['is_container_label_escape_enabled'], isTrue);
     await tester.pump(const Duration(seconds: 10));
   });
 }

@@ -217,4 +217,22 @@ void main() {
       );
     });
   });
+
+  test('base64 text is edited plain, sent encoded and cannot be cleared', () {
+    final draft = Draft(
+      const [DraftField('mysql_conf', DraftType.base64Text)],
+      initial: {'mysql_conf': '[mysqld]'},
+    );
+    expect(draft.text('mysql_conf'), '[mysqld]');
+    expect(draft.changeSet().isEmpty, isTrue);
+
+    draft['mysql_conf'] = '[mysqld]\nport=1';
+    expect(draft.changeSet().body, {'mysql_conf': 'W215c3FsZF0KcG9ydD0x'});
+
+    draft['mysql_conf'] = '';
+    expect(draft.changeSet().isValid, isFalse);
+    // A new database simply has none.
+    expect(draft.changeSet(creating: true).isValid, isTrue);
+    expect(draft.changeSet(creating: true).body, isEmpty);
+  });
 }

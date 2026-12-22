@@ -213,7 +213,10 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
               onUpdated: _handleApplicationUpdated,
             );
           case 'Danger Zone':
-            return ApplicationConfigDangerZonePage(application: application);
+            return ApplicationConfigDangerZonePage(
+              application: application,
+              onDeleted: () => Navigator.of(context).pop(true),
+            );
           case 'General':
           default:
             return ApplicationConfigGeneralPage(

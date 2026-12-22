@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
@@ -25,13 +26,13 @@ import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_details_page.dart';
+import 'package:coolify_mobile/pages/projects/application_config_danger_zone_page.dart';
 import 'package:coolify_mobile/pages/projects/application_create_page.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_selection.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
 import 'package:coolify_mobile/pages/projects/create_environment_resource_page.dart';
 import 'package:coolify_mobile/pages/projects/create_project_page.dart';
 import 'package:coolify_mobile/pages/projects/index.dart';
-import 'package:coolify_api/api.dart' show ApplicationDeploymentQueue, Environment;
 import 'package:coolify_mobile/pages/servers/index.dart';
 import 'package:coolify_mobile/pages/settings/index.dart';
 import 'package:coolify_mobile/theme.dart';
@@ -200,8 +201,7 @@ final _coolify = FakeCoolify(
     'git_branch': 'main',
     'build_pack': 'nixpacks',
     'ports_exposes': '3000',
-    'is_static': false,
-    'is_force_https_enabled': true,
+    'settings': {'is_static': false, 'is_force_https_enabled': true, 'is_auto_deploy_enabled': true},
     'install_command': 'npm ci',
     'build_command': 'npm run build',
     'start_command': 'npm start',
@@ -694,6 +694,25 @@ void main() {
         then: () => tester.tap(find.text('Source')),
       );
   });
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    testWidgets('application delete $mode', (tester) async {
+      await _shoot(
+        tester,
+        'application_delete_$mode',
+        () => Scaffold(
+          body: SafeArea(
+            child: ApplicationConfigDangerZonePage(
+              application: ApplicationDetails({'uuid': 'a1', 'name': 'dormed24.de'}),
+              onDeleted: () {},
+            ),
+          ),
+        ),
+        dark: dark,
+        then: () => tester.tap(find.byType(ShadButton)),
+      );
+    });
+  }
   testWidgets('create project dark', (tester) async {
     await _shoot(tester, 'create_project_dark', () => const CreateProjectPage());
   });

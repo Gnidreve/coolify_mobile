@@ -198,7 +198,7 @@ void main() {
     expect(body['github_app_uuid'], 'g1');
     expect(body['git_repository'], 'Gnidreve/dormed24');
     expect(body['git_branch'], 'main');
-    expect(body['build_pack'], 'nixpacks');
+    expect(body['build_pack'], 'railpack');
     expect(body['project_uuid'], 'p1');
     expect(body['environment_uuid'], 'e1');
     // Nothing from other resource types.

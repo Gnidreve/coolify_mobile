@@ -14,6 +14,11 @@ enum DraftType {
   /// A string; also what a multi-line input or a select holds.
   text,
 
+  /// Text the API takes base64 encoded, such as a Dockerfile or a database
+  /// configuration. It is edited as plain text. The API has no way to clear
+  /// it: it refuses both `null` and an empty value.
+  base64Text,
+
   /// A whole number the user types as text.
   integer,
 
@@ -174,6 +179,15 @@ class Draft {
         body[field.key] = const <Map<String, dynamic>>[];
         continue;
       }
+      if (text.isEmpty && field.type == DraftType.base64Text && !creating) {
+        errors.add(
+          DraftError(
+            field.key,
+            "${field.label} cannot be emptied through Coolify's API.",
+          ),
+        );
+        continue;
+      }
       if (text.isEmpty) {
         switch (field.blank) {
           case Blank.error:
@@ -191,6 +205,8 @@ class Draft {
       switch (field.type) {
         case DraftType.text:
           body[field.key] = text;
+        case DraftType.base64Text:
+          body[field.key] = base64Encode(utf8.encode(text));
         case DraftType.integer:
           final number = int.tryParse(text);
           if (number == null) {

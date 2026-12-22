@@ -1,9 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/build_pack.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/domains_editor.dart';
@@ -116,17 +115,8 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   /// The repository is picked in the wizard, so only branch and build.
   static const _privateGithubFields = _gitBuildFields;
 
-  /// Build packs `POST /applications/*` accepts (BuildPackTypes).
-  static const _buildPacks = <(String, String)>[
-    ('nixpacks', 'Nixpacks'),
-    ('railpack', 'Railpack'),
-    ('static', 'Static'),
-    ('dockerfile', 'Dockerfile'),
-    ('dockercompose', 'Docker Compose'),
-  ];
-
   static const _dockerfileFields = <DraftField>[
-    DraftField('dockerfile', DraftType.text),
+    DraftField('dockerfile', DraftType.base64Text),
   ];
 
   static const _dockerImageFields = <DraftField>[
@@ -135,7 +125,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   ];
 
   static const _dockerComposeFields = <DraftField>[
-    DraftField('docker_compose_raw', DraftType.text),
+    DraftField('docker_compose_raw', DraftType.base64Text),
   ];
 
   static const _advancedFields = <DraftField>[
@@ -222,7 +212,11 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     _draft = Draft(
       fields.values,
       initial: {
-        'build_pack': 'nixpacks',
+        'build_pack': defaultBuildPack,
+        // On in Coolify unless switched off; every flag is sent, so leaving
+        // them out here would turn them off.
+        'is_force_https_enabled': true,
+        'is_container_label_escape_enabled': true,
         'git_branch': widget.source.defaultBranch ?? 'main',
         'docker_registry_image_tag': 'latest',
         if (_isGit) 'ports_exposes': '3000',
@@ -329,15 +323,13 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     'connect_to_docker_network',
     'force_domain_override',
     'is_container_label_escape_enabled',
+    'docker_compose_raw',
   };
 
   Map<String, dynamic> _composeServiceBody(Map<String, dynamic> body) {
     return {
       for (final entry in body.entries)
         if (_serviceFields.contains(entry.key)) entry.key: entry.value,
-      'docker_compose_raw': base64Encode(
-        utf8.encode('${body['docker_compose_raw'] ?? ''}'),
-      ),
     };
   }
 
@@ -524,22 +516,9 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     if (field.key == 'build_pack') {
       return _labeled(
         _labelFor(field.key),
-        SizedBox(
-          width: double.infinity,
-          child: ShadSelect<String>(
-            initialValue: _draft.text(field.key),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() => _draft[field.key] = value);
-              }
-            },
-            options: [
-              for (final (value, label) in _buildPacks)
-                ShadOption(value: value, child: Text(label)),
-            ],
-            selectedOptionBuilder: (context, value) =>
-                Text(_buildPacks.firstWhere((pack) => pack.$1 == value).$2),
-          ),
+        BuildPackSelect(
+          value: _draft.text(field.key),
+          onChanged: (value) => setState(() => _draft[field.key] = value),
         ),
       );
     }

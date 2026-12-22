@@ -132,8 +132,8 @@ class _ProjectEnvironmentResourcesPageState
   }
 
   Future<void> _openApplication(Application application) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
+    final deleted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => ApplicationDetailsPage(
           applicationUuid: application.uuidOrEmpty,
           fallbackTitle: application.displayName,
@@ -145,6 +145,7 @@ class _ProjectEnvironmentResourcesPageState
         ),
       ),
     );
+    if (deleted == true && mounted) _load();
   }
 
   Future<void> _openCreateResource() async {

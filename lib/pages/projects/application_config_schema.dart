@@ -1,6 +1,16 @@
 import 'dart:convert';
 
-enum ApplicationConfigFieldType { text, multiline, integer, boolean, jsonArray, dropdown }
+enum ApplicationConfigFieldType {
+  text,
+  multiline,
+
+  /// Several lines that the API takes base64 encoded.
+  encoded,
+  integer,
+  boolean,
+  jsonArray,
+  dropdown,
+}
 
 class ApplicationConfigFieldDefinition {
   const ApplicationConfigFieldDefinition(
@@ -88,7 +98,6 @@ class ApplicationConfigSchema {
       'build_pack',
       ApplicationConfigFieldType.dropdown,
       editable: true,
-      options: ['nixpacks', 'static', 'dockerfile', 'dockercompose'],
     ),
     ApplicationConfigFieldDefinition(
       'static_image',
@@ -266,7 +275,7 @@ class ApplicationConfigSchema {
     ),
     ApplicationConfigFieldDefinition(
       'dockerfile',
-      ApplicationConfigFieldType.multiline,
+      ApplicationConfigFieldType.encoded,
       editable: true,
     ),
     ApplicationConfigFieldDefinition(
@@ -276,7 +285,7 @@ class ApplicationConfigSchema {
     ),
     ApplicationConfigFieldDefinition(
       'custom_labels',
-      ApplicationConfigFieldType.multiline,
+      ApplicationConfigFieldType.encoded,
       editable: true,
     ),
     ApplicationConfigFieldDefinition(
@@ -680,39 +689,39 @@ class ApplicationConfigSchema {
     return allDefinitions.where((field) => keys.contains(field.key)).toList();
   }
 
-  static Map<String, dynamic> patchOnlyDefaults(Map<String, dynamic> raw) {
-    return {
-      'project_uuid': '',
-      'server_uuid': '',
-      'environment_name': '',
-      'github_app_uuid': '',
-      'domains': stringValue(raw['fqdn']),
-      'destination_uuid': '',
-      'is_static': false,
-      'is_spa': false,
-      'is_auto_deploy_enabled': false,
-      'is_force_https_enabled': false,
-      'instant_deploy': false,
-      'use_build_server': false,
-      'connect_to_docker_network': false,
-      'force_domain_override': false,
-      'is_container_label_escape_enabled': false,
-      'is_preserve_repository_enabled': false,
+  /// Fields `PATCH` takes under another name than `GET` answers.
+  ///
+  /// The switches are in the `settings` of the application. `instant_deploy`
+  /// and `force_domain_override` are not there: they only apply to the one
+  /// request that carries them, so they always start off.
+  static Object? _patchOnlyValue(String key, Map<String, dynamic> raw) {
+    final settings = raw['settings'];
+    return switch (key) {
+      'domains' => raw['fqdn'],
+      'use_build_server' =>
+        settings is Map ? settings['is_build_server_enabled'] : null,
+      _ => settings is Map ? settings[key] : null,
     };
   }
+
+  static Object? _value(
+    ApplicationConfigFieldDefinition field,
+    Map<String, dynamic> raw,
+  ) => field.patchOnly ? _patchOnlyValue(field.key, raw) : raw[field.key];
 
   static String readText(
     ApplicationConfigFieldDefinition field,
     Map<String, dynamic> raw,
-    Map<String, dynamic> patchDefaults,
   ) {
-    final value = field.patchOnly ? patchDefaults[field.key] : raw[field.key];
+    final value = _value(field, raw);
 
     if (value is List || value is Map) {
       return const JsonEncoder.withIndent('  ').convert(value);
     }
 
     final text = stringValue(value);
+    // Unlike the Dockerfile, Coolify also stores and answers these encoded.
+    if (field.key == 'custom_labels') return _decoded(text);
     if (field.type == ApplicationConfigFieldType.jsonArray) {
       if (text.isEmpty || text == 'string') {
         return '[]';
@@ -728,9 +737,8 @@ class ApplicationConfigSchema {
   static bool readBool(
     ApplicationConfigFieldDefinition field,
     Map<String, dynamic> raw,
-    Map<String, dynamic> patchDefaults,
   ) {
-    final value = field.patchOnly ? patchDefaults[field.key] : raw[field.key];
+    final value = _value(field, raw);
 
     if (value is bool) return value;
     if (value is num) return value != 0;
@@ -746,5 +754,14 @@ class ApplicationConfigSchema {
     if (value == null) return '';
     if (value is String) return value;
     return '$value';
+  }
+
+  /// [text] decoded, or as it is when it is not base64.
+  static String _decoded(String text) {
+    try {
+      return utf8.decode(base64Decode(text));
+    } on FormatException {
+      return text;
+    }
   }
 }
