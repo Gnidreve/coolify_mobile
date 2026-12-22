@@ -43,6 +43,7 @@ void main() {
 
       for (final section in [
         'Advanced',
+        'Environment Variables',
         'Resource Limits',
         'Git',
         'Webhooks',

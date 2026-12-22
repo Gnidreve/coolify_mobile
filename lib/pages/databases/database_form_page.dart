@@ -9,6 +9,7 @@ import '../../components/resource_action_menu_button.dart';
 import '../../components/resource_danger_zone.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
+import '../../components/environment_variables.dart';
 import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_widgets.dart';
@@ -363,6 +364,17 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                         const SizedBox(height: 16),
                         if (_section == _DatabaseSection.danger)
                           _dangerZone()
+                        else if (_section == _DatabaseSection.variables)
+                          EnvironmentVariablesSection(
+                            owner: (
+                              kind: EnvOwnerKind.database,
+                              uuid: widget.databaseUuid,
+                            ),
+                            credentials:
+                                widget.serviceType == DatabaseServiceType.redis
+                                ? const {'REDIS_PASSWORD', 'REDIS_USERNAME'}
+                                : const {},
+                          )
                         else
                           CoolCard(
                             title: _section.title,
@@ -382,7 +394,8 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                       ],
                     ),
                   ),
-                  if (_section != _DatabaseSection.danger)
+                  if (_section != _DatabaseSection.danger &&
+                      _section != _DatabaseSection.variables)
                     CoolSaveBar(
                       child: ShadButton(
                         enabled: !_saving,
@@ -459,6 +472,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 enum _DatabaseSection {
   general('General'),
   advanced('Advanced'),
+  variables('Variables'),
   danger('Danger Zone');
 
   const _DatabaseSection(this.title);

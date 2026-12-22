@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
 import 'package:coolify_mobile/components/domains_editor.dart';
+import 'package:coolify_mobile/components/environment_variables.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
@@ -549,6 +550,36 @@ void main() {
         );
     });
   }
+
+  for (final (name, open) in [('list', null), ('edit', 'DATABASE_URL'), ('add', '')]) {
+    testWidgets('environment variables $name', (tester) async {
+      await _shoot(
+          tester,
+          'env_${name}_dark',
+          () => const EnvironmentVariablesPage(owner: (kind: EnvOwnerKind.application, uuid: 'env1'), parentCrumbs: ['shop']),
+          coolify: FakeCoolify({
+            'GET /applications/env1/envs': (_) => FakeCoolify.json([
+              {'uuid': 'e0', 'key': 'SERVICE_URL_WEB', 'value': 'https://shop.example.com'},
+              {'uuid': 'e1', 'key': 'DATABASE_URL', 'value': 'postgres://example', 'is_buildtime': true, 'is_runtime': true, 'comment': 'Shared with the worker'},
+              {'uuid': 'e2', 'key': 'API_TOKEN', 'is_shown_once': true, 'is_runtime': true},
+              {'uuid': 'e3', 'key': 'SMTP_HOST', 'value': '', 'is_really_required': true, 'is_runtime': true},
+              {'uuid': 'e4', 'key': 'NODE_ENV', 'value': 'production', 'is_buildtime': true, 'is_literal': true},
+            ]),
+          }),
+          then: open == null
+              ? null
+              : () => tester.tap(open.isEmpty ? find.byKey(const Key('env-add')) : find.text(open)),
+        );
+    });
+  }
+  testWidgets('database variables tab', (tester) async {
+    await _shoot(
+        tester,
+        'database_variables_dark',
+        () => const DatabaseFormPage(databaseUuid: 'db1', serviceType: DatabaseServiceType.postgresql),
+        then: () => tester.tap(find.text('Variables')),
+      );
+  });
 
   testWidgets('domain conflict dark', (tester) async {
     await _shoot(

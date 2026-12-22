@@ -5,6 +5,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/coolify_scope.dart';
+import '../../components/environment_variables.dart';
 import '../../components/domain_conflict_dialog.dart';
 import '../../components/domains_editor.dart';
 import '../../components/draft_controllers.dart';
@@ -288,6 +289,28 @@ class _ServicePageState extends State<ServicePage> {
                         minLines: 8,
                         maxLines: 20,
                       ),
+              ),
+              const SizedBox(height: 16),
+              CoolCard(
+                flush: true,
+                child: CoolListRow(
+                  leading: const CoolNavTile(icon: LucideIcons.variable),
+                  title: 'Environment Variables',
+                  subtitle: 'Saved on their own, apart from this page',
+                  showDivider: false,
+                  trailing: const Icon(LucideIcons.chevronRight, size: 16),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EnvironmentVariablesPage(
+                        owner: (
+                          kind: EnvOwnerKind.service,
+                          uuid: widget.serviceUuid,
+                        ),
+                        parentCrumbs: [...widget.parentCrumbs, service.name],
+                      ),
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               ResourceDangerZone(

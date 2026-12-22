@@ -7,6 +7,7 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../components/application_action_menu_button.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
+import '../../components/environment_variables.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
@@ -54,6 +55,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
     return [
       'General',
       'Advanced',
+      'Environment Variables',
       if (!build.isCompose) 'Resource Limits',
       if (build.isGit) ...['Git', 'Webhooks'],
       if (!build.isCompose) 'Health Checks',
@@ -192,6 +194,10 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
       case 'Config':
       default:
         switch (_section) {
+          case 'Environment Variables':
+            return EnvironmentVariablesSection(
+              owner: (kind: EnvOwnerKind.application, uuid: application.uuid),
+            );
           case 'Git':
             return ApplicationConfigGitPage(
               application: application,

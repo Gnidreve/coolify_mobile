@@ -5,9 +5,11 @@ import 'package:coolify_api/api.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_support.dart';
+import 'environment_variables.dart';
 import 'app_models.dart';
 import 'notification_settings.dart';
 
+export 'environment_variables.dart';
 export 'package:coolify_api/api.dart';
 
 export 'api_support.dart';
@@ -122,6 +124,40 @@ class CoolifyApi {
     );
     return getApplicationDetails(uuid);
   }
+
+  /// The environment variables of [owner]; for an application also those of
+  /// its preview deployments.
+  Future<List<EnvVariable>> listEnvVariables(EnvOwner owner) async {
+    final response = await _envs(owner, 'GET');
+    return decodeJsonList(response).map(EnvVariable.new).toList();
+  }
+
+  // Sent by hand: the spec leaves out `comment`, `is_buildtime` and
+  // `is_runtime`, so the generated requests cannot carry them.
+  Future<void> createEnvVariable(EnvOwner owner, JsonMap body) async =>
+      decodeJsonObject(await _envs(owner, 'POST', body: body));
+
+  /// Changes the variable named `key` in [body]; the name itself is fixed.
+  Future<void> updateEnvVariable(EnvOwner owner, JsonMap body) async =>
+      decodeJsonObject(await _envs(owner, 'PATCH', body: body));
+
+  Future<void> deleteEnvVariable(EnvOwner owner, String uuid) async =>
+      decodeJsonObject(await _envs(owner, 'DELETE', suffix: '/$uuid'));
+
+  Future<http.Response> _envs(
+    EnvOwner owner,
+    String method, {
+    JsonMap? body,
+    String suffix = '',
+  }) => client.invokeAPI(
+    '/${owner.kind.path}/${owner.uuid}/envs$suffix',
+    method,
+    <QueryParam>[],
+    body,
+    <String, String>{},
+    <String, String>{},
+    body == null ? null : 'application/json',
+  );
 
   /// `GET /notifications/<channel>`. The spec describes no response, so the
   /// settings come back as raw JSON. Secrets are not included.
