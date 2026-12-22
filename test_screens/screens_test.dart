@@ -522,7 +522,7 @@ void main() {
     ('railpack', {'install_command': 'npm ci', 'build_command': 'npm run build', 'start_command': 'npm start'}),
     ('dockerfile', {'dockerfile': 'FROM nginx\nEXPOSE 80\n'}),
     ('dockerimage', {'docker_registry_image_name': 'nginx', 'docker_registry_image_tag': '1.27'}),
-    ('dockercompose', {'docker_compose_location': '/docker-compose.yaml', 'docker_compose_domains': '{"web":{"domain":"https://shop.example.com"}}'}),
+    ('dockercompose', {'docker_compose_location': '/docker-compose.yaml', 'docker_compose_raw': 'services:\n  web:\n    build: .\n  api:\n    build: ./api\n  db:\n    image: postgres:17\n', 'docker_compose_domains': '{"web":{"domain":"https://shop.example.com"}}'}),
   ]) {
     testWidgets('config $pack dark', (tester) async {
       await _shoot(
@@ -548,6 +548,30 @@ void main() {
         );
     });
   }
+
+  testWidgets('config switch warning dark', (tester) async {
+    await _shoot(
+        tester,
+        'config_switch_warning_dark',
+        () => Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: ApplicationConfigGeneralPage(
+              application: ApplicationDetails({'uuid': 'a1', 'name': 'shop', 'build_pack': 'dockercompose', 'docker_compose_raw': 'services:\n  web:\n    build: .\n'}),
+            ),
+          ),
+        ),
+        then: () async {
+          await tester.tap(find.text('Docker Compose'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Railpack').last);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Save'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Save'));
+        },
+      );
+  });
 
   testWidgets('application deployments dark', (tester) async {
     await _shoot(

@@ -64,9 +64,10 @@ DomainCheck normalizeDomain(String input) {
 Future<List<String>?> showDomainsEditor(
   BuildContext context, {
   required List<String> domains,
+  String title = 'Domains',
 }) => showDialog<List<String>>(
   context: context,
-  builder: (_) => DomainsEditorDialog(domains: domains),
+  builder: (_) => DomainsEditorDialog(domains: domains, title: title),
 );
 
 /// The form field: the primary domain and how many more, as the "Public
@@ -76,7 +77,9 @@ class DomainsField extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.id = 'domains',
     this.label = 'Domains',
+    this.dialogTitle = 'Domains',
     this.enabled = true,
     this.dirty = false,
     this.emptyHint = 'Make this application available from a URL',
@@ -86,7 +89,9 @@ class DomainsField extends StatelessWidget {
   /// Comma separated, as the API has it.
   final String value;
   final ValueChanged<String> onChanged;
+  final String id;
   final String label;
+  final String dialogTitle;
   final bool enabled;
 
   /// Changed but not saved yet.
@@ -100,6 +105,7 @@ class DomainsField extends StatelessWidget {
     final result = await showDomainsEditor(
       context,
       domains: parseDomains(value),
+      title: dialogTitle,
     );
     if (result != null) onChanged(joinDomains(result));
   }
@@ -143,7 +149,7 @@ class DomainsField extends StatelessWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              key: const Key('domains-field'),
+              key: Key('$id-field'),
               onTap: enabled ? () => _open(context) : null,
               highlightColor: t.hover.withValues(alpha: 0.5),
               splashColor: Colors.transparent,
@@ -210,9 +216,14 @@ class DomainsField extends StatelessWidget {
 /// One row per domain with a remove button, and an input to add one.
 /// Nothing is sent to the server here: Apply hands the list back.
 class DomainsEditorDialog extends StatefulWidget {
-  const DomainsEditorDialog({super.key, required this.domains});
+  const DomainsEditorDialog({
+    super.key,
+    required this.domains,
+    this.title = 'Domains',
+  });
 
   final List<String> domains;
+  final String title;
 
   @override
   State<DomainsEditorDialog> createState() => _DomainsEditorDialogState();
@@ -261,7 +272,7 @@ class _DomainsEditorDialogState extends State<DomainsEditorDialog> {
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
     return CoolMenuDialog(
-      title: 'Domains',
+      title: widget.title,
       maxWidth: 440,
       trailing: Text(
         '${_domains.length}',

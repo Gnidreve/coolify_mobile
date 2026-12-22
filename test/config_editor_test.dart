@@ -380,40 +380,116 @@ void main() {
     expect(find.text('Save the new build pack first.'), findsOneWidget);
   });
 
-  testWidgets('domains per service are edited in the form the API takes', (
+  Future<void> setDomain(
+    WidgetTester tester,
+    String service, {
+    String? remove,
+    String? add,
+  }) async {
+    await tester.tap(find.byKey(Key('domains-$service-field')));
+    await tester.pumpAndSettle();
+    expect(find.text('Domains for $service'), findsOneWidget);
+    if (remove != null) await tester.tap(find.byTooltip('Remove $remove'));
+    if (add != null) {
+      await tester.enterText(find.byKey(const Key('domain-input')), add);
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('domains-apply')));
+    await tester.pumpAndSettle();
+  }
+
+  const compose = {
+    'build_pack': 'dockercompose',
+    'docker_compose_raw':
+        'services:\n'
+        '  web-app:\n    build: .\n'
+        '  api:\n    image: ghcr.io/acme/api:1\n'
+        '  db:\n    image: docker.io/library/postgres:17\n',
+    'docker_compose_domains':
+        '{"web_app":{"domain":"https://a.test","redirect":"www"}}',
+  };
+
+  testWidgets('each service has its domains, and a save keeps the others', (
     tester,
   ) async {
-    await pumpEditor(
-      tester,
-      raw: {
-        'build_pack': 'dockercompose',
-        'docker_compose_domains': '{"web":{"domain":"https://a.test"}}',
-      },
-    );
-    await tester.enterText(
-      input('docker_compose_domains'),
-      '[{"name": "web", "domain": "https://b.test"}]',
-    );
+    await pumpEditor(tester, raw: compose);
+    expect(find.byKey(const Key('domains-field')), findsNothing);
+    expect(find.byKey(const Key('domains-db-field')), findsNothing);
+
+    await setDomain(tester, 'api', add: 'api.test');
+    expect(find.text('Not saved'), findsOneWidget);
     await tapSave(tester);
+
+    // Everything is replaced by what is sent, under the name in the file.
     expect(jsonDecode(patches().single.body), {
       'docker_compose_domains': [
-        {'name': 'web', 'domain': 'https://b.test'},
+        {'name': 'web-app', 'domain': 'https://a.test', 'redirect': 'www'},
+        {'name': 'api', 'domain': 'https://api.test'},
       ],
     });
     await tester.pump(const Duration(seconds: 10));
+  });
 
-    final field = ApplicationConfigSchema.allDefinitions.firstWhere(
-      (field) => field.key == 'docker_compose_domains',
-    );
-    expect(
-      jsonDecode(
-        ApplicationConfigSchema.readText(field, {
-          'docker_compose_domains': '{"web":{"domain":"https://a.test"}}',
-        }),
-      ),
-      [
-        {'name': 'web', 'domain': 'https://a.test'},
+  testWidgets('removing the last domain still names the service', (
+    tester,
+  ) async {
+    await pumpEditor(tester, raw: compose);
+    await setDomain(tester, 'web-app', remove: 'https://a.test');
+    await tapSave(tester);
+    expect(jsonDecode(patches().single.body), {
+      'docker_compose_domains': [
+        {'name': 'web-app', 'domain': '', 'redirect': 'www'},
       ],
+    });
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('says why services are missing', (tester) async {
+    await pumpEditor(tester, raw: {...compose}..remove('docker_compose_raw'));
+    expect(find.byKey(const Key('domains-web_app-field')), findsOneWidget);
+    expect(find.textContaining('read:sensitive'), findsOneWidget);
+
+    await pumpEditor(tester, raw: {'build_pack': 'dockercompose'});
+    await tester.pumpWidget(const SizedBox());
+    await pumpEditor(
+      tester,
+      raw: {'build_pack': 'dockercompose', 'docker_compose_raw': null},
     );
+    expect(find.textContaining('not loaded the compose file'), findsOneWidget);
+  });
+
+  testWidgets('leaving Compose asks first', (tester) async {
+    await pumpEditor(tester, raw: compose);
+    await pick(tester, 'Docker Compose', 'Railpack');
+    await tapSave(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Switch to Railpack?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(patches(), isEmpty);
+
+    await tapSave(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Switch and delete'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    expect(jsonDecode(patches().single.body), {'build_pack': 'railpack'});
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  test('leaving a Dockerfile only warns when something is lost', () {
+    String? lost(Map<String, dynamic> raw) => ApplicationBuild.of({
+      'build_pack': 'dockerfile',
+      ...raw,
+    }, buildPack: 'railpack').lostOnSwitch(raw);
+    expect(lost({'dockerfile_location': '/Dockerfile'}), isNull);
+    expect(
+      lost({'dockerfile_location': '/a/Dockerfile'}),
+      contains('/a/Dockerfile'),
+    );
+    expect(lost({'dockerfile_target_build': 'prod'}), contains('prod'));
   });
 }

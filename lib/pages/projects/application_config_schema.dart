@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../../core/utils/compose_domains.dart';
+
 enum ApplicationConfigFieldType {
   text,
   multiline,
@@ -88,6 +90,33 @@ class ApplicationBuild {
   /// Served by Coolify's web server, always on port 80.
   bool get servesStatic => isStatic || buildPack == 'static';
 
+  /// What Coolify deletes on its own once [buildPack] is saved, or null when
+  /// nothing of the user's gets lost.
+  String? lostOnSwitch(Map<String, dynamic> raw) {
+    if (buildPack == savedBuildPack) return null;
+    if (savedBuildPack == 'dockercompose') {
+      return 'Coolify deletes the domains of all services, the loaded compose '
+          'file and all SERVICE_FQDN_* and SERVICE_URL_* variables, also '
+          'those for preview deployments. Switching back does not restore '
+          'the domains.';
+    }
+    if (savedBuildPack == 'dockerfile') {
+      final location = ApplicationConfigSchema.stringValue(
+        raw['dockerfile_location'],
+      );
+      final target = ApplicationConfigSchema.stringValue(
+        raw['dockerfile_target_build'],
+      );
+      final lost = [
+        if (location.isNotEmpty && location != '/Dockerfile')
+          'the Dockerfile location ($location)',
+        if (target.isNotEmpty) 'the target build stage ($target)',
+      ];
+      if (lost.isNotEmpty) return 'Coolify deletes ${lost.join(' and ')}.';
+    }
+    return null;
+  }
+
   /// Whether the field [key] means anything for this application.
   bool shows(String key) => switch (key) {
     'build_pack' || 'is_auto_deploy_enabled' => isGit,
@@ -113,6 +142,7 @@ class ApplicationBuild {
     'post_deployment_command_container' => isCompose,
     // The services are only known once Coolify has read the compose file.
     'docker_compose_domains' => isCompose && savedBuildPack == buildPack,
+    'domains' => !(isCompose && savedBuildPack == buildPack),
     'redirect' ||
     'docker_registry_image_name' ||
     'docker_registry_image_tag' ||
@@ -818,9 +848,11 @@ class ApplicationConfigSchema {
     ApplicationConfigFieldDefinition field,
     Map<String, dynamic> raw,
   ) {
-    var value = _value(field, raw);
-    if (field.key == 'docker_compose_domains') value = _composeDomains(value);
+    final value = field.key == 'docker_compose_domains'
+        ? readComposeDomains(raw)
+        : _value(field, raw);
 
+    if (field.key == 'docker_compose_domains') return jsonEncode(value);
     if (value is List || value is Map) {
       return const JsonEncoder.withIndent('  ').convert(value);
     }
@@ -838,29 +870,6 @@ class ApplicationConfigSchema {
     }
 
     return text;
-  }
-
-  /// Coolify answers `{"web": {"domain": "…"}}`, also as a string, but takes
-  /// `[{"name": "web", "domain": "…"}]`.
-  static Object? _composeDomains(Object? value) {
-    var domains = value;
-    if (domains is String) {
-      try {
-        domains = jsonDecode(domains);
-      } on FormatException {
-        return value;
-      }
-    }
-    if (domains is! Map) return domains;
-    return [
-      for (final MapEntry(:key, :value) in domains.entries)
-        {
-          'name': key,
-          'domain': value is Map ? value['domain'] : value,
-          if (value is Map && value['redirect'] != null)
-            'redirect': value['redirect'],
-        },
-    ];
   }
 
   static bool readBool(

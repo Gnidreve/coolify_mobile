@@ -199,12 +199,4 @@ void main() {
     expect(patches(), isEmpty);
     await tester.pump(const Duration(seconds: 10));
   });
-
-  testWidgets('compose apps cannot open the dialog', (tester) async {
-    await pumpEditor(tester, buildPack: 'dockercompose');
-    expect(find.textContaining('set domains per service'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('domains-field')));
-    await tester.pumpAndSettle();
-    expect(find.byType(DomainsEditorDialog), findsNothing);
-  });
 }

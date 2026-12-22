@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -5,7 +7,9 @@ import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import 'build_pack.dart';
 import 'coolify_scope.dart';
+import '../core/utils/compose_domains.dart';
 import '../core/utils/draft.dart';
+import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
 import 'domains_editor.dart';
@@ -132,6 +136,10 @@ class _ApplicationConfigSectionEditorState
       return;
     }
 
+    final lost = build.lostOnSwitch(_application.raw);
+    if (lost != null && !await _confirmSwitch(build, lost)) return;
+    if (!mounted || _saving) return;
+
     setState(() => _saving = true);
     try {
       final api = await CoolifyScope.of(context).client();
@@ -151,6 +159,77 @@ class _ApplicationConfigSectionEditorState
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<bool> _confirmSwitch(ApplicationBuild build, String lost) async {
+    final to = BuildPackSelect.labelOf(build.buildPack);
+    final confirmed = await showShadDialog<bool>(
+      context: context,
+      builder: (context) => ShadDialog.alert(
+        title: Text('Switch to $to?'),
+        description: Text(lost),
+        actions: [
+          ShadButton.outline(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ShadButton.destructive(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Switch and delete'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  /// One domains field per service, like the one of other applications.
+  Widget _buildComposeDomains() {
+    const key = 'docker_compose_domains';
+    final raw = _application.raw;
+    final saved = readComposeDomains(raw);
+    final entries = [
+      for (final entry in jsonDecode(_draft.text(key)) as List)
+        ComposeEntry.from(entry as Map),
+    ];
+    final services = composeServicesOf(raw);
+    final hint =
+        composeServicesHint(raw) ??
+        (services.isEmpty ? 'No service of this file takes a domain.' : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, service) in services.indexed) ...[
+          if (i > 0) const SizedBox(height: 12),
+          DomainsField(
+            id: 'domains-$service',
+            label: service,
+            dialogTitle: 'Domains for $service',
+            emptyHint: 'Make this service available from a URL',
+            value: composeDomainOf(entries, service),
+            dirty:
+                composeDomainOf(entries, service) !=
+                composeDomainOf(saved, service),
+            onChanged: (value) => setState(() {
+              _draft[key] = jsonEncode(
+                withComposeDomain(entries, service, value),
+              );
+            }),
+          ),
+        ],
+        if (hint != null) ...[
+          if (services.isNotEmpty) const SizedBox(height: 12),
+          Text(
+            hint,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: CoolifyTokens.of(context).fgFaint,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   /// Why the domains cannot be edited here, or null.
@@ -356,6 +435,8 @@ class _ApplicationConfigSectionEditorState
         ],
       );
     }
+
+    if (field.key == 'docker_compose_domains') return _buildComposeDomains();
 
     if (field.key == 'domains') {
       final hint = _domainsHint(_build);
