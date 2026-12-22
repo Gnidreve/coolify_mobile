@@ -40,6 +40,15 @@ class _ApplicationConfigSectionEditorState
   late final DraftControllers _controllers;
   bool _saving = false;
 
+  /// The port before a static site took it over, to give it back.
+  String? _portBeforeStatic;
+
+  ApplicationBuild get _build => ApplicationBuild.of(
+    _application.raw,
+    buildPack: _draft.has('build_pack') ? _draft.text('build_pack') : null,
+    isStatic: _draft.has('is_static') ? _draft.flag('is_static') : null,
+  );
+
   /// What the user can change here; read-only and hidden fields never are.
   static DraftField _draftField(ApplicationConfigFieldDefinition field) =>
       DraftField(
@@ -87,6 +96,7 @@ class _ApplicationConfigSectionEditorState
   void _seedFromApplication(ApplicationDetails application) {
     final raw = application.raw;
 
+    _portBeforeStatic = null;
     _draft.load({
       for (final field in widget._effectiveFields)
         if (_draft.has(field.key))
@@ -100,7 +110,19 @@ class _ApplicationConfigSectionEditorState
   Future<void> _save() async {
     if (_saving) return;
 
-    final changes = _draft.changeSet();
+    final build = _build;
+    final changes = _draft.changeSet(
+      only: {
+        for (final field in _draft.fields)
+          // What another build pack uses is not sent, but the site type is
+          // also reset by a build pack that has none.
+          if (build.shows(field.key) ||
+              field.key == 'is_static' ||
+              field.key == 'is_spa')
+            if (field.key != 'domains' || _domainsHint(build) == null)
+              field.key,
+      },
+    );
     if (!changes.isValid) {
       AppToast.error(context, changes.message, title: 'Validation failed');
       return;
@@ -131,10 +153,53 @@ class _ApplicationConfigSectionEditorState
     }
   }
 
+  /// Why the domains cannot be edited here, or null.
+  static String? _domainsHint(ApplicationBuild build) => build.isCompose
+      ? 'Compose applications set domains per service.'
+      // The API refuses domains as long as it has a Compose application.
+      : build.savedBuildPack == 'dockercompose'
+      ? 'Save the new build pack first.'
+      : null;
+
+  /// What Coolify's form changes along with the build pack.
+  void _setBuildPack(String value) => setState(() {
+    _draft['build_pack'] = value;
+    final build = _build;
+    if (!build.hasCommands && _draft.has('is_static')) {
+      _draft['is_static'] = false;
+    }
+    if (build.isCompose &&
+        _draft.has('docker_compose_location') &&
+        _draft.text('docker_compose_location').trim().isEmpty) {
+      _draft['docker_compose_location'] = '/docker-compose.yaml';
+    }
+    _syncStaticPort();
+  });
+
+  void _setSiteType(String value) => setState(() {
+    _draft['is_static'] = value != 'dynamic';
+    _draft['is_spa'] = value == 'spa';
+    _syncStaticPort();
+  });
+
+  void _syncStaticPort() {
+    if (_draft.has('ports_exposes')) {
+      if (_build.servesStatic) {
+        _portBeforeStatic ??= _draft.text('ports_exposes');
+        _draft['ports_exposes'] = '80';
+      } else if (_portBeforeStatic case final port?) {
+        _draft['ports_exposes'] = port;
+        _portBeforeStatic = null;
+      }
+    }
+    _controllers.pull();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final build = _build;
     final allVisible = widget._effectiveFields
-        .where((f) => f.editable && !f.hidden)
+        .where((f) => f.editable && !f.hidden && build.shows(f.key))
         .toSet();
 
     if (allVisible.isEmpty) {
@@ -153,7 +218,7 @@ class _ApplicationConfigSectionEditorState
         [
           for (final (i, field) in fields.indexed) ...[
             if (i > 0) const SizedBox(height: 12),
-            _buildField(field),
+            KeyedSubtree(key: ValueKey(field.key), child: _buildField(field)),
           ],
         ];
 
@@ -210,6 +275,36 @@ class _ApplicationConfigSectionEditorState
   Widget _buildField(ApplicationConfigFieldDefinition field) {
     final label = labelFor(field.key);
 
+    if (field.key == 'is_static') {
+      const siteTypes = {
+        'dynamic': 'Dynamic',
+        'static': 'Static',
+        'spa': 'SPA (single-page application)',
+      };
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const CoolFieldLabel('Site type'),
+          const SizedBox(height: 8),
+          ShadSelect<String>(
+            initialValue: !_draft.flag('is_static')
+                ? 'dynamic'
+                : _draft.flag('is_spa')
+                ? 'spa'
+                : 'static',
+            onChanged: (value) {
+              if (value != null) _setSiteType(value);
+            },
+            options: [
+              for (final MapEntry(:key, :value) in siteTypes.entries)
+                ShadOption(value: key, child: Text(value)),
+            ],
+            selectedOptionBuilder: (context, value) => Text(siteTypes[value]!),
+          ),
+        ],
+      );
+    }
+
     if (field.type == ApplicationConfigFieldType.boolean) {
       return Row(
         children: [
@@ -232,7 +327,7 @@ class _ApplicationConfigSectionEditorState
           const SizedBox(height: 8),
           BuildPackSelect(
             value: _draft.text(field.key),
-            onChanged: (value) => setState(() => _draft[field.key] = value),
+            onChanged: _setBuildPack,
           ),
         ],
       );
@@ -263,17 +358,11 @@ class _ApplicationConfigSectionEditorState
     }
 
     if (field.key == 'domains') {
-      final buildPack = _draft.has('build_pack')
-          ? _draft.text('build_pack')
-          : ApplicationConfigSchema.stringValue(_application.raw['build_pack']);
-      // The API refuses `domains` for Compose apps: they are set per service.
-      final compose = buildPack == 'dockercompose';
+      final hint = _domainsHint(_build);
       return DomainsField(
         value: _draft.text('domains'),
-        enabled: field.editable && !compose,
-        disabledHint:
-            'Compose applications set domains per service, under '
-            'Advanced > Docker compose domains.',
+        enabled: field.editable && hint == null,
+        disabledHint: hint,
         dirty: _draft.isChanged('domains'),
         onChanged: (value) => setState(() {
           _draft['domains'] = value;
@@ -290,7 +379,9 @@ class _ApplicationConfigSectionEditorState
       id: field.key,
       controller: _controllers[field.key],
       label: Text(label),
-      enabled: field.editable,
+      enabled:
+          field.editable &&
+          !(field.key == 'ports_exposes' && _build.servesStatic),
       keyboardType: field.type == ApplicationConfigFieldType.integer
           ? TextInputType.number
           : TextInputType.multiline,

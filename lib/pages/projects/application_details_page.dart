@@ -16,6 +16,7 @@ import 'application_config_danger_zone_page.dart';
 import 'application_config_general_page.dart';
 import 'application_config_git_page.dart';
 import 'application_config_healthchecks_page.dart';
+import 'application_config_schema.dart';
 import 'application_config_webhooks_page.dart';
 import 'application_deployments_page.dart';
 import 'application_logs_page.dart';
@@ -46,15 +47,19 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
   String _section = 'General';
 
   static const _topTabs = <String>['Config', 'Deployments', 'Logs'];
-  static const _sectionOptions = <String>[
-    'General',
-    'Advanced',
-    'Resource Limits',
-    'Git',
-    'Webhooks',
-    'Health Checks',
-    'Danger Zone',
-  ];
+
+  /// The sections that apply, as in Coolify's sidebar.
+  static List<String> _sectionsOf(ApplicationDetails application) {
+    final build = ApplicationBuild.of(application.raw);
+    return [
+      'General',
+      'Advanced',
+      if (!build.isCompose) 'Resource Limits',
+      if (build.isGit) ...['Git', 'Webhooks'],
+      if (!build.isCompose) 'Health Checks',
+      'Danger Zone',
+    ];
+  }
 
   @override
   void initState() {
@@ -148,7 +153,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                           if (value == null) return;
                           setState(() => _section = value);
                         },
-                        options: _sectionOptions
+                        options: _sectionsOf(application)
                             .map(
                               (option) => ShadOption(
                                 value: option,

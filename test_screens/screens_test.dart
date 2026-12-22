@@ -26,6 +26,7 @@ import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_config_danger_zone_page.dart';
+import 'package:coolify_mobile/pages/projects/application_config_general_page.dart';
 import 'package:coolify_mobile/pages/projects/application_create_page.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_selection.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
@@ -276,9 +277,10 @@ Future<void> _shoot(
   bool dark = true,
   Future<void> Function()? then,
   double width = 412,
+  double height = 860,
   FakeCoolify? coolify,
 }) async {
-  tester.view.physicalSize = Size(width * 2, 860 * 2);
+  tester.view.physicalSize = Size(width * 2, height * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   _keyListCalls = 0;
@@ -515,6 +517,37 @@ void main() {
         () => const Scaffold(body: DomainsEditorDialog(domains: [])),
       );
   });
+
+  for (final (pack, extra) in <(String, Map<String, dynamic>)>[
+    ('railpack', {'install_command': 'npm ci', 'build_command': 'npm run build', 'start_command': 'npm start'}),
+    ('dockerfile', {'dockerfile': 'FROM nginx\nEXPOSE 80\n'}),
+    ('dockerimage', {'docker_registry_image_name': 'nginx', 'docker_registry_image_tag': '1.27'}),
+    ('dockercompose', {'docker_compose_location': '/docker-compose.yaml', 'docker_compose_domains': '{"web":{"domain":"https://shop.example.com"}}'}),
+  ]) {
+    testWidgets('config $pack dark', (tester) async {
+      await _shoot(
+          tester,
+          'config_${pack}_dark',
+          () => Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: ApplicationConfigGeneralPage(
+                application: ApplicationDetails({
+                  'uuid': 'a1',
+                  'name': 'shop',
+                  'build_pack': pack,
+                  'fqdn': pack == 'dockercompose' ? null : 'https://shop.example.com',
+                  'ports_exposes': '80',
+                  'base_directory': '/',
+                  ...extra,
+                }),
+              ),
+            ),
+          ),
+          height: 1900,
+        );
+    });
+  }
 
   testWidgets('application deployments dark', (tester) async {
     await _shoot(

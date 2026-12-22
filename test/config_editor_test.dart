@@ -176,6 +176,7 @@ void main() {
         ...ApplicationConfigSchema.generalGroups.expand((g) => g.fields),
       ],
       raw: {
+        'build_pack': 'railpack',
         'settings': {
           'is_force_https_enabled': true,
           'is_auto_deploy_enabled': true,
@@ -188,7 +189,7 @@ void main() {
     expect(on('Is force https enabled'), isTrue);
     expect(on('Is auto deploy enabled'), isTrue);
     expect(on('Use build server'), isTrue);
-    expect(on('Is static'), isFalse);
+    expect(find.text('Dynamic'), findsOneWidget);
 
     await tester.tap(switchOf('Is force https enabled'));
     await tester.pumpAndSettle();
@@ -204,8 +205,12 @@ void main() {
   ) async {
     await pumpEditor(
       tester,
-      fields: ApplicationConfigSchema.advancedFields,
+      fields: [
+        ...ApplicationConfigSchema.advancedFields,
+        ...ApplicationConfigSchema.generalGroups.expand((g) => g.fields),
+      ],
       raw: {
+        'build_pack': 'dockerfile',
         'custom_labels': base64Encode(utf8.encode('a=1')),
         'dockerfile': 'FROM nginx',
       },
@@ -235,5 +240,180 @@ void main() {
     await tapSave(tester);
     expect(jsonDecode(patches().single.body), {'build_pack': 'railpack'});
     await tester.pump(const Duration(seconds: 10));
+  });
+
+  /// Every editable field the sections offer for [raw].
+  Set<String> shown(Map<String, dynamic> raw) {
+    final build = ApplicationBuild.of(raw);
+    return {
+      for (final field in [
+        ...ApplicationConfigSchema.generalGroups.expand((g) => g.fields),
+        ...ApplicationConfigSchema.advancedFields,
+      ])
+        if (field.editable && !field.hidden && build.shows(field.key))
+          field.key,
+    };
+  }
+
+  test('each kind of application has its own fields', () {
+    const commands = ['install_command', 'build_command', 'start_command'];
+
+    final railpack = shown({'build_pack': 'railpack'});
+    expect(railpack, containsAll([...commands, 'publish_directory']));
+    expect(railpack, isNot(contains('dockerfile')));
+    expect(railpack, isNot(contains('dockerfile_location')));
+    expect(railpack, isNot(contains('docker_compose_location')));
+
+    final static = shown({'build_pack': 'static'});
+    expect(static, containsAll(['base_directory', 'ports_exposes']));
+    expect(static.intersection(commands.toSet()), isEmpty);
+
+    final dockerfile = shown({'build_pack': 'dockerfile'});
+    expect(
+      dockerfile,
+      containsAll(['build_pack', 'dockerfile_location', 'watch_paths']),
+    );
+    expect(dockerfile, isNot(contains('dockerfile')));
+
+    final inline = shown({'build_pack': 'dockerfile', 'dockerfile': 'FROM a'});
+    expect(inline, containsAll(['dockerfile', 'dockerfile_target_build']));
+    for (final key in ['build_pack', 'dockerfile_location', 'watch_paths']) {
+      expect(inline, isNot(contains(key)));
+    }
+
+    final image = shown({'build_pack': 'dockerimage'});
+    expect(image, containsAll(['docker_registry_image_name', 'domains']));
+    for (final key in ['build_pack', 'base_directory', 'use_build_server']) {
+      expect(image, isNot(contains(key)));
+    }
+
+    final compose = shown({'build_pack': 'dockercompose'});
+    expect(
+      compose,
+      containsAll(['docker_compose_location', 'docker_compose_domains']),
+    );
+    for (final key in ['ports_exposes', 'custom_labels', 'redirect']) {
+      expect(compose, isNot(contains(key)));
+    }
+  });
+
+  test('an inline Dockerfile is recognised without read:sensitive', () {
+    final build = ApplicationBuild.of({
+      'build_pack': 'dockerfile',
+      'git_repository': 'coollabsio/coolify',
+    });
+    expect(build.isGit, isFalse);
+  });
+
+  test('watch paths are for private repositories', () {
+    expect(
+      shown({
+        'build_pack': 'railpack',
+        'source_id': 0,
+        'source_type': r'App\Models\GithubApp',
+      }),
+      isNot(contains('watch_paths')),
+    );
+  });
+
+  Future<void> pick(WidgetTester tester, String from, String to) async {
+    await tester.tap(find.text(from));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(to).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('switching the build pack drops what the old one used', (
+    tester,
+  ) async {
+    await pumpEditor(
+      tester,
+      raw: {
+        'build_pack': 'railpack',
+        'ports_exposes': '3000',
+        'settings': {'is_static': true, 'is_spa': false},
+      },
+    );
+    await tester.enterText(input('install_command'), 'npm ci');
+    await pick(tester, 'Railpack', 'Dockerfile');
+    expect(input('install_command'), findsNothing);
+    expect(input('dockerfile_location'), findsOneWidget);
+    await tapSave(tester);
+
+    expect(jsonDecode(patches().single.body), {
+      'build_pack': 'dockerfile',
+      'is_static': false,
+    });
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a static site takes port 80 and gives the old one back', (
+    tester,
+  ) async {
+    await pumpEditor(
+      tester,
+      raw: {'build_pack': 'railpack', 'ports_exposes': '4000'},
+    );
+    String port() =>
+        tester.widget<EditableText>(input('ports_exposes')).controller.text;
+
+    await pick(tester, 'Dynamic', 'Static');
+    expect(port(), '80');
+    await pick(tester, 'Static', 'Dynamic');
+    expect(port(), '4000');
+    await pick(tester, 'Dynamic', 'SPA (single-page application)');
+    await tapSave(tester);
+
+    expect(jsonDecode(patches().single.body), {
+      'is_static': true,
+      'is_spa': true,
+      'ports_exposes': '80',
+    });
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('domains wait until a Compose application has switched', (
+    tester,
+  ) async {
+    await pumpEditor(tester, raw: {'build_pack': 'dockercompose'});
+    await pick(tester, 'Docker Compose', 'Railpack');
+    expect(find.text('Save the new build pack first.'), findsOneWidget);
+  });
+
+  testWidgets('domains per service are edited in the form the API takes', (
+    tester,
+  ) async {
+    await pumpEditor(
+      tester,
+      raw: {
+        'build_pack': 'dockercompose',
+        'docker_compose_domains': '{"web":{"domain":"https://a.test"}}',
+      },
+    );
+    await tester.enterText(
+      input('docker_compose_domains'),
+      '[{"name": "web", "domain": "https://b.test"}]',
+    );
+    await tapSave(tester);
+    expect(jsonDecode(patches().single.body), {
+      'docker_compose_domains': [
+        {'name': 'web', 'domain': 'https://b.test'},
+      ],
+    });
+    await tester.pump(const Duration(seconds: 10));
+
+    final field = ApplicationConfigSchema.allDefinitions.firstWhere(
+      (field) => field.key == 'docker_compose_domains',
+    );
+    expect(
+      jsonDecode(
+        ApplicationConfigSchema.readText(field, {
+          'docker_compose_domains': '{"web":{"domain":"https://a.test"}}',
+        }),
+      ),
+      [
+        {'name': 'web', 'domain': 'https://a.test'},
+      ],
+    );
   });
 }

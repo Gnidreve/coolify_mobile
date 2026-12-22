@@ -30,6 +30,101 @@ class ApplicationConfigFieldDefinition {
   final List<String> options;
 }
 
+/// What decides which fields an application has, as on Coolify's
+/// configuration pages.
+class ApplicationBuild {
+  const ApplicationBuild({
+    required this.buildPack,
+    required this.savedBuildPack,
+    this.inlineDockerfile = false,
+    this.publicRepository = false,
+    this.isStatic = false,
+  });
+
+  /// [buildPack] and [isStatic] are the values being edited; without them the
+  /// ones the instance has count.
+  factory ApplicationBuild.of(
+    Map<String, dynamic> raw, {
+    String? buildPack,
+    bool? isStatic,
+  }) {
+    final saved = ApplicationConfigSchema.stringValue(raw['build_pack']);
+    final settings = raw['settings'];
+    return ApplicationBuild(
+      buildPack: buildPack ?? saved,
+      savedBuildPack: saved,
+      // Without `read:sensitive` the answer has no Dockerfile. Coolify gives
+      // applications without a repository its own as a placeholder.
+      inlineDockerfile:
+          ApplicationConfigSchema.stringValue(raw['dockerfile']).isNotEmpty ||
+          (saved == 'dockerfile' &&
+              raw['git_repository'] == 'coollabsio/coolify'),
+      // Source 0 is the public GitHub that comes with Coolify.
+      publicRepository:
+          raw['source_id'] == 0 &&
+          '${raw['source_type']}'.endsWith('GithubApp'),
+      isStatic:
+          isStatic ?? (settings is Map && settings['is_static'] == true),
+    );
+  }
+
+  final String buildPack;
+
+  /// What the instance has; the API checks some fields against it.
+  final String savedBuildPack;
+
+  /// Created from the text of a Dockerfile, not from a repository.
+  final bool inlineDockerfile;
+  final bool publicRepository;
+  final bool isStatic;
+
+  bool get isCompose => buildPack == 'dockercompose';
+  bool get isImage => buildPack == 'dockerimage';
+  bool get isGit => !inlineDockerfile && !isImage;
+
+  /// Railpack and Nixpacks run commands and can build a static site.
+  bool get hasCommands => buildPack == 'railpack' || buildPack == 'nixpacks';
+
+  /// Served by Coolify's web server, always on port 80.
+  bool get servesStatic => isStatic || buildPack == 'static';
+
+  /// Whether the field [key] means anything for this application.
+  bool shows(String key) => switch (key) {
+    'build_pack' || 'is_auto_deploy_enabled' => isGit,
+    'watch_paths' => isGit && !publicRepository,
+    'base_directory' => !isImage,
+    'install_command' ||
+    'build_command' ||
+    'start_command' ||
+    'publish_directory' ||
+    'is_static' => hasCommands,
+    // Part of the site type, see `is_static`.
+    'is_spa' => false,
+    'dockerfile' => inlineDockerfile,
+    'dockerfile_location' => buildPack == 'dockerfile' && !inlineDockerfile,
+    'dockerfile_target_build' => buildPack == 'dockerfile',
+    'use_build_server' => !isCompose && !isImage,
+    'docker_compose_location' ||
+    'docker_compose_custom_start_command' ||
+    'docker_compose_custom_build_command' ||
+    'is_preserve_repository_enabled' ||
+    'connect_to_docker_network' ||
+    'pre_deployment_command_container' ||
+    'post_deployment_command_container' => isCompose,
+    // The services are only known once Coolify has read the compose file.
+    'docker_compose_domains' => isCompose && savedBuildPack == buildPack,
+    'redirect' ||
+    'docker_registry_image_name' ||
+    'docker_registry_image_tag' ||
+    'custom_docker_run_options' ||
+    'custom_labels' ||
+    'ports_exposes' ||
+    'ports_mappings' ||
+    'custom_network_aliases' => !isCompose,
+    _ => true,
+  };
+}
+
 class ApplicationConfigFieldGroup {
   const ApplicationConfigFieldGroup({
     this.title,
@@ -586,19 +681,22 @@ class ApplicationConfigSchema {
     'ports_exposes',
     'ports_mappings',
     'custom_network_aliases',
+    'dockerfile',
+    'docker_compose_location',
+    'docker_compose_domains',
+    'docker_compose_custom_start_command',
+    'docker_compose_custom_build_command',
+    'is_static',
+    'is_spa',
+    'is_preserve_repository_enabled',
   };
 
   static const Set<String> _advancedKeys = {
     'static_image',
     'preview_url_template',
-    'dockerfile',
     'custom_labels',
-    'docker_compose_location',
     'docker_compose',
     'docker_compose_raw',
-    'docker_compose_domains',
-    'docker_compose_custom_start_command',
-    'docker_compose_custom_build_command',
     'swarm_replicas',
     'swarm_placement_constraints',
     'post_deployment_command',
@@ -611,15 +709,12 @@ class ApplicationConfigSchema {
     'is_http_basic_auth_enabled',
     'http_basic_auth_username',
     'http_basic_auth_password',
-    'is_static',
-    'is_spa',
     'is_auto_deploy_enabled',
     'is_force_https_enabled',
     'instant_deploy',
     'connect_to_docker_network',
     'force_domain_override',
     'is_container_label_escape_enabled',
-    'is_preserve_repository_enabled',
   };
 
   static List<ApplicationConfigFieldDefinition> get generalFields =>
@@ -651,8 +746,11 @@ class ApplicationConfigSchema {
       _def('docker_registry_image_tag'),
     ]),
     ApplicationConfigFieldGroup(title: 'Build', fields: [
+      _def('is_static'),
+      _def('is_spa'),
       _def('base_directory'),
       _def('publish_directory'),
+      _def('dockerfile'),
       _def('dockerfile_location'),
       _def('dockerfile_target_build'),
       _def('custom_docker_run_options'),
@@ -660,6 +758,13 @@ class ApplicationConfigSchema {
       _def('build_command'),
       _def('start_command'),
       _def('use_build_server'),
+      _def('docker_compose_location'),
+      _def('docker_compose_custom_build_command'),
+      _def('docker_compose_custom_start_command'),
+      _def('is_preserve_repository_enabled'),
+    ]),
+    ApplicationConfigFieldGroup(title: 'Domains per service', fields: [
+      _def('docker_compose_domains'),
     ]),
     ApplicationConfigFieldGroup(title: 'Network', fields: [
       _def('ports_exposes'),
@@ -713,7 +818,8 @@ class ApplicationConfigSchema {
     ApplicationConfigFieldDefinition field,
     Map<String, dynamic> raw,
   ) {
-    final value = _value(field, raw);
+    var value = _value(field, raw);
+    if (field.key == 'docker_compose_domains') value = _composeDomains(value);
 
     if (value is List || value is Map) {
       return const JsonEncoder.withIndent('  ').convert(value);
@@ -732,6 +838,29 @@ class ApplicationConfigSchema {
     }
 
     return text;
+  }
+
+  /// Coolify answers `{"web": {"domain": "…"}}`, also as a string, but takes
+  /// `[{"name": "web", "domain": "…"}]`.
+  static Object? _composeDomains(Object? value) {
+    var domains = value;
+    if (domains is String) {
+      try {
+        domains = jsonDecode(domains);
+      } on FormatException {
+        return value;
+      }
+    }
+    if (domains is! Map) return domains;
+    return [
+      for (final MapEntry(:key, :value) in domains.entries)
+        {
+          'name': key,
+          'domain': value is Map ? value['domain'] : value,
+          if (value is Map && value['redirect'] != null)
+            'redirect': value['redirect'],
+        },
+    ];
   }
 
   static bool readBool(
