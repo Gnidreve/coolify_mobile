@@ -172,6 +172,12 @@ key cannot be updated in place.
 
 ---
 
+## Coolify API
+
+[API_GAPS.md](API_GAPS.md) lists what Coolify's web UI can do and its API cannot. Add to it when you run into another gap.
+
+---
+
 ## Tech Stack
 
 | Concern         | Package                                                                                                                        |

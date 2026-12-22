@@ -219,8 +219,8 @@ class CoolifyApi {
     return list.map(CronExecution.new).toList();
   }
 
-  // Sent by hand: the generated client has no `private_key_uuid` and drops
-  // fields it does not know.
+  // Sent by hand: the generated requests send every field that is not set as
+  // `null`, and Coolify refuses fields of another storage type.
   Future<List<BackupStorage>> listBackupStorages() async => decodeJsonList(
     await _backupStorages('GET'),
   ).map(BackupStorage.new).toList();

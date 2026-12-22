@@ -1,0 +1,93 @@
+# Gaps in the Coolify API
+
+What Coolify's web UI can do and its REST API cannot, as far as this app ran into it. The list shows why something is missing in the app, and what could be contributed to Coolify.
+
+Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the controllers in `app/Http/Controllers/Api` and `openapi.json`), not against a running instance. It is not a full comparison of both: it grows with what the app needs.
+
+## Keeping this list
+
+- Add a gap when you find it, after checking the route and the controller. A missing entry in `openapi.json` alone is a [gap in the spec](#gaps-in-the-spec), not in the API.
+- Each entry says what the API lacks and what the app does instead.
+- When Coolify closes a gap, delete the entry in the commit that uses the new endpoint.
+- After a Coolify update, check the entries again and change the version above.
+
+## No endpoint at all
+
+| Area | What the web UI has | In the app |
+|---|---|---|
+| Terminal | A shell on servers and in containers | Missing |
+| Metrics | CPU and memory charts of servers and resources. The MCP server has `get_server_metrics`, REST has nothing | Missing |
+| Team | Inviting members, changing roles, removing members. The API only reads members | Missing |
+| API tokens | Creating, changing, pausing and revoking them | Missing |
+| Instance settings | Everything except email (`/settings/email`) | Missing |
+| Project icon | Uploading one | Every project gets the same icon |
+
+## Creating resources
+
+| Gap | In the app |
+|---|---|
+| **GitLab App as a source.** There is no `POST /applications/private-gitlab-app`, and no endpoint lists the repositories or branches of a GitLab App. | Not offered |
+| **Gitea repositories and branches.** `POST /applications/private-gitea-app` exists, but only GitHub Apps can list repositories and branches. | Typed by hand |
+| **Gitea sources.** `GET /gitea-apps` is the only route: they cannot be created, changed or deleted. | Missing |
+| **Smart scan.** The web UI looks into a repository and suggests the build pack and its settings. | Missing |
+| **Branch of a pasted link.** The web UI asks the Git host which part of `…/tree/feature/x/apps/web` is the branch. | Takes the first segment; a branch with a slash has to be corrected |
+| **One-click service catalog.** No endpoint lists the templates with description, category and logo. The MCP server has `list_service_templates`. `POST /services` with an invalid type answers with `valid_service_types`, which are only the names. | Services cannot be created |
+
+## Applications, databases and services
+
+| Gap | In the app |
+|---|---|
+| **Emptying encoded fields.** `custom_labels` and the database configurations (`postgres_conf`, `redis_conf`, …) must be valid base64, which rejects an empty value and `null`. | Says that the field cannot be emptied |
+| **SPA switch.** The web UI rewrites the Nginx configuration when "SPA" changes. The API only stores the flag, and a saved configuration still wins at deployment. | Routing can stay wrong until the configuration is changed too |
+| **Reloading the Compose file.** Coolify loads it when the application is created. No endpoint reads it from the repository again; the web UI has a button for it. | Missing |
+| **Undeployed changes.** The web UI shows that the saved configuration differs from the running one. The API does not tell. | Missing |
+| **Deployment history of all applications.** `GET /deployments` only has queued and running ones. The history exists per application. | The dashboard sends one request per application |
+| **Resource counts of an environment.** `GET /projects/{uuid}/environments` has only id, name and UUID. | Loads all of `GET /resources` and counts |
+
+## Environment variables
+
+| Gap | In the app |
+|---|---|
+| **Renaming.** `PATCH …/envs` finds the variable by its `key`, so the key cannot change. | The name is fixed after creation |
+| **Variables of a Compose file.** The web UI refuses to delete a variable the Compose file uses. The API deletes it. | Does not warn yet |
+
+## Scheduled tasks
+
+| Gap | In the app |
+|---|---|
+| **Paging of executions.** `GET …/executions` always sends every run with its full output. | Loads all, shows the first 20 |
+
+## Servers and keys
+
+| Gap | In the app |
+|---|---|
+| **Key of a server.** A server is changed with `private_key_uuid`, but the answer only has the numeric `private_key_id`. | Looks the key up in the list of all keys |
+| **Generating keys.** The web UI creates ED25519 and RSA keys. `POST /security/keys` needs a finished private key. | Keys can only be pasted |
+
+## Storage for backups
+
+| Gap | In the app |
+|---|---|
+| **Checking before saving.** The web UI tests the connection first and saves only when it works. The API can only validate a saved storage. | Saves, then validates. Wrong credentials are saved too, and the storage is "Not usable" until they are fixed |
+| **Resources of a storage.** No endpoint lists the backup schedules that use a storage. | Missing; deleting warns in general terms |
+| **SFTP host key.** It cannot be reset after the server got a new one. | Missing |
+
+## Gaps in the spec
+
+The API can do this, but `openapi.json` does not say so. The generated client in `packages/coolify_api` cannot be used there, so `lib/api/coolify_api.dart` sends or reads the request by hand.
+
+| Endpoint | Missing in the spec |
+|---|---|
+| `POST` and `PATCH …/envs` | `comment`; for applications also `is_buildtime` and `is_runtime` |
+| `POST …/storages` | `is_host_file` |
+| `GET /notifications/{channel}` | The response |
+| `GET /servers/{uuid}` | `private_key_id` |
+| `GET /applications/{uuid}` | `restart_limit_reached` |
+
+## Not a gap: the app could do more
+
+Looked like limits of the API at first, but are not:
+
+- **"Retry deployment"** after too many restarts: `GET /applications/{uuid}` has `restart_limit_reached`.
+- **Emptying the Nginx configuration:** unlike the other encoded fields, `custom_nginx_configuration` skips the base64 check for `null`. The app still refuses it.
+- **Commands, Compose files and secrets that are empty:** the token lacks `read:sensitive`. That is intended.
