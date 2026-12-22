@@ -5,6 +5,7 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/coolify_scope.dart';
+import '../../components/domain_conflict_dialog.dart';
 import '../../components/domains_editor.dart';
 import '../../components/draft_controllers.dart';
 import '../../components/resource_action_menu_button.dart';
@@ -140,16 +141,20 @@ class _ServicePageState extends State<ServicePage> {
     setState(() => _saving = true);
     try {
       final api = await CoolifyScope.of(context).client();
-      await api.services.updateServiceByUuid(
-        widget.serviceUuid,
-        requestFromMap(
-          body,
-          UpdateServiceByUuidRequest.fromJson,
-          (request) => request.toJson(),
-          explicitNulls: true,
-        ),
-      );
       if (!mounted) return;
+      final sent = await sendWithDomainCheck(context, body, (body) async {
+        await api.services.updateServiceByUuid(
+          widget.serviceUuid,
+          requestFromMap(
+            body,
+            UpdateServiceByUuidRequest.fromJson,
+            (request) => request.toJson(),
+            explicitNulls: true,
+          ),
+        );
+        return true;
+      });
+      if (!mounted || sent == null) return;
       AppToast.success(context, 'Service saved. Deploy or restart to apply.');
       final service = await api.getServiceDetails(widget.serviceUuid);
       if (mounted) _show(service);

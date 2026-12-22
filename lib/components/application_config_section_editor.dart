@@ -12,6 +12,7 @@ import '../core/utils/draft.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
+import 'domain_conflict_dialog.dart';
 import 'domains_editor.dart';
 import 'draft_controllers.dart';
 
@@ -143,12 +144,14 @@ class _ApplicationConfigSectionEditorState
     setState(() => _saving = true);
     try {
       final api = await CoolifyScope.of(context).client();
-      final updated = await api.updateApplication(
-        _application.uuid,
+      if (!mounted) return;
+      final updated = await sendWithDomainCheck(
+        context,
         changes.body.cast<String, dynamic>(),
+        (body) => api.updateApplication(_application.uuid, body),
       );
 
-      if (!mounted) return;
+      if (!mounted || updated == null) return;
       setState(() => _application = updated);
       _seedFromApplication(updated);
       widget.onUpdated?.call(updated);

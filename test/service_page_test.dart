@@ -125,4 +125,47 @@ void main() {
     expect(coolify.writes.single.url.path, endsWith('/services/s1/stop'));
     await tester.pump(const Duration(seconds: 10));
   });
+
+  testWidgets('a domain in use is sent again once confirmed', (tester) async {
+    await pump(tester);
+    coolify.on(
+      'PATCH /services/s1',
+      (request) => request.body.contains('force_domain_override')
+          ? FakeCoolify.json({'uuid': 's1'})
+          : FakeCoolify.json({
+              'message': 'Domain conflicts detected.',
+              'conflicts': [
+                {
+                  'domain': 'https://b.test',
+                  'resource_name': 'shop',
+                  'resource_type': 'application',
+                },
+              ],
+            }, 409),
+    );
+    await tester.tap(find.byKey(const Key('domains-field')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove https://a.test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Used by shop (application)'), findsOneWidget);
+    await tester.tap(find.text('Proceed anyway'));
+    await tester.pump();
+    await settle(tester);
+
+    expect(coolify.lastBody('PATCH /services/s1'), {
+      'urls': [
+        {'name': 'web', 'url': 'https://b.test'},
+      ],
+      'force_domain_override': true,
+    });
+    await tester.pump(const Duration(seconds: 10));
+  });
 }

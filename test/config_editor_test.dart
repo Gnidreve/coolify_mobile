@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/application_config_section_editor.dart';
+import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
 import 'package:coolify_mobile/pages/projects/application_config_schema.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -491,5 +492,77 @@ void main() {
       contains('/a/Dockerfile'),
     );
     expect(lost({'dockerfile_target_build': 'prod'}), contains('prod'));
+  });
+
+  group('a domain that is in use', () {
+    setUp(
+      () => coolify.on(
+        '* /applications/a1',
+        (request) =>
+            request.method == 'GET' ||
+                request.body.contains('force_domain_override')
+            ? FakeCoolify.json({'uuid': 'a1'})
+            : FakeCoolify.json({
+                'message': 'Domain conflicts detected.',
+                'conflicts': [
+                  {
+                    'domain': 'https://b.test',
+                    'resource_name': 'shop',
+                    'resource_type': 'application',
+                    'service_name': 'web',
+                  },
+                ],
+              }, 409),
+      ),
+    );
+    tearDown(
+      () => coolify.on(
+        '* /applications/a1',
+        (_) => FakeCoolify.json({'uuid': 'a1'}),
+      ),
+    );
+
+    Future<void> saveConflict(WidgetTester tester) async {
+      await pumpEditor(tester, raw: compose);
+      await setDomain(tester, 'api', add: 'b.test');
+      await tapSave(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Domain already in use'), findsOneWidget);
+      expect(find.text('Used by shop (application: web)'), findsOneWidget);
+    }
+
+    testWidgets('is sent again once confirmed', (tester) async {
+      await saveConflict(tester);
+      await tester.tap(find.text('Proceed anyway'));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+
+      final first = jsonDecode(patches().first.body) as Map;
+      expect(patches(), hasLength(2));
+      expect(jsonDecode(patches().last.body), {
+        ...first,
+        'force_domain_override': true,
+      });
+      expect(find.text('Application updated.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('stays unsaved when cancelled', (tester) async {
+      await saveConflict(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(patches(), hasLength(1));
+      expect(find.text('Not saved'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+    });
+  });
+
+  test('other refusals are no domain conflict', () {
+    expect(domainConflictsOf(ApiException(409, '{"message":"x"}')), isEmpty);
+    expect(domainConflictsOf(ApiException(409, 'x')), isEmpty);
+    expect(domainConflictsOf(ApiException(422, '{"conflicts":[{}]}')), isEmpty);
   });
 }

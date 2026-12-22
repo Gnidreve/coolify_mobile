@@ -743,7 +743,6 @@ class ApplicationConfigSchema {
     'is_force_https_enabled',
     'instant_deploy',
     'connect_to_docker_network',
-    'force_domain_override',
     'is_container_label_escape_enabled',
   };
 

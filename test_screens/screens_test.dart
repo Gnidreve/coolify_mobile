@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
+import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
 import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
@@ -548,6 +549,25 @@ void main() {
         );
     });
   }
+
+  testWidgets('domain conflict dark', (tester) async {
+    await _shoot(
+        tester,
+        'domain_conflict_dark',
+        () => Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => confirmDomainConflicts(context, const [
+                (domain: 'https://shop.example.com', usedBy: 'shop (application: web)'),
+                (domain: 'https://www.example.com', usedBy: 'Coolify Instance (instance)'),
+              ]),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        then: () => tester.tap(find.text('open')),
+      );
+  });
 
   testWidgets('config switch warning dark', (tester) async {
     await _shoot(
