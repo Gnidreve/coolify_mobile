@@ -158,13 +158,14 @@ void main() {
     expect(find.byKey(const Key('record-save')), findsNothing);
   });
 
-  testWidgets('a volume moves and shares its data with previews', (
-    tester,
-  ) async {
+  testWidgets('a volume can move but not be renamed', (tester) async {
     await pump(tester, volumes: [volume], hasPreviews: true);
     await tester.tap(find.text('/data'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('new, empty volume'), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(inputOf('storage_source')).readOnly,
+      isTrue,
+    );
     await tester.enterText(inputOf('storage_mount_path'), '/new');
     await tester.tap(find.byKey(const Key('preview-suffix')));
     await save(tester);

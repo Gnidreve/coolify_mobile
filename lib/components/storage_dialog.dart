@@ -39,8 +39,13 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
   StorageKind get _kind => widget.kind;
   bool get _isVolume => _kind == StorageKind.volume;
 
+  /// Fixed once it exists. For a volume the API would take a new name, but
+  /// that is a new, empty volume and not a renamed one.
+  bool get _canEditSource => _old == null;
+
   /// Coolify only lets volumes move, and only those it manages itself.
-  bool get _canEditPaths => _old == null || (_isVolume && !widget.fromCompose);
+  bool get _canEditMountPath =>
+      _old == null || (_isVolume && !widget.fromCompose);
 
   /// Why the content is not shown, or null.
   String? get _contentHidden {
@@ -60,7 +65,7 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
   bool get _hasContent => _kind == StorageKind.file && _contentHidden == null;
 
   bool get _canSave =>
-      _canEditPaths || _hasContent || (_old != null && widget.hasPreviews);
+      _canEditMountPath || _hasContent || (_old != null && widget.hasPreviews);
 
   @override
   void dispose() {
@@ -81,11 +86,11 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
     final old = _old;
     final source = _source.text.trim();
     final mountPath = _mountPath.text.trim();
-    if (_canEditPaths) {
-      if (source.isEmpty && _kind != StorageKind.file) {
-        return refuse('$_sourceLabel must not be empty.');
-      }
-      if (mountPath.isEmpty) return refuse('Destination must not be empty.');
+    if (_canEditSource && source.isEmpty && _kind != StorageKind.file) {
+      return refuse('$_sourceLabel must not be empty.');
+    }
+    if (_canEditMountPath && mountPath.isEmpty) {
+      return refuse('Destination must not be empty.');
     }
 
     if (old == null) {
@@ -108,8 +113,8 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
     }
 
     final changes = <String, dynamic>{
-      if (_canEditPaths && source != old.source) 'name': source,
-      if (_canEditPaths && mountPath != old.mountPath) 'mount_path': mountPath,
+      if (_canEditMountPath && mountPath != old.mountPath)
+        'mount_path': mountPath,
       if (_hasContent && _content.text != old.content) 'content': _content.text,
       if (widget.hasPreviews && _previewSuffix != old.hasPreviewSuffix)
         'is_preview_suffix_enabled': _previewSuffix,
@@ -173,7 +178,7 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
     if (_isVolume) {
       return widget.fromCompose
           ? 'Defined in the compose file. Change it there.'
-          : 'A new name is a new, empty volume. The data stays in the old one.';
+          : null;
     }
     if (_kind != StorageKind.file) return null;
     return _contentHidden ??
@@ -219,7 +224,7 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
                   StorageKind.hostFile => '/etc/nginx/nginx.conf',
                   StorageKind.directory => '/srv/uploads',
                 }),
-                readOnly: !_canEditPaths,
+                readOnly: !_canEditSource,
                 autocorrect: false,
                 enableSuggestions: false,
               ),
@@ -232,7 +237,7 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
                   StorageKind.volume || StorageKind.directory => '/app/data',
                   _ => '/etc/nginx/nginx.conf',
                 }),
-                readOnly: !_canEditPaths,
+                readOnly: !_canEditMountPath,
                 autocorrect: false,
                 enableSuggestions: false,
               ),
