@@ -19,7 +19,6 @@ import 'package:coolify_mobile/design/cool_toc.dart';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
-import 'package:coolify_mobile/pages/databases/index.dart';
 import 'package:coolify_mobile/pages/keys_tokens/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
@@ -39,6 +38,7 @@ import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/material.dart';
+import 'package:coolify_mobile/pages/services/service_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,6 +151,27 @@ final _coolify = FakeCoolify(
           'order': i + 1,
         },
     ]),
+  }),
+  'GET /databases/db1': (_) => FakeCoolify.json({
+    'uuid': 'db1',
+    'name': 'postgresql-database-x4k2',
+    'image': 'postgres:18-alpine',
+    'status': 'exited:unhealthy',
+    'postgres_user': 'postgres',
+    'postgres_db': 'postgres',
+  }),
+  'GET /services/sv1': (_) => FakeCoolify.json({
+    'uuid': 'sv1',
+    'name': 'service-k3v9',
+    'status': 'running:healthy',
+    'connect_to_docker_network': false,
+    'docker_compose_raw': 'services:\n  web:\n    image: nginx:1.27\n  db:\n    image: postgres:18-alpine\n',
+    'applications': [
+      {'name': 'web', 'image': 'nginx:1.27', 'status': 'running:healthy', 'fqdn': 'https://shop.example.com'},
+    ],
+    'databases': [
+      {'name': 'db', 'image': 'postgres:18-alpine', 'status': 'running:healthy'},
+    ],
   }),
   'GET /servers/s1': (_) => FakeCoolify.json({
     'uuid': 's1',
@@ -574,18 +595,26 @@ void main() {
       );
   });
 
-  testWidgets('database create dark', (tester) async {
+  testWidgets('database dark', (tester) async {
     await _shoot(
         tester,
-        'database_create_dark',
+        'database_dark',
         () => const DatabaseFormPage(
           serviceType: DatabaseServiceType.postgresql,
-          context: DatabaseContext(
-            projectName: 'dormed24',
-            projectUuid: 'p1',
-            environmentUuid: 'e1',
-            environmentName: 'production',
-          ),
+          databaseUuid: 'db1',
+          parentCrumbs: ['Projects', 'dormed24', 'production'],
+        ),
+      );
+  });
+
+  testWidgets('service dark', (tester) async {
+    await _shoot(
+        tester,
+        'service_dark',
+        () => const ServicePage(
+          serviceUuid: 'sv1',
+          fallbackTitle: 'Service',
+          parentCrumbs: ['Projects', 'dormed24', 'production'],
         ),
       );
   });
@@ -667,12 +696,31 @@ void main() {
       );
   });
 
-  testWidgets('create application dark', (tester) async {
+  testWidgets('wizard database image dark', (tester) async {
     await _shoot(
         tester,
-        'create_application_dark',
+        'wizard_database_image_dark',
+        () => ResourceCreateWizard(
+          databaseType: DatabaseServiceType.postgresql,
+          projectUuid: 'p1',
+          projectName: 'dormed24',
+          environment: Environment(uuid: 'e1', name: 'production'),
+        ),
+        then: () async {
+          await step(tester, 'localhost');
+          await step(tester, 'Coolify');
+        },
+      );
+  });
+
+  for (final type in ApplicationCreateType.values) {
+    testWidgets('create ${type.name} dark', (tester) async {
+      final github = type == ApplicationCreateType.privateGithubApp;
+      await _shoot(
+        tester,
+        'create_${type.name}_dark',
         () => ApplicationCreatePage(
-          type: ApplicationCreateType.privateGithubApp,
+          type: type,
           projectUuid: 'p1',
           projectName: 'dormed24',
           environment: Environment(uuid: 'e1', name: 'production'),
@@ -683,17 +731,19 @@ void main() {
             destinationName: 'Coolify',
             network: 'coolify',
           ),
-          source: const ApplicationSource(
-            githubAppUuid: 'g1',
-            githubAppId: 1,
-            githubAppName: 'Dormed GitHub',
-            repository: 'Gnidreve/dormed24',
-            defaultBranch: 'main',
-          ),
+          source: github
+              ? const ApplicationSource(
+                  githubAppUuid: 'g1',
+                  githubAppId: 1,
+                  githubAppName: 'Dormed GitHub',
+                  repository: 'Gnidreve/dormed24',
+                  defaultBranch: 'main',
+                )
+              : const ApplicationSource(),
         ),
-        then: () => tester.tap(find.text('Source')),
       );
-  });
+    });
+  }
   for (final dark in [true, false]) {
     final mode = dark ? 'dark' : 'light';
     testWidgets('application delete $mode', (tester) async {

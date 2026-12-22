@@ -1,0 +1,128 @@
+import 'dart:convert';
+
+import 'package:coolify_mobile/pages/services/service_page.dart';
+import 'package:coolify_mobile/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+import 'support/fake_coolify.dart';
+
+void main() {
+  late FakeCoolify coolify;
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pump(WidgetTester tester, {bool sensitive = true}) async {
+    coolify = FakeCoolify({
+      'GET /services/s1': (_) => FakeCoolify.json({
+        'uuid': 's1',
+        'name': 'stack',
+        'description': null,
+        'status': 'running:healthy',
+        'connect_to_docker_network': false,
+        if (sensitive) 'docker_compose_raw': 'services: {}',
+        'applications': [
+          {
+            'name': 'web',
+            'image': 'nginx:1.27',
+            'status': 'running:healthy',
+            'fqdn': 'https://a.test,https://b.test',
+          },
+        ],
+        'databases': [
+          {'name': 'db', 'image': 'postgres:18', 'status': 'running:healthy'},
+        ],
+      }),
+      'PATCH /services/s1': (_) => FakeCoolify.json({'uuid': 's1'}),
+      'POST /services/s1/*': (_) => FakeCoolify.json({'message': 'queued'}),
+    });
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      coolify.scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          builder: (context, child) => ShadSonner(child: child!),
+          home: const ServicePage(serviceUuid: 's1', fallbackTitle: 'Service'),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Finder input(String key) => find.descendant(
+    of: find.byWidgetPredicate((w) => w is ShadInputFormField && w.id == key),
+    matching: find.byType(EditableText),
+  );
+
+  testWidgets('shows the containers and saves only what changed', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('web'), findsOneWidget);
+    expect(find.text('db'), findsOneWidget);
+    expect(find.text('https://a.test'), findsOneWidget);
+
+    await tester.enterText(input('name'), 'shop');
+    await tester.enterText(input('docker_compose_raw'), 'services: {a: {}}');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+
+    final body = coolify.lastBody('PATCH /services/s1');
+    expect(body.keys, unorderedEquals(['name', 'docker_compose_raw']));
+    expect(
+      utf8.decode(base64Decode(body['docker_compose_raw'] as String)),
+      'services: {a: {}}',
+    );
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('removing a domain sends the rest for that container', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('domains-field')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove https://a.test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+
+    expect(coolify.lastBody('PATCH /services/s1'), {
+      'urls': [
+        {'name': 'web', 'url': 'https://b.test'},
+      ],
+    });
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('says why the compose file is missing', (tester) async {
+    await pump(tester, sensitive: false);
+    expect(input('docker_compose_raw'), findsNothing);
+    expect(find.textContaining('read:sensitive'), findsOneWidget);
+  });
+
+  testWidgets('stopping asks first', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byTooltip('Open actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(coolify.writes, isEmpty);
+    await tester.tap(find.widgetWithText(ShadButton, 'Stop'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(coolify.writes.single.url.path, endsWith('/services/s1/stop'));
+    await tester.pump(const Duration(seconds: 10));
+  });
+}

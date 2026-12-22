@@ -5,31 +5,13 @@ import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/draft_controllers.dart';
+import '../../components/resource_action_menu_button.dart';
+import '../../components/resource_danger_zone.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_widgets.dart';
-import '../projects/resource_create_selection.dart';
-import '../projects/resource_placement_card.dart';
-
-class DatabaseContext {
-  const DatabaseContext({
-    required this.projectName,
-    required this.projectUuid,
-    required this.environmentUuid,
-    required this.environmentName,
-    this.placement,
-  });
-
-  final String projectName;
-  final String projectUuid;
-  final String environmentUuid;
-  final String environmentName;
-
-  /// Server and destination picked in the create wizard; only for creating.
-  final ResourcePlacement? placement;
-}
 
 enum DatabaseServiceType {
   postgresql,
@@ -88,19 +70,20 @@ enum DatabaseServiceType {
   }
 }
 
+/// The configuration of one database.
 class DatabaseFormPage extends StatefulWidget {
   const DatabaseFormPage({
     super.key,
     required this.serviceType,
-    required this.context,
-    this.databaseUuid,
+    required this.databaseUuid,
+    this.parentCrumbs = const ['Projects'],
   });
 
   final DatabaseServiceType serviceType;
-  final DatabaseContext context;
-  final String? databaseUuid;
+  final String databaseUuid;
 
-  bool get isEditing => databaseUuid != null;
+  /// Breadcrumb labels of the pages above.
+  final List<String> parentCrumbs;
 
   @override
   State<DatabaseFormPage> createState() => _DatabaseFormPageState();
@@ -112,6 +95,8 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
+  String _name = '';
+  String _status = '';
   _DatabaseSection _section = _DatabaseSection.general;
 
   static const _advancedEditKeys = {
@@ -201,56 +186,17 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     ],
   };
 
-  /// Fields the create endpoint of an engine does not accept (it generates
-  /// them); they can only be edited afterwards. See openapi.yaml.
-  static const _createUnsupportedKeys = <DatabaseServiceType, Set<String>>{
-    // A SQLite database is a file, not a network service: no public port.
-    DatabaseServiceType.sqlite: {
-      'is_public',
-      'public_port',
-      'public_port_timeout',
-    },
-    DatabaseServiceType.mongodb: {
-      'mongo_initdb_root_password',
-      'mongo_initdb_database',
-    },
-  };
-
-  /// Every field of this engine; the create endpoint takes all but
-  /// [_createUnsupportedKeys].
   List<DraftField> get _fields => [
     ..._commonPatchFields,
     ..._serviceFields[widget.serviceType]!,
   ];
 
-  Set<String> get _createKeys {
-    final unsupported = _createUnsupportedKeys[widget.serviceType] ?? const {};
-    return {
-      for (final field in _fields)
-        if (!unsupported.contains(field.key)) field.key,
-    };
-  }
-
-  /// Server, network and environment of a new database: picked before, not
-  /// typed here.
-  Map<String, Object?> get _placement => {
-    'project_uuid': widget.context.projectUuid,
-    'environment_uuid': widget.context.environmentUuid,
-    'environment_name': widget.context.environmentName,
-    'server_uuid': widget.context.placement?.serverUuid,
-    'destination_uuid': widget.context.placement?.destinationUuid,
-  }..removeWhere((_, value) => value == null || '$value'.isEmpty);
-
-  List<DraftField> get _visibleFields {
-    if (!widget.isEditing) {
-      final keys = _createKeys;
-      return _fields.where((f) => keys.contains(f.key)).toList();
-    }
-    return _fields.where((f) {
-      final isAdvanced = _advancedEditKeys.contains(f.key);
-      return _section == _DatabaseSection.advanced ? isAdvanced : !isAdvanced;
-    }).toList();
-  }
+  List<DraftField> get _visibleFields => [
+    for (final field in _fields)
+      if (_advancedEditKeys.contains(field.key) ==
+          (_section == _DatabaseSection.advanced))
+        field,
+  ];
 
   @override
   void initState() {
@@ -267,11 +213,6 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   }
 
   Future<void> _load() async {
-    if (!widget.isEditing) {
-      setState(() => _loading = false);
-      return;
-    }
-
     setState(() {
       _loading = true;
       _error = null;
@@ -279,13 +220,13 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 
     try {
       final api = await CoolifyScope.of(context).client();
-      final database = await api.getDatabase(widget.databaseUuid!);
+      final database = await api.getDatabase(widget.databaseUuid);
       if (!mounted) return;
       _draft.load({
         for (final field in _fields) field.key: database.rawJson[field.key],
       });
       _controllers.pull();
-      setState(() {});
+      _showState(database);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = apiErrorMessage(error));
@@ -299,19 +240,42 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     }
   }
 
+  void _showState(DatabaseResource database) => setState(() {
+    _name = database.name;
+    _status = database.status;
+  });
+
+  /// Only the status, so what was typed stays.
+  Future<void> _refreshStatus() async {
+    final api = await CoolifyScope.of(context).client();
+    final database = await api.getDatabase(widget.databaseUuid);
+    if (mounted) _showState(database);
+  }
+
+  Future<String?> _run(CoolifyApi api, ResourceAction action) async {
+    final uuid = widget.databaseUuid;
+    return switch (action) {
+      ResourceAction.start => (await api.databases.startDatabaseByUuid(
+        uuid,
+      ))?.message,
+      ResourceAction.restart => (await api.databases.restartDatabaseByUuid(
+        uuid,
+      ))?.message,
+      ResourceAction.stop => (await api.databases.stopDatabaseByUuid(
+        uuid,
+      ))?.message,
+    };
+  }
+
   Future<void> _save() async {
     if (_saving) return;
 
-    final changes = _draft.changeSet(
-      creating: !widget.isEditing,
-      only: widget.isEditing ? null : _createKeys,
-      fixed: _placement,
-    );
+    final changes = _draft.changeSet();
     if (!changes.isValid) {
       AppToast.error(context, changes.message, title: 'Validation failed');
       return;
     }
-    if (widget.isEditing && changes.isEmpty) {
+    if (changes.isEmpty) {
       AppToast.info(context, 'Nothing to save.');
       return;
     }
@@ -321,90 +285,18 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 
     try {
       final api = await CoolifyScope.of(context).client();
-      if (widget.isEditing) {
-        await api.databases.updateDatabaseByUuid(
-          widget.databaseUuid!,
-          requestFromMap(
-            body,
-            UpdateDatabaseByUuidRequest.fromJson,
-            (request) => request.toJson(),
-            explicitNulls: true,
-          ),
-        );
-      } else {
-        final databases = api.databases;
-        await switch (widget.serviceType) {
-          DatabaseServiceType.postgresql => databases.createDatabasePostgresql(
-            requestFromMap(
-              body,
-              CreateDatabasePostgresqlRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.clickhouse => databases.createDatabaseClickhouse(
-            requestFromMap(
-              body,
-              CreateDatabaseClickhouseRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.dragonfly => databases.createDatabaseDragonfly(
-            requestFromMap(
-              body,
-              CreateDatabaseDragonflyRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.redis => databases.createDatabaseRedis(
-            requestFromMap(
-              body,
-              CreateDatabaseRedisRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.keydb => databases.createDatabaseKeydb(
-            requestFromMap(
-              body,
-              CreateDatabaseKeydbRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.mariadb => databases.createDatabaseMariadb(
-            requestFromMap(
-              body,
-              CreateDatabaseMariadbRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.mysql => databases.createDatabaseMysql(
-            requestFromMap(
-              body,
-              CreateDatabaseMysqlRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.mongodb => databases.createDatabaseMongodb(
-            requestFromMap(
-              body,
-              CreateDatabaseMongodbRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-          DatabaseServiceType.sqlite => databases.createDatabaseSqlite(
-            requestFromMap(
-              body,
-              CreateDatabaseSqliteRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ),
-        };
-      }
+      await api.databases.updateDatabaseByUuid(
+        widget.databaseUuid,
+        requestFromMap(
+          body,
+          UpdateDatabaseByUuidRequest.fromJson,
+          (request) => request.toJson(),
+          explicitNulls: true,
+        ),
+      );
 
       if (!mounted) return;
-      AppToast.success(
-        context,
-        widget.isEditing ? 'Database updated.' : 'Database created.',
-      );
+      AppToast.success(context, 'Database updated.');
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
@@ -420,15 +312,21 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         crumbs: [
-          'Projects',
-          // Opened from a push message, the project is not known.
-          if (widget.context.projectName.isNotEmpty) widget.context.projectName,
-          if (widget.context.environmentName.isNotEmpty)
-            widget.context.environmentName,
-          widget.isEditing
-              ? 'Edit ${widget.serviceType.title}'
-              : 'Add ${widget.serviceType.title}',
+          ...widget.parentCrumbs,
+          _name.isEmpty ? widget.serviceType.title : _name,
         ],
+        actions: _name.isEmpty
+            ? null
+            : [
+                ResourceActionMenuButton(
+                  kind: 'database',
+                  name: _name,
+                  status: _status,
+                  run: _run,
+                  onActionCompleted: _refreshStatus,
+                ),
+                const SizedBox(width: 8),
+              ],
       ),
       body: SafeArea(
         top: false,
@@ -442,69 +340,84 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                     child: ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        if (widget.isEditing) ...[
-                          ShadTabs<_DatabaseSection>(
-                            value: _section,
-                            onChanged: (value) =>
-                                setState(() => _section = value),
-                            tabs: const [
-                              ShadTab(
-                                value: _DatabaseSection.general,
-                                content: SizedBox.shrink(),
-                                child: CoolTabLabel('General'),
-                              ),
-                              ShadTab(
-                                value: _DatabaseSection.advanced,
-                                content: SizedBox.shrink(),
-                                child: CoolTabLabel('Advanced'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        if (!widget.isEditing &&
-                            widget.context.placement != null) ...[
-                          ResourcePlacementCard(
-                            placement: widget.context.placement!,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        CoolCard(
-                          title: widget.isEditing
-                              ? (_section == _DatabaseSection.general
-                                    ? 'General'
-                                    : 'Advanced')
-                              : widget.serviceType.title,
-                          wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: _visibleFields.map(_buildField).toList(),
-                          ),
+                        Row(
+                          children: [
+                            Expanded(child: CoolPageTitle(title: _name)),
+                            if (_status.isNotEmpty) CoolStatus.of(_status),
+                          ],
                         ),
+                        const SizedBox(height: 16),
+                        ShadTabs<_DatabaseSection>(
+                          value: _section,
+                          onChanged: (value) =>
+                              setState(() => _section = value),
+                          tabs: [
+                            for (final section in _DatabaseSection.values)
+                              ShadTab(
+                                value: section,
+                                content: const SizedBox.shrink(),
+                                child: CoolTabLabel(section.title),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        if (_section == _DatabaseSection.danger)
+                          _dangerZone()
+                        else
+                          CoolCard(
+                            title: _section.title,
+                            wellPadding: const EdgeInsets.fromLTRB(
+                              16,
+                              16,
+                              16,
+                              4,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: _visibleFields
+                                  .map(_buildField)
+                                  .toList(),
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                  CoolSaveBar(
-                    child: ShadButton(
-                      enabled: !_saving,
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(widget.isEditing ? 'Save' : 'Create'),
+                  if (_section != _DatabaseSection.danger)
+                    CoolSaveBar(
+                      child: ShadButton(
+                        enabled: !_saving,
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Save'),
+                      ),
                     ),
-                  ),
                 ],
               ),
       ),
     );
   }
+
+  Widget _dangerZone() => ResourceDangerZone(
+    kind: 'database',
+    name: _name,
+    delete: (api, options) async => (await api.databases.deleteDatabaseByUuid(
+      widget.databaseUuid,
+      deleteVolumes: options.volumes,
+      deleteConnectedNetworks: options.networks,
+      deleteConfigurations: options.configurations,
+      dockerCleanup: options.dockerCleanup,
+      deleteBackups: options.backups,
+    ))?.message,
+    onDeleted: () => Navigator.of(context).pop(true),
+  );
 
   /// Inputs of these keys hold several lines.
   static bool _isMultiline(String key) =>
@@ -543,4 +456,12 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   }
 }
 
-enum _DatabaseSection { general, advanced }
+enum _DatabaseSection {
+  general('General'),
+  advanced('Advanced'),
+  danger('Danger Zone');
+
+  const _DatabaseSection(this.title);
+
+  final String title;
+}

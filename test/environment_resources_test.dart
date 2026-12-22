@@ -5,6 +5,7 @@ import 'package:coolify_mobile/core/services/favicon_service.dart';
 import 'package:coolify_mobile/core/services/service_logo_service.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/projects/environment_resources_page.dart';
+import 'package:coolify_mobile/pages/services/service_page.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -400,6 +401,79 @@ void main() {
       await tester.enterText(find.byType(EditableText), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('No resources match your search.'), findsOneWidget);
+    });
+
+    testWidgets('a service card opens the service', (tester) async {
+      final coolify = FakeCoolify({
+        ...defaultRoutes(),
+        'GET /services/s1': (_) => FakeCoolify.json({
+          'uuid': 's1',
+          'name': 'supabase-stack',
+          'applications': [],
+          'databases': [],
+        }),
+      });
+      await pumpPage(tester, coolify);
+      await tester.tap(find.text('supabase-stack'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ServicePage), findsOneWidget);
+    });
+
+    testWidgets('a created database opens, back shows the reloaded list', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 6000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final coolify = FakeCoolify({
+        ...defaultRoutes(),
+        'GET /servers': (_) => FakeCoolify.json([
+          {
+            'uuid': 'srv',
+            'name': 'localhost',
+            'settings': {'is_reachable': true, 'is_usable': true},
+          },
+        ]),
+        'GET /servers/srv/destinations': (_) => FakeCoolify.json([
+          {
+            'uuid': 'dest',
+            'name': 'Coolify',
+            'network': 'coolify',
+            'type': 'standalone',
+          },
+        ]),
+        'POST /databases/mysql': (_) => FakeCoolify.json({'uuid': 'new'}, 201),
+        'GET /databases/new': (_) => FakeCoolify.json({
+          'uuid': 'new',
+          'name': 'mysql-database-x1',
+          'status': 'exited',
+        }),
+      });
+      Future<void> settle() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pumpPage(tester, coolify);
+      await tester.tap(find.byIcon(LucideIcons.plus).first);
+      await settle();
+      await tester.tap(find.text('MySQL'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      for (var i = 0; i < 3; i++) {
+        await settle();
+      }
+
+      expect(find.byType(DatabaseFormPage), findsOneWidget);
+      expect(find.text('mysql-database-x1'), findsWidgets);
+      final loads = coolify.sent('GET /databases').length;
+
+      await tester.binding.handlePopRoute();
+      await settle();
+      expect(find.text('gesetzimnetz-web'), findsOneWidget);
+      expect(coolify.sent('GET /databases').length, loads + 1);
     });
 
     testWidgets('has a search field and no New Resource button in the body', (

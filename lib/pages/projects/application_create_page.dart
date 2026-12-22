@@ -5,12 +5,13 @@ import '../../api/coolify_api.dart';
 import '../../components/build_pack.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
-import '../../components/domains_editor.dart';
 import '../../components/draft_controllers.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
+import '../../core/utils/creation_input.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
+import 'created_resource.dart';
 import 'resource_create_selection.dart';
 import 'resource_placement_card.dart';
 
@@ -56,8 +57,9 @@ enum ApplicationCreateType {
   };
 }
 
-enum _ApplicationCreateSection { general, source, advanced }
-
+/// The last step of creating an application: only what Coolify asks for. It
+/// names the application and picks a domain itself; everything else is set in
+/// the configuration, which opens next.
 class ApplicationCreatePage extends StatefulWidget {
   const ApplicationCreatePage({
     super.key,
@@ -85,147 +87,13 @@ class ApplicationCreatePage extends StatefulWidget {
 }
 
 class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
-  static const _generalFields = <DraftField>[
-    DraftField('name', DraftType.text),
-    DraftField('description', DraftType.text),
-    DraftField('domains', DraftType.text),
-    DraftField('ports_exposes', DraftType.text),
-  ];
-
-  /// Flags of the shared advanced section that the Dockerfile and Docker
-  /// image endpoints do not accept (see openapi.yaml).
-  Set<String> get _unsupportedFlags => switch (widget.type) {
-    ApplicationCreateType.dockerfile ||
-    ApplicationCreateType.dockerImage => const {'is_static', 'is_spa'},
-    _ => const {},
-  };
-
-  static const _gitFields = <DraftField>[
-    DraftField('git_repository', DraftType.text),
-    ..._gitBuildFields,
-  ];
-
-  static const _gitBuildFields = <DraftField>[
-    DraftField('git_branch', DraftType.text),
-    DraftField('build_pack', DraftType.text),
-    DraftField('base_directory', DraftType.text),
-    DraftField('publish_directory', DraftType.text),
-  ];
-
-  /// The repository is picked in the wizard, so only branch and build.
-  static const _privateGithubFields = _gitBuildFields;
-
-  static const _dockerfileFields = <DraftField>[
-    DraftField('dockerfile', DraftType.base64Text),
-  ];
-
-  static const _dockerImageFields = <DraftField>[
-    DraftField('docker_registry_image_name', DraftType.text),
-    DraftField('docker_registry_image_tag', DraftType.text),
-  ];
-
-  static const _dockerComposeFields = <DraftField>[
-    DraftField('docker_compose_raw', DraftType.base64Text),
-  ];
-
-  static const _advancedFields = <DraftField>[
-    DraftField('instant_deploy', DraftType.boolean),
-    DraftField('use_build_server', DraftType.boolean),
-    DraftField('connect_to_docker_network', DraftType.boolean),
-    DraftField('force_domain_override', DraftType.boolean),
-    DraftField('is_container_label_escape_enabled', DraftType.boolean),
-    DraftField('is_static', DraftType.boolean),
-    DraftField('is_spa', DraftType.boolean),
-    DraftField('is_force_https_enabled', DraftType.boolean),
-  ];
-
   late final Draft _draft;
   late final DraftControllers _controllers;
-
-  /// Inputs of these keys hold several lines.
-  static const _multilineKeys = {
-    'description',
-    'dockerfile',
-    'docker_compose_raw',
-  };
-
   bool _saving = false;
-  _ApplicationCreateSection _section = _ApplicationCreateSection.general;
 
   /// Branches of the GitHub repository; null until loaded or if loading
   /// failed, then the branch is a text field.
   List<String>? _branches;
-
-  List<DraftField> get _sourceFields => switch (widget.type) {
-    ApplicationCreateType.privateGithubApp => _privateGithubFields,
-    ApplicationCreateType.privateGiteaApp => _gitFields,
-    ApplicationCreateType.privateDeployKey => _gitFields,
-    ApplicationCreateType.publicGit => _gitFields,
-    ApplicationCreateType.dockerfile => _dockerfileFields,
-    ApplicationCreateType.dockerImage => _dockerImageFields,
-    ApplicationCreateType.dockerCompose => _dockerComposeFields,
-  };
-
-  List<_ApplicationCreateSection> get _sections => [
-    _ApplicationCreateSection.general,
-    if (_sourceFields.isNotEmpty) _ApplicationCreateSection.source,
-    _ApplicationCreateSection.advanced,
-  ];
-
-  List<DraftField> get _visibleFields => switch (_section) {
-    _ApplicationCreateSection.general => _generalFields,
-    _ApplicationCreateSection.source => _sourceFields,
-    _ApplicationCreateSection.advanced => _advancedFields,
-  };
-
-  /// What this source cannot do without.
-  Set<String> get _requiredKeys => switch (widget.type) {
-    ApplicationCreateType.privateGithubApp => const {'git_branch'},
-    ApplicationCreateType.privateGiteaApp ||
-    ApplicationCreateType.privateDeployKey ||
-    ApplicationCreateType.publicGit => const {'git_repository'},
-    ApplicationCreateType.dockerfile => const {'dockerfile'},
-    ApplicationCreateType.dockerImage => const {'docker_registry_image_name'},
-    ApplicationCreateType.dockerCompose => const {'docker_compose_raw'},
-  };
-
-  @override
-  void initState() {
-    super.initState();
-    final required = _requiredKeys;
-    final fields = {
-      for (final field in [
-        ..._generalFields,
-        ..._gitFields,
-        ..._dockerfileFields,
-        ..._dockerImageFields,
-        ..._dockerComposeFields,
-        ..._advancedFields,
-      ])
-        field.key: DraftField(
-          field.key,
-          field.type,
-          blank: required.contains(field.key) ? Blank.error : Blank.toNull,
-          label: _labelFor(field.key),
-        ),
-    };
-    _draft = Draft(
-      fields.values,
-      initial: {
-        'build_pack': defaultBuildPack,
-        // On in Coolify unless switched off; every flag is sent, so leaving
-        // them out here would turn them off.
-        'is_force_https_enabled': true,
-        'is_container_label_escape_enabled': true,
-        'git_branch': widget.source.defaultBranch ?? 'main',
-        'docker_registry_image_tag': 'latest',
-        if (_isGit) 'ports_exposes': '3000',
-      },
-    );
-    _controllers = DraftControllers(_draft);
-
-    if (widget.type == ApplicationCreateType.privateGithubApp) _loadBranches();
-  }
 
   bool get _isGit => switch (widget.type) {
     ApplicationCreateType.publicGit ||
@@ -234,6 +102,150 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     ApplicationCreateType.privateGiteaApp => true,
     _ => false,
   };
+
+  List<DraftField> get _fields => switch (widget.type) {
+    ApplicationCreateType.dockerfile => const [
+      DraftField('dockerfile', DraftType.base64Text, blank: Blank.error),
+    ],
+    ApplicationCreateType.dockerCompose => const [
+      DraftField(
+        'docker_compose_raw',
+        DraftType.base64Text,
+        blank: Blank.error,
+        label: 'Compose file',
+      ),
+    ],
+    ApplicationCreateType.dockerImage => const [
+      DraftField(
+        'docker_registry_image_name',
+        DraftType.text,
+        blank: Blank.error,
+        label: 'Image name',
+      ),
+      DraftField('docker_registry_image_tag', DraftType.text, label: 'Tag'),
+      DraftField('digest', DraftType.text, label: 'SHA256 digest'),
+    ],
+    _ => [
+      if (widget.type != ApplicationCreateType.privateGithubApp)
+        DraftField(
+          'git_repository',
+          DraftType.text,
+          blank: Blank.error,
+          label: widget.type == ApplicationCreateType.privateGiteaApp
+              ? 'Repository'
+              : 'Repository URL',
+        ),
+      const DraftField(
+        'git_branch',
+        DraftType.text,
+        blank: Blank.error,
+        label: 'Branch',
+      ),
+      const DraftField('build_pack', DraftType.text),
+      const DraftField('is_static', DraftType.boolean),
+      const DraftField(
+        'ports_exposes',
+        DraftType.text,
+        blank: Blank.error,
+        label: 'Port',
+      ),
+      const DraftField('publish_directory', DraftType.text),
+      const DraftField(
+        'dockerfile_location',
+        DraftType.text,
+        label: 'Dockerfile',
+      ),
+      const DraftField(
+        'docker_compose_location',
+        DraftType.text,
+        label: 'Compose file',
+      ),
+      const DraftField('base_directory', DraftType.text),
+    ],
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = Draft(
+      _fields,
+      initial: {
+        'git_branch': widget.source.defaultBranch ?? 'main',
+        'build_pack': defaultBuildPack,
+        'ports_exposes': '3000',
+        'dockerfile_location': '/Dockerfile',
+        'docker_compose_location': '/docker-compose.yaml',
+        'base_directory': '/',
+      },
+    );
+    _controllers = DraftControllers(_draft);
+
+    if (widget.type == ApplicationCreateType.privateGithubApp) _loadBranches();
+  }
+
+  String get _buildPack => _draft.text('build_pack');
+
+  /// Only these can build either a server or static files.
+  bool get _hasOutputType =>
+      _buildPack == 'railpack' || _buildPack == 'nixpacks';
+
+  /// The fields of the chosen build pack, as in Coolify's form.
+  Set<String> get _gitKeys => {
+    if (_draft.has('git_repository')) 'git_repository',
+    'git_branch',
+    'build_pack',
+    if (_hasOutputType) ...{
+      'is_static',
+      'ports_exposes',
+      if (_draft.flag('is_static')) 'publish_directory',
+    },
+    if (_buildPack == 'dockerfile') 'dockerfile_location',
+    if (_buildPack == 'dockercompose') 'docker_compose_location',
+    'base_directory',
+  };
+
+  void _setBuildPack(String value) => setState(() {
+    _draft['build_pack'] = value;
+    if (!_hasOutputType) _draft['is_static'] = false;
+    if (value == 'static') {
+      _draft['ports_exposes'] = '80';
+    } else if (!_draft.flag('is_static')) {
+      _draft['ports_exposes'] = '3000';
+    }
+    _controllers.pull();
+  });
+
+  void _setStatic(bool value) => setState(() {
+    _draft['is_static'] = value;
+    _draft['ports_exposes'] = value ? '80' : '3000';
+    _draft['publish_directory'] = value ? '/dist' : '';
+    _controllers.pull();
+  });
+
+  /// Splits what was pasted into one field over the fields it belongs to.
+  void _splitPasted() {
+    if (_draft.has('digest')) {
+      // Do not touch what was filled in by hand.
+      if (_draft.text('docker_registry_image_tag').trim().isNotEmpty ||
+          _draft.text('digest').trim().isNotEmpty) {
+        return;
+      }
+      final image = DockerImageReference.parse(
+        _draft.text('docker_registry_image_name'),
+      );
+      _draft['docker_registry_image_name'] = image.name;
+      _draft['docker_registry_image_tag'] = image.tag;
+      _draft['digest'] = image.digest;
+    } else if (widget.type == ApplicationCreateType.publicGit) {
+      final link = RepositoryLink.parse(_draft.text('git_repository'));
+      _draft['git_repository'] = link.url;
+      if (link.branch case final branch?) _draft['git_branch'] = branch;
+      if (link.baseDirectory case final directory?) {
+        _draft['base_directory'] = directory;
+      }
+    }
+    setState(_controllers.pull);
+  }
 
   /// Fixed values from the wizard that every create request carries.
   Map<String, dynamic> get _fixedValues => {
@@ -309,118 +321,141 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     super.dispose();
   }
 
-  /// Fields `POST /services` accepts; the shared application form also has
-  /// domain and port fields that do not apply to a compose service.
-  static const _serviceFields = {
-    'project_uuid',
-    'environment_uuid',
-    'environment_name',
-    'server_uuid',
-    'destination_uuid',
-    'name',
-    'description',
-    'instant_deploy',
-    'connect_to_docker_network',
-    'force_domain_override',
-    'is_container_label_escape_enabled',
-    'docker_compose_raw',
-  };
+  /// The request, or null after telling the user what is wrong.
+  ///
+  /// Fields that were not asked for are left out, so Coolify uses its own
+  /// defaults for them.
+  Map<String, dynamic>? _body() {
+    final changes = _draft.changeSet(
+      creating: true,
+      only: _isGit ? _gitKeys : null,
+      fixed: _fixedValues,
+    );
+    final errors = [
+      for (final error in changes.errors) error.message,
+      if (widget.type == ApplicationCreateType.publicGit)
+        if (_draft.text('git_repository').trim() case final url
+            when url.isNotEmpty)
+          ?publicRepositoryError(url),
+    ];
+    final body = changes.body.cast<String, dynamic>();
 
-  Map<String, dynamic> _composeServiceBody(Map<String, dynamic> body) {
-    return {
-      for (final entry in body.entries)
-        if (_serviceFields.contains(entry.key)) entry.key: entry.value,
-    };
+    if (_isGit) {
+      if (_draft.flag('is_static') == false) body.remove('is_static');
+      if (_buildPack == 'static') body['ports_exposes'] = '80';
+      if (_buildPack == 'dockerfile') body['ports_exposes'] = '3000';
+      for (final key in const [
+        'base_directory',
+        'publish_directory',
+        'dockerfile_location',
+        'docker_compose_location',
+      ]) {
+        if (body[key] case final String path) {
+          body[key] = normalizeDirectory(path);
+        }
+      }
+    }
+    if (widget.type == ApplicationCreateType.dockerImage) {
+      body['ports_exposes'] = '80';
+      if (body.remove('digest') case final String typed) {
+        final digest = normalizeDigest(typed);
+        if (digest == null) {
+          errors.add('SHA256 digest must be 64 hexadecimal characters.');
+        }
+        if (body.containsKey('docker_registry_image_tag')) {
+          errors.add('Provide either a tag or a SHA256 digest, not both.');
+        }
+        // Coolify's API takes the digest in place of the tag.
+        body['docker_registry_image_tag'] = digest;
+      } else {
+        body['docker_registry_image_tag'] ??= 'latest';
+      }
+    }
+
+    if (errors.isEmpty) return body;
+    AppToast.error(context, errors.join('\n'), title: 'Validation failed');
+    return null;
   }
 
   Future<void> _save() async {
     if (_saving) return;
-
-    // Only the fields of this type, so a Dockerfile app sends no branch; the
-    // flags of the advanced section unless the endpoint refuses them.
-    final sent = {
-      for (final field in [..._generalFields, ..._sourceFields]) field.key,
-      for (final field in _advancedFields)
-        if (!_unsupportedFlags.contains(field.key)) field.key,
-    };
-    final changes = _draft.changeSet(
-      creating: true,
-      only: sent,
-      fixed: _fixedValues,
-    );
-    if (!changes.isValid) {
-      AppToast.error(context, changes.message, title: 'Validation failed');
-      return;
-    }
-    final body = changes.body.cast<String, dynamic>();
+    _splitPasted();
+    final body = _body();
+    if (body == null) return;
 
     setState(() => _saving = true);
 
     try {
       final api = await CoolifyScope.of(context).client();
       final applications = api.applications;
-      await switch (widget.type) {
+      final uuid = switch (widget.type) {
         ApplicationCreateType.privateGithubApp =>
-          applications.createPrivateGithubAppApplication(
+          (await applications.createPrivateGithubAppApplication(
             requestFromMap(
               body,
               CreatePrivateGithubAppApplicationRequest.fromJson,
               (request) => request.toJson(),
             ),
-          ),
+          ))?.uuid,
         ApplicationCreateType.privateGiteaApp =>
-          applications.createPrivateGiteaAppApplication(
+          (await applications.createPrivateGiteaAppApplication(
             requestFromMap(
               body,
               CreatePrivateGiteaAppApplicationRequest.fromJson,
               (request) => request.toJson(),
             ),
-          ),
+          ))?.uuid,
         ApplicationCreateType.privateDeployKey =>
-          applications.createPrivateDeployKeyApplication(
+          (await applications.createPrivateDeployKeyApplication(
             requestFromMap(
               body,
               CreatePrivateDeployKeyApplicationRequest.fromJson,
               (request) => request.toJson(),
             ),
-          ),
-        ApplicationCreateType.publicGit => applications.createPublicApplication(
-          requestFromMap(
-            body,
-            CreatePublicApplicationRequest.fromJson,
-            (request) => request.toJson(),
-          ),
-        ),
+          ))?.uuid,
+        ApplicationCreateType.publicGit =>
+          (await applications.createPublicApplication(
+            requestFromMap(
+              body,
+              CreatePublicApplicationRequest.fromJson,
+              (request) => request.toJson(),
+            ),
+          ))?.uuid,
         ApplicationCreateType.dockerfile =>
-          applications.createDockerfileApplication(
+          (await applications.createDockerfileApplication(
             requestFromMap(
               body,
               CreateDockerfileApplicationRequest.fromJson,
               (request) => request.toJson(),
             ),
-          ),
+          ))?.uuid,
         ApplicationCreateType.dockerImage =>
-          applications.createDockerimageApplication(
+          (await applications.createDockerimageApplication(
             requestFromMap(
               body,
               CreateDockerimageApplicationRequest.fromJson,
               (request) => request.toJson(),
             ),
-          ),
+          ))?.uuid,
         // Coolify no longer has a Docker Compose application endpoint;
         // compose stacks are services created from a base64 compose file.
-        ApplicationCreateType.dockerCompose => api.services.createService(
-          requestFromMap(
-            _composeServiceBody(body),
-            CreateServiceRequest.fromJson,
-            (request) => request.toJson(),
-          ),
-        ),
+        ApplicationCreateType.dockerCompose =>
+          (await api.services.createService(
+            requestFromMap(
+              body,
+              CreateServiceRequest.fromJson,
+              (request) => request.toJson(),
+            ),
+          ))?.uuid,
       };
 
       if (!mounted) return;
       AppToast.success(context, '${widget.type.title} created.');
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(
+        widget.type == ApplicationCreateType.dockerCompose
+            ? CreatedService(uuid ?? '')
+            : CreatedApplication(uuid ?? ''),
+      );
     } catch (error) {
       if (!mounted) return;
       AppToast.error(context, apiErrorMessage(error), title: 'Create failed');
@@ -455,27 +490,19 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
                     source: _sourceSummary,
                   ),
                   const SizedBox(height: 16),
-                  if (_sections.length > 1) ...[
-                    ShadTabs<_ApplicationCreateSection>(
-                      value: _section,
-                      onChanged: (value) => setState(() => _section = value),
-                      tabs: [
-                        for (final section in _sections)
-                          ShadTab(
-                            value: section,
-                            content: const SizedBox.shrink(),
-                            child: CoolTabLabel(_sectionLabel(section)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                  ],
                   CoolCard(
-                    title: _sectionLabel(_section),
+                    title: _isGit ? 'Build configuration' : widget.type.title,
+                    description: _isGit
+                        ? 'Choose how Coolify builds and runs this repository.'
+                        : null,
                     wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _visibleFields.map(_buildField).toList(),
+                      children: [
+                        for (final field in _draft.fields)
+                          if (!_isGit || _gitKeys.contains(field.key))
+                            _buildField(field),
+                      ],
                     ),
                   ),
                 ],
@@ -513,104 +540,109 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   );
 
   Widget _buildField(DraftField field) {
-    if (field.key == 'build_pack') {
+    final key = field.key;
+    if (key == 'build_pack') {
       return _labeled(
-        _labelFor(field.key),
-        BuildPackSelect(
-          value: _draft.text(field.key),
-          onChanged: (value) => setState(() => _draft[field.key] = value),
+        field.label,
+        BuildPackSelect(value: _buildPack, onChanged: _setBuildPack),
+      );
+    }
+
+    if (key == 'is_static') {
+      const labels = {false: 'Web application', true: 'Static site'};
+      return _labeled(
+        'Output type',
+        ShadSelect<bool>(
+          initialValue: _draft.flag(key),
+          onChanged: (value) {
+            if (value != null) _setStatic(value);
+          },
+          options: [
+            for (final MapEntry(key: value, value: label) in labels.entries)
+              ShadOption(value: value, child: Text(label)),
+          ],
+          selectedOptionBuilder: (context, value) => Text(labels[value]!),
         ),
       );
     }
 
     final branches = _branches;
-    if (field.key == 'git_branch' && branches != null) {
+    if (key == 'git_branch' && branches != null) {
       return _labeled(
-        'Git Branch',
-        SizedBox(
-          width: double.infinity,
-          child: ShadSelect<String>(
-            initialValue: _draft.text('git_branch'),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() {
-                  _draft['git_branch'] = value;
-                  _controllers.pull();
-                });
-              }
-            },
-            options: [
-              for (final branch in branches)
-                ShadOption(value: branch, child: Text(branch)),
-            ],
-            selectedOptionBuilder: (context, value) => Text(value),
-          ),
-        ),
-      );
-    }
-
-    if (field.type == DraftType.boolean) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(
-          children: [
-            Expanded(child: CoolFieldLabel(_labelFor(field.key))),
-            ShadSwitch(
-              value: _draft.flag(field.key),
-              onChanged: (value) => setState(() => _draft[field.key] = value),
-            ),
+        field.label,
+        ShadSelect<String>(
+          initialValue: _draft.text(key),
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() {
+              _draft[key] = value;
+              _controllers.pull();
+            });
+          },
+          options: [
+            for (final branch in branches)
+              ShadOption(value: branch, child: Text(branch)),
           ],
+          selectedOptionBuilder: (context, value) => Text(value),
         ),
       );
     }
 
-    if (field.key == 'domains') {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: DomainsField(
-          value: _draft.text('domains'),
-          // autogenerate_domain defaults to true in Coolify's create API.
-          emptyHint: 'Leave empty and Coolify generates one',
-          onChanged: (value) => setState(() {
-            _draft['domains'] = value;
-            _controllers.pull();
-          }),
-        ),
-      );
-    }
-
-    final multiline = _multilineKeys.contains(field.key);
-    final keyboardType = field.type == DraftType.integer
-        ? TextInputType.number
-        : TextInputType.multiline;
-
+    final multiline = field.type == DraftType.base64Text;
+    final placeholder = _placeholder(key);
+    final description = _description(key);
+    final input = ShadInputFormField(
+      id: key,
+      controller: _controllers[key],
+      label: Text(field.label),
+      description: description == null ? null : Text(description),
+      placeholder: placeholder == null ? null : Text(placeholder),
+      // A static site is served by Coolify's web server on port 80.
+      enabled: !(key == 'ports_exposes' && _draft.flag('is_static')),
+      keyboardType: multiline
+          ? TextInputType.multiline
+          : key == 'ports_exposes'
+          ? TextInputType.number
+          : TextInputType.text,
+      autocorrect: false,
+      minLines: multiline ? 12 : 1,
+      maxLines: multiline ? 24 : 1,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: ShadInputFormField(
-        id: field.key,
-        controller: _controllers[field.key],
-        label: Text(_labelFor(field.key)),
-        keyboardType: keyboardType,
-        minLines: multiline ? 3 : 1,
-        maxLines: multiline ? 10 : 1,
-      ),
+      child: key == 'docker_registry_image_name' || key == 'git_repository'
+          ? Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onFocusChange: (focused) {
+                if (!focused) _splitPasted();
+              },
+              child: input,
+            )
+          : input,
     );
   }
 
-  String _sectionLabel(_ApplicationCreateSection section) => switch (section) {
-    _ApplicationCreateSection.general => 'General',
-    _ApplicationCreateSection.source => 'Source',
-    _ApplicationCreateSection.advanced => 'Advanced',
+  String? _placeholder(String key) => switch (key) {
+    'git_repository' => switch (widget.type) {
+      ApplicationCreateType.privateGiteaApp => 'owner/repository',
+      ApplicationCreateType.privateDeployKey =>
+        'git@github.com:owner/repository.git',
+      _ => 'https://github.com/owner/repository',
+    },
+    'docker_registry_image_name' => 'nginx or ghcr.io/user/app:v1.2.3',
+    'docker_registry_image_tag' => 'latest',
+    'digest' => '59e02939b1bf39f16c93138a28727aec…',
+    'dockerfile' => 'FROM nginx\nEXPOSE 80\nCMD ["nginx", "-g", "daemon off;"]',
+    'docker_compose_raw' => 'services:\n  web:\n    image: nginx',
+    _ => null,
   };
 
-  String _labelFor(String key) {
-    return key
-        .split('_')
-        .map(
-          (part) => part.isEmpty
-              ? part
-              : '${part[0].toUpperCase()}${part.substring(1)}',
-        )
-        .join(' ');
-  }
+  String? _description(String key) => switch (key) {
+    'docker_registry_image_name' =>
+      'Paste a complete reference, or fill in a tag or a digest below.',
+    'git_repository' when widget.type == ApplicationCreateType.publicGit =>
+      'A link to a branch or folder fills in the fields below.',
+    _ => null,
+  };
 }

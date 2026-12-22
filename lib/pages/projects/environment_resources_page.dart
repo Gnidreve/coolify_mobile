@@ -12,9 +12,11 @@ import '../../core/services/service_logo_service.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
-import '../databases/index.dart';
+import '../databases/database_form_page.dart';
+import '../services/service_page.dart';
 import 'application_details_page.dart';
 import 'create_environment_resource_page.dart';
+import 'created_resource.dart';
 
 class ProjectEnvironmentResourcesPage extends StatefulWidget {
   const ProjectEnvironmentResourcesPage({
@@ -131,17 +133,32 @@ class _ProjectEnvironmentResourcesPageState
     }
   }
 
+  List<String> get _crumbs => [
+    'Projects',
+    widget.projectName,
+    widget.environment.displayName,
+  ];
+
+  Future<void> _openService(ListResources200ResponseInner service) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ServicePage(
+          serviceUuid: service.uuid ?? '',
+          fallbackTitle: service.name ?? 'Service',
+          parentCrumbs: _crumbs,
+        ),
+      ),
+    );
+    if (changed == true && mounted) _load();
+  }
+
   Future<void> _openApplication(Application application) async {
     final deleted = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ApplicationDetailsPage(
           applicationUuid: application.uuidOrEmpty,
           fallbackTitle: application.displayName,
-          parentCrumbs: [
-            'Projects',
-            widget.projectName,
-            widget.environment.displayName,
-          ],
+          parentCrumbs: _crumbs,
         ),
       ),
     );
@@ -149,7 +166,7 @@ class _ProjectEnvironmentResourcesPageState
   }
 
   Future<void> _openCreateResource() async {
-    final changed = await Navigator.of(context).push<bool>(
+    final created = await Navigator.of(context).push<CreatedResource>(
       MaterialPageRoute(
         builder: (_) => CreateEnvironmentResourcePage(
           projectUuid: widget.projectUuid,
@@ -158,62 +175,20 @@ class _ProjectEnvironmentResourcesPageState
         ),
       ),
     );
-    if (changed == true) {
-      _load();
-    }
+    if (created == null || !mounted) return;
+    await openCreatedResource(
+      context,
+      created,
+      projectName: widget.projectName,
+      environment: widget.environment,
+    );
+    if (mounted) _load();
   }
 
   Future<void> _openDatabase(DatabaseResource database) async {
-    final databaseContext = DatabaseContext(
-      projectName: widget.projectName,
-      projectUuid: widget.projectUuid,
-      environmentUuid: widget.environment.uuid ?? '',
-      environmentName: widget.environment.displayName,
-    );
-
     final serviceType = DatabaseServiceType.fromApiValue(database.serviceType);
 
-    final page = switch (serviceType) {
-      DatabaseServiceType.postgresql => PostgreSqlDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.clickhouse => ClickHouseDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.dragonfly => DragonflyDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.redis => RedisDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.keydb => KeyDbDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.mariadb => MariaDbDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.mysql => MySqlDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.mongodb => MongoDbDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      DatabaseServiceType.sqlite => SqliteDatabaseEditPage(
-        context: databaseContext,
-        databaseUuid: database.uuid,
-      ),
-      _ => null,
-    };
-
-    if (page == null) {
+    if (serviceType == null) {
       AppToast.info(
         context,
         'No dedicated editor exists yet for ${database.serviceType}.',
@@ -221,9 +196,15 @@ class _ProjectEnvironmentResourcesPageState
       return;
     }
 
-    final changed = await Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => page));
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DatabaseFormPage(
+          serviceType: serviceType,
+          databaseUuid: database.uuid,
+          parentCrumbs: _crumbs,
+        ),
+      ),
+    );
     if (changed == true) {
       _load();
     }
@@ -361,8 +342,7 @@ class _ProjectEnvironmentResourcesPageState
                 ),
             const SizedBox(height: 16),
           ],
-          // Compose stacks are services in the API. There is no detail page
-          // for them yet, so the cards only show name and status.
+          // Compose stacks are services in the API.
           if (services.isNotEmpty) ...[
             const _EnvironmentSectionHeader(title: 'Services'),
             const SizedBox(height: 12),
@@ -372,6 +352,7 @@ class _ProjectEnvironmentResourcesPageState
                 child: _EnvironmentResourceCard(
                   title: service.name ?? 'Unnamed service',
                   typeLabel: 'Service',
+                  onTap: () => _openService(service),
                   status: service.status ?? '',
                   details: const [],
                   icon: ResourceIconTile(

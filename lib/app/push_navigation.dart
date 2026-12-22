@@ -27,12 +27,6 @@ Widget? pushTargetPage(PushTarget target) {
         final type? => DatabaseFormPage(
           serviceType: type,
           databaseUuid: databaseUuid,
-          context: const DatabaseContext(
-            projectName: '',
-            projectUuid: '',
-            environmentUuid: '',
-            environmentName: '',
-          ),
         ),
         null => null,
       },

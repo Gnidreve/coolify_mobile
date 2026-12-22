@@ -38,6 +38,58 @@ class ApplicationDetails {
   String get name => application.displayName;
 }
 
+/// `GET /services/{uuid}`; the spec leaves out the status and the containers.
+class ServiceDetails {
+  const ServiceDetails(this.raw);
+
+  final JsonMap raw;
+
+  String get name => _stringValue(raw['name'], fallback: 'Unnamed service');
+  String get status => _stringValue(raw['status']);
+
+  /// Null when the token may not read it (`read:sensitive`).
+  String? get composeFile {
+    final value = raw['docker_compose_raw'];
+    return value is String ? value : null;
+  }
+
+  /// Containers that can have domains.
+  List<ServiceContainer> get applications => _containers('applications');
+  List<ServiceContainer> get databases => _containers('databases');
+
+  List<ServiceContainer> _containers(String key) {
+    final value = raw[key];
+    return [
+      if (value is List)
+        for (final entry in value)
+          if (entry is Map)
+            ServiceContainer(
+              name: _stringValue(entry['name']),
+              image: _stringValue(entry['image']),
+              status: _stringValue(entry['status']),
+              domains: _stringValue(entry['fqdn']),
+            ),
+    ];
+  }
+}
+
+/// One container of a compose service.
+class ServiceContainer {
+  const ServiceContainer({
+    required this.name,
+    required this.image,
+    required this.status,
+    required this.domains,
+  });
+
+  final String name;
+  final String image;
+  final String status;
+
+  /// Comma separated, as Coolify has them.
+  final String domains;
+}
+
 extension ProjectX on Project {
   String get displayName => name ?? 'Unnamed project';
   String get descriptionOrEmpty => description ?? '';

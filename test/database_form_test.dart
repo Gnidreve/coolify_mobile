@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
-import 'package:coolify_mobile/pages/projects/resource_create_selection.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +15,7 @@ void main() {
       'uuid': 'd1',
       'name': 'main',
       'description': 'orders',
+      'status': 'exited:unhealthy',
       'image': 'postgres:16',
       'is_public': false,
       'public_port': null,
@@ -28,24 +28,12 @@ void main() {
       'instant_deploy': false,
     }),
     'PATCH /databases/d1': (_) => FakeCoolify.json({'uuid': 'd1'}),
-    'POST /databases/*': (_) => FakeCoolify.json({'uuid': 'd1'}),
+    'POST /databases/d1/start': (_) =>
+        FakeCoolify.json({'message': 'Database starting request queued.'}),
+    'DELETE /databases/d1': (_) => FakeCoolify.json({'message': 'queued'}),
   });
 
-  const context = DatabaseContext(
-    projectName: 'shop',
-    projectUuid: 'p1',
-    environmentUuid: 'e1',
-    environmentName: 'production',
-    placement: ResourcePlacement(
-      serverUuid: 's1',
-      serverName: 'main',
-      destinationUuid: 'dest1',
-      destinationName: 'default',
-      network: 'coolify',
-    ),
-  );
-
-  Future<void> pump(WidgetTester tester, {String? uuid}) async {
+  Future<void> pump(WidgetTester tester) async {
     coolify.requests.clear();
     tester.view.physicalSize = const Size(1080, 12000);
     tester.view.devicePixelRatio = 3;
@@ -57,8 +45,7 @@ void main() {
           builder: (context, child) => ShadSonner(child: child!),
           home: DatabaseFormPage(
             serviceType: DatabaseServiceType.postgresql,
-            context: context,
-            databaseUuid: uuid,
+            databaseUuid: 'd1',
           ),
         ),
       ),
@@ -87,7 +74,7 @@ void main() {
   testWidgets('editing sends only what changed, no 0 for an empty number', (
     tester,
   ) async {
-    await pump(tester, uuid: 'd1');
+    await pump(tester);
     await tester.enterText(input('name'), 'orders');
     await tapSave(tester, 'Save');
 
@@ -99,7 +86,7 @@ void main() {
   });
 
   testWidgets('emptying a field clears it', (tester) async {
-    await pump(tester, uuid: 'd1');
+    await pump(tester);
     await tester.enterText(input('description'), '');
     await tapSave(tester, 'Save');
 
@@ -110,7 +97,7 @@ void main() {
   testWidgets('a number that is none stays on the page with a message', (
     tester,
   ) async {
-    await pump(tester, uuid: 'd1');
+    await pump(tester);
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
     await tester.enterText(input('public_port_timeout'), 'abc');
@@ -122,7 +109,7 @@ void main() {
   });
 
   testWidgets('changes of both tabs are sent together', (tester) async {
-    await pump(tester, uuid: 'd1');
+    await pump(tester);
     await tester.enterText(input('name'), 'orders');
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
@@ -139,7 +126,7 @@ void main() {
   });
 
   testWidgets('saving without changes sends nothing', (tester) async {
-    await pump(tester, uuid: 'd1');
+    await pump(tester);
     await tapSave(tester, 'Save');
 
     expect(coolify.writes, isEmpty);
@@ -147,46 +134,49 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
-  testWidgets('creating sends the filled fields and the placement only', (
+  testWidgets('a stopped database can be started from the menu', (
     tester,
   ) async {
     await pump(tester);
-    await tester.enterText(input('name'), 'main');
-    await tapSave(tester, 'Create');
+    await tester.tap(find.byTooltip('Open actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop'), findsNothing);
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
 
-    expect(coolify.writes, hasLength(1));
-    expect(coolify.writes.single.method, 'POST');
-    expect(coolify.writes.single.url.path, '/api/v1/databases/postgresql');
-    expect(jsonDecode(coolify.writes.single.body), {
-      'name': 'main',
-      'server_uuid': 's1',
-      'project_uuid': 'p1',
-      'environment_name': 'production',
-      'environment_uuid': 'e1',
-      'destination_uuid': 'dest1',
-      'is_public': false,
-      'instant_deploy': false,
-    });
+    expect(coolify.sent('POST /databases/d1/start'), hasLength(1));
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('deleting needs the name and sends the options', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Danger Zone'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ShadButton, 'Delete database'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'main');
+    await tester.pumpAndSettle();
+    await tapSave(tester, 'Delete permanently');
+
+    final url = coolify.sent('DELETE /databases/d1').single.url;
+    expect(url.queryParameters['delete_volumes'], 'true');
+    expect(url.queryParameters['delete_backups'], 'false');
     await tester.pump(const Duration(seconds: 10));
   });
 
   String decoded(Object? value) => utf8.decode(base64Decode(value as String));
 
   testWidgets('a configuration is sent base64 encoded', (tester) async {
-    await pump(tester, uuid: 'd1');
+    await pump(tester);
     await tester.enterText(input('postgres_conf'), 'max_connections = 50');
     await tapSave(tester, 'Save');
     final patch = jsonDecode(coolify.writes.single.body) as Map;
     expect(patch.keys, ['postgres_conf']);
     expect(decoded(patch['postgres_conf']), 'max_connections = 50');
-    await tester.pump(const Duration(seconds: 10));
-
-    await tester.pumpWidget(const SizedBox());
-    await pump(tester);
-    await tester.enterText(input('postgres_conf'), 'max_connections = 60');
-    await tapSave(tester, 'Create');
-    final post = jsonDecode(coolify.writes.single.body) as Map;
-    expect(decoded(post['postgres_conf']), 'max_connections = 60');
     await tester.pump(const Duration(seconds: 10));
   });
 }

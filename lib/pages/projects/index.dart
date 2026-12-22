@@ -12,6 +12,7 @@ import '../../components/coolify_scope.dart';
 import '../../components/resource_card.dart';
 import '../../components/state_views.dart';
 import 'create_environment_resource_page.dart';
+import 'created_resource.dart';
 import 'create_project_page.dart';
 import 'environment_resources_page.dart';
 
@@ -233,7 +234,7 @@ class ProjectsPageState extends State<ProjectsPage> {
           );
     if (environment == null || !mounted) return;
 
-    final changed = await Navigator.of(context).push<bool>(
+    final created = await Navigator.of(context).push<CreatedResource>(
       MaterialPageRoute(
         builder: (_) => CreateEnvironmentResourcePage(
           projectUuid: summary.project.uuid ?? '',
@@ -242,7 +243,14 @@ class ProjectsPageState extends State<ProjectsPage> {
         ),
       ),
     );
-    if (changed == true) _load();
+    if (created == null || !mounted) return;
+    await openCreatedResource(
+      context,
+      created,
+      projectName: summary.project.displayName,
+      environment: environment,
+    );
+    if (mounted) _load();
   }
 
   /// Gear on a card: rename the project or change its description.

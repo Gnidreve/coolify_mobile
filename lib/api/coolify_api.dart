@@ -98,6 +98,12 @@ class CoolifyApi {
     return ApplicationDetails(decodeJsonObject(response));
   }
 
+  /// `GET /services/{uuid}` with its containers and status.
+  Future<ServiceDetails> getServiceDetails(String uuid) async {
+    final response = await services.getServiceByUuidWithHttpInfo(uuid);
+    return ServiceDetails(decodeJsonObject(response));
+  }
+
   /// `PATCH /applications/{uuid}` from a UI-assembled map; rejects fields the
   /// API does not accept instead of silently dropping them. A `null` value
   /// clears the field.

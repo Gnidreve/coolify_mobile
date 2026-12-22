@@ -8,14 +8,26 @@ import '../../components/state_views.dart';
 import '../../components/coolify_scope.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
+import '../databases/create_database.dart';
 import '../databases/database_form_page.dart';
 import 'application_create_page.dart';
+import 'created_resource.dart';
 import 'resource_create_selection.dart';
 
-enum _Step { server, destination, githubApp, repository, privateKey, giteaApp }
+enum _Step {
+  server,
+  destination,
+  githubApp,
+  repository,
+  privateKey,
+  giteaApp,
+  databaseImage,
+}
 
 /// The steps before a resource's form, as Coolify's "Add Resource" flow:
-/// server, destination (the Docker network), then the git source.
+/// server, destination (the Docker network), then the git source or the image
+/// of the database. An application then gets its form; a database is created
+/// right away, as Coolify does.
 ///
 /// A server or destination that is the only choice is taken without a
 /// step, as the web UI does. Server and destination cannot be changed once
@@ -72,6 +84,11 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
   PrivateKey? _key;
   List<ListGiteaApps200ResponseInner> _giteaApps = const [];
   ListGiteaApps200ResponseInner? _giteaApp;
+  String? _databaseImage;
+
+  /// The request that creates the database is on its way; leaving now would
+  /// hide what comes of it.
+  bool _creating = false;
 
   List<_Step> get _sequence => [
     _Step.server,
@@ -85,6 +102,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
       ApplicationCreateType.privateGiteaApp => const [_Step.giteaApp],
       _ => const <_Step>[],
     },
+    if (databaseImages.containsKey(widget.databaseType)) _Step.databaseImage,
   ];
 
   /// Databases and compose services cannot run on Docker Swarm in Coolify.
@@ -144,6 +162,8 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
         _keys = await api.privateKeys.listPrivateKeys() ?? const [];
       case _Step.giteaApp:
         _giteaApps = await api.giteaApps.listGiteaApps() ?? const [];
+      case _Step.databaseImage:
+        break;
     }
   }
 
@@ -184,7 +204,23 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
         });
         return;
       }
+      if (widget.databaseType case final type?) {
+        _creating = true;
+        final uuid = await createDatabase(api, type, {
+          'project_uuid': widget.projectUuid,
+          'environment_uuid': widget.environment.uuid ?? '',
+          'environment_name': widget.environment.displayName,
+          'server_uuid': _server!.uuid ?? '',
+          'destination_uuid': _destination!.uuid ?? '',
+          'image': ?_databaseImage,
+        });
+        _creating = false;
+        if (!mounted) return;
+        Navigator.of(context).pop(CreatedDatabase(uuid, type));
+        return;
+      }
     } catch (error) {
+      _creating = false;
       if (!mounted || generation != _generation) return;
       setState(() {
         _loading = false;
@@ -194,7 +230,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
     }
     if (!mounted || generation != _generation) return;
     setState(() => _loading = false);
-    await _openForm();
+    await _openForm(widget.applicationType!);
   }
 
   void _pick(_Step step, Object choice) {
@@ -211,11 +247,13 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
         _key = choice as PrivateKey;
       case _Step.giteaApp:
         _giteaApp = choice as ListGiteaApps200ResponseInner;
+      case _Step.databaseImage:
+        _databaseImage = choice as String;
     }
     _advanceFrom(_index);
   }
 
-  Future<void> _openForm() async {
+  Future<void> _openForm(ApplicationCreateType type) async {
     final placement = ResourcePlacement(
       serverUuid: _server!.uuid ?? '',
       serverName: _server!.name ?? '',
@@ -224,45 +262,31 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
       network: _destination!.network ?? '',
     );
 
-    final Widget form;
-    if (widget.applicationType case final type?) {
-      form = ApplicationCreatePage(
-        type: type,
-        projectUuid: widget.projectUuid,
-        projectName: widget.projectName,
-        environment: widget.environment,
-        placement: placement,
-        source: ApplicationSource(
-          githubAppUuid: _githubApp?.uuid,
-          githubAppId: _githubApp?.id,
-          githubAppName: _githubApp?.name,
-          repository: _repository?.fullName,
-          defaultBranch: _repository?.defaultBranch,
-          privateKeyUuid: _key?.uuid,
-          privateKeyName: _keyLabel(_key),
-          giteaAppUuid: _giteaApp?.uuid,
-          giteaAppName: _giteaApp?.name,
-        ),
-      );
-    } else {
-      form = DatabaseFormPage(
-        serviceType: widget.databaseType!,
-        context: DatabaseContext(
-          projectName: widget.projectName,
+    final created = await Navigator.of(context).push<CreatedResource>(
+      MaterialPageRoute(
+        builder: (_) => ApplicationCreatePage(
+          type: type,
           projectUuid: widget.projectUuid,
-          environmentUuid: widget.environment.uuid ?? '',
-          environmentName: widget.environment.displayName,
+          projectName: widget.projectName,
+          environment: widget.environment,
           placement: placement,
+          source: ApplicationSource(
+            githubAppUuid: _githubApp?.uuid,
+            githubAppId: _githubApp?.id,
+            githubAppName: _githubApp?.name,
+            repository: _repository?.fullName,
+            defaultBranch: _repository?.defaultBranch,
+            privateKeyUuid: _key?.uuid,
+            privateKeyName: _keyLabel(_key),
+            giteaAppUuid: _giteaApp?.uuid,
+            giteaAppName: _giteaApp?.name,
+          ),
         ),
-      );
-    }
-
-    final created = await Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => form));
+      ),
+    );
     if (!mounted) return;
-    if (created == true) {
-      Navigator.of(context).pop(true);
+    if (created != null) {
+      Navigator.of(context).pop(created);
     } else if (_shown.isEmpty) {
       // Every step was taken automatically: nothing to go back to here.
       Navigator.of(context).pop();
@@ -270,6 +294,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
   }
 
   void _back() {
+    if (_creating) return;
     _generation++;
     if (_loading || _error != null) {
       if (_shown.isEmpty) {
@@ -469,6 +494,11 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
           subtitle: app.htmlUrl,
         ),
     ],
+    _Step.databaseImage => [
+      for (final (image, name, description)
+          in databaseImages[widget.databaseType]!)
+        _Choice(image, title: name, subtitle: description, meta: image),
+    ],
   };
 
   String _title(_Step step) => switch (step) {
@@ -478,6 +508,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
     _Step.repository => 'Choose repository',
     _Step.privateKey => 'Select a private key',
     _Step.giteaApp => 'Choose Gitea / Forgejo App',
+    _Step.databaseImage => 'Select an image',
   };
 
   String _description(_Step step) => switch (step) {
@@ -493,6 +524,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
     _Step.privateKey => 'The deploy key that can read the repository.',
     _Step.giteaApp =>
       'Select the app that can access the repository you want to deploy.',
+    _Step.databaseImage => 'The database is created with your choice.',
   };
 
   IconData _icon(_Step step) => switch (step) {
@@ -501,6 +533,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
     _Step.githubApp || _Step.giteaApp => LucideIcons.gitBranch,
     _Step.repository => LucideIcons.folderGit2,
     _Step.privateKey => LucideIcons.keyRound,
+    _Step.databaseImage => LucideIcons.database,
   };
 
   Widget _empty(_Step step) => switch (step) {
@@ -540,6 +573,7 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
       title: 'No Gitea / Forgejo App',
       description: 'Connect a Gitea or Forgejo App in Coolify under Sources.',
     ),
+    _Step.databaseImage => const SizedBox.shrink(),
   };
 }
 

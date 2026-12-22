@@ -70,103 +70,171 @@ void main() {
     'destination_uuid': 'dest1',
   };
 
-  const flags = {
-    'instant_deploy': false,
-    'use_build_server': false,
-    'connect_to_docker_network': false,
-    'force_domain_override': false,
-    'is_container_label_escape_enabled': true,
-    'is_static': false,
-    'is_spa': false,
-    'is_force_https_enabled': true,
-  };
+  Map<String, dynamic> sentBody() =>
+      jsonDecode(coolify.writes.single.body) as Map<String, dynamic>;
 
-  testWidgets('a public repository sends what was filled in and the defaults', (
+  /// Lets the toast run out, so no timer is left.
+  Future<void> finish(WidgetTester tester) =>
+      tester.pump(const Duration(seconds: 10));
+
+  testWidgets('a public repository sends only what was asked for', (
     tester,
   ) async {
     await pump(tester, ApplicationCreateType.publicGit);
-    await tester.enterText(input('name'), 'web');
-    await tester.tap(find.text('Source'));
-    await tester.pumpAndSettle();
     await tester.enterText(input('git_repository'), 'https://github.com/a/b');
     await tapCreate(tester);
 
-    expect(coolify.writes, hasLength(1));
     expect(coolify.writes.single.url.path, '/api/v1/applications/public');
-    expect(jsonDecode(coolify.writes.single.body), {
+    expect(sentBody(), {
       ...fixed,
-      ...flags,
-      'name': 'web',
-      'ports_exposes': '3000',
       'git_repository': 'https://github.com/a/b',
       'git_branch': 'main',
       'build_pack': 'railpack',
+      'ports_exposes': '3000',
+      'base_directory': '/',
     });
-    await tester.pump(const Duration(seconds: 10));
+    await finish(tester);
   });
 
-  testWidgets('a Docker image leaves out the flags its endpoint refuses', (
+  testWidgets('a link to a folder fills in branch and base directory', (
     tester,
   ) async {
-    await pump(tester, ApplicationCreateType.dockerImage);
-    await tester.enterText(input('name'), 'img');
-    await tester.tap(find.text('Source'));
-    await tester.pumpAndSettle();
-    await tester.enterText(input('docker_registry_image_name'), 'nginx');
+    await pump(tester, ApplicationCreateType.publicGit);
+    await tester.enterText(
+      input('git_repository'),
+      'https://github.com/a/b/tree/dev/apps/web',
+    );
     await tapCreate(tester);
 
-    expect(coolify.writes.single.url.path, '/api/v1/applications/dockerimage');
-    expect(jsonDecode(coolify.writes.single.body), {
-      ...fixed,
-      ...{...flags}
-        ..remove('is_static')
-        ..remove('is_spa'),
-      'name': 'img',
-      'docker_registry_image_name': 'nginx',
-      'docker_registry_image_tag': 'latest',
-    });
-    await tester.pump(const Duration(seconds: 10));
+    expect(
+      sentBody(),
+      containsPair('git_repository', 'https://github.com/a/b'),
+    );
+    expect(sentBody(), containsPair('git_branch', 'dev'));
+    expect(sentBody(), containsPair('base_directory', '/apps/web'));
+    await finish(tester);
   });
 
-  testWidgets('a missing repository sends nothing and says so', (tester) async {
+  testWidgets('a static site is served on port 80 from /dist', (tester) async {
     await pump(tester, ApplicationCreateType.publicGit);
-    await tester.enterText(input('name'), 'web');
+    await tester.enterText(input('git_repository'), 'https://github.com/a/b');
+    expect(input('publish_directory'), findsNothing);
+    await tester.tap(find.text('Web application'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Static site').last);
+    await tester.pumpAndSettle();
+    expect(input('publish_directory'), findsOneWidget);
+    await tapCreate(tester);
+
+    expect(sentBody(), containsPair('is_static', true));
+    expect(sentBody(), containsPair('ports_exposes', '80'));
+    expect(sentBody(), containsPair('publish_directory', '/dist'));
+    await finish(tester);
+  });
+
+  testWidgets('the Dockerfile build pack asks for its path, not a port', (
+    tester,
+  ) async {
+    await pump(tester, ApplicationCreateType.publicGit);
+    await tester.enterText(input('git_repository'), 'https://github.com/a/b');
+    expect(input('dockerfile_location'), findsNothing);
+    await tester.tap(find.text('Railpack'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dockerfile').last);
+    await tester.pumpAndSettle();
+    expect(input('ports_exposes'), findsNothing);
+    await tester.enterText(input('dockerfile_location'), 'docker/Dockerfile');
+    await tapCreate(tester);
+
+    expect(sentBody(), containsPair('build_pack', 'dockerfile'));
+    expect(
+      sentBody(),
+      containsPair('dockerfile_location', '/docker/Dockerfile'),
+    );
+    expect(sentBody().containsKey('docker_compose_location'), isFalse);
+    await finish(tester);
+  });
+
+  testWidgets('a missing or unusable repository sends nothing', (tester) async {
+    await pump(tester, ApplicationCreateType.publicGit);
+    await tapCreate(tester);
+    expect(find.text('Repository URL must not be empty.'), findsOneWidget);
+    await finish(tester);
+
+    await tester.enterText(input('git_repository'), 'git@github.com:a/b.git');
+    await tapCreate(tester);
+    expect(coolify.writes, isEmpty);
+    expect(find.textContaining('Enter the HTTPS URL'), findsOneWidget);
+    await finish(tester);
+  });
+
+  final digest = 'ab' * 32;
+  for (final (typed, name, tag) in [
+    ('nginx', 'nginx', 'latest'),
+    ('nginx:1.27', 'nginx', '1.27'),
+    ('reg.test:5000/app', 'reg.test:5000/app', 'latest'),
+    ('ghcr.io/u/app:v1@sha256:$digest', 'ghcr.io/u/app', digest),
+  ]) {
+    testWidgets('the image $typed is split into name and tag', (tester) async {
+      await pump(tester, ApplicationCreateType.dockerImage);
+      await tester.enterText(input('docker_registry_image_name'), typed);
+      await tapCreate(tester);
+
+      expect(
+        coolify.writes.single.url.path,
+        '/api/v1/applications/dockerimage',
+      );
+      expect(sentBody(), {
+        ...fixed,
+        'docker_registry_image_name': name,
+        'docker_registry_image_tag': tag,
+        'ports_exposes': '80',
+      });
+      await finish(tester);
+    });
+  }
+
+  testWidgets('a tag and a digest exclude each other', (tester) async {
+    await pump(tester, ApplicationCreateType.dockerImage);
+    await tester.enterText(input('docker_registry_image_name'), 'nginx');
+    await tester.enterText(input('docker_registry_image_tag'), '1.27');
+    await tester.enterText(input('digest'), 'sha256:$digest');
     await tapCreate(tester);
 
     expect(coolify.writes, isEmpty);
-    expect(find.textContaining('Git Repository'), findsWidgets);
-    await tester.pump(const Duration(seconds: 10));
+    expect(find.textContaining('either a tag or a SHA256'), findsOneWidget);
+    await finish(tester);
   });
 
-  testWidgets('a Dockerfile is sent base64 encoded', (tester) async {
+  testWidgets('a Dockerfile is all that is asked for, sent base64 encoded', (
+    tester,
+  ) async {
     await pump(tester, ApplicationCreateType.dockerfile);
-    await tester.tap(find.text('Source'));
-    await tester.pumpAndSettle();
+    expect(find.byType(ShadInputFormField), findsOneWidget);
     await tester.enterText(input('dockerfile'), 'FROM nginx\n# Grüße');
     await tapCreate(tester);
 
     expect(coolify.writes.single.url.path, '/api/v1/applications/dockerfile');
-    final body = jsonDecode(coolify.writes.single.body) as Map;
+    expect(sentBody().keys, unorderedEquals([...fixed.keys, 'dockerfile']));
     expect(
-      utf8.decode(base64Decode(body['dockerfile'] as String)),
+      utf8.decode(base64Decode(sentBody()['dockerfile'] as String)),
       'FROM nginx\n# Grüße',
     );
-    await tester.pump(const Duration(seconds: 10));
+    await finish(tester);
   });
 
-  testWidgets('a compose file is encoded once', (tester) async {
+  testWidgets('a compose file becomes a service, encoded once', (tester) async {
     await pump(tester, ApplicationCreateType.dockerCompose);
-    await tester.tap(find.text('Source'));
-    await tester.pumpAndSettle();
+    expect(find.byType(ShadInputFormField), findsOneWidget);
     await tester.enterText(input('docker_compose_raw'), 'services: {}');
     await tapCreate(tester);
 
     final body = coolify.lastBody('POST /services');
+    expect(body.keys, unorderedEquals([...fixed.keys, 'docker_compose_raw']));
     expect(
       utf8.decode(base64Decode(body['docker_compose_raw'] as String)),
       'services: {}',
     );
-    expect(body['is_container_label_escape_enabled'], isTrue);
-    await tester.pump(const Duration(seconds: 10));
+    await finish(tester);
   });
 }

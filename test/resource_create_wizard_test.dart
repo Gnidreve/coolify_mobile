@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/projects/application_create_page.dart';
+import 'package:coolify_mobile/pages/projects/created_resource.dart';
 import 'package:coolify_mobile/pages/projects/resource_create_wizard.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'support/fake_coolify.dart';
 
 void main() {
   late FakeCoolify coolify;
+  CreatedResource? created;
 
   /// What the wizard created, oldest first.
   List<http.Request> posts() => [
@@ -111,6 +113,7 @@ void main() {
     List<Map<String, dynamic>>? servers,
     List<Map<String, dynamic>>? destinations,
   }) async {
+    created = null;
     coolify = newCoolify(servers: servers, destinations: destinations);
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
@@ -123,20 +126,21 @@ void main() {
             builder: (context) => Scaffold(
               body: Center(
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<bool>(
-                      builder: (_) => ResourceCreateWizard(
-                        applicationType: application,
-                        databaseType: database,
-                        projectUuid: 'p1',
-                        projectName: 'Shop',
-                        environment: Environment(
-                          uuid: 'e1',
-                          name: 'production',
+                  onPressed: () async =>
+                      created = await Navigator.of(context).push(
+                        MaterialPageRoute<CreatedResource>(
+                          builder: (_) => ResourceCreateWizard(
+                            applicationType: application,
+                            databaseType: database,
+                            projectUuid: 'p1',
+                            projectName: 'Shop',
+                            environment: Environment(
+                              uuid: 'e1',
+                              name: 'production',
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
                   child: const Text('Open'),
                 ),
               ),
@@ -204,7 +208,11 @@ void main() {
     // Nothing from other resource types.
     expect(body.containsKey('dockerfile'), isFalse);
     expect(body.containsKey('private_key_uuid'), isFalse);
-    // Created: the wizard is gone too.
+    // Coolify names it.
+    expect(body.containsKey('name'), isFalse);
+    // Created: the wizard is gone too and hands over what to open.
+    expect(created, isA<CreatedApplication>());
+    expect(created!.uuid, 'new');
     expect(find.byType(ResourceCreateWizard), findsNothing);
   });
 
@@ -230,33 +238,54 @@ void main() {
     expect(find.text('Open'), findsOneWidget);
   });
 
-  testWidgets('a database with one server and network goes to the form', (
+  testWidgets('PostgreSQL asks for the image and is then created', (
     tester,
   ) async {
-    {
-      await openWizard(
-        tester,
-        database: DatabaseServiceType.postgresql,
-        servers: [server('s1', 'localhost')],
-        destinations: [
-          destination('d1', 'Coolify', 'coolify'),
-          // Databases cannot run on Swarm, so this is no choice.
-          destination('d9', 'Swarm', 'swarm-net', type: 'swarm'),
-        ],
-      );
+    await openWizard(
+      tester,
+      database: DatabaseServiceType.postgresql,
+      servers: [server('s1', 'localhost')],
+      destinations: [
+        destination('d1', 'Coolify', 'coolify'),
+        // Databases cannot run on Swarm, so this is no choice.
+        destination('d9', 'Swarm', 'swarm-net', type: 'swarm'),
+      ],
+    );
+    expect(find.text('Select an image'), findsOneWidget);
+    expect(posts(), isEmpty);
 
-      expect(find.byType(DatabaseFormPage), findsOneWidget);
-      expect(find.text('localhost'), findsOneWidget);
-      expect(find.text('coolify'), findsOneWidget);
-
-      await tester.tap(find.text('Create'));
-      await settle(tester);
-    }
+    await tester.tap(find.text('PGVector 18'));
+    await settle(tester);
 
     expect(posts().single.url.path, endsWith('/databases/postgresql'));
-    final body = jsonDecode(posts().single.body) as Map<String, dynamic>;
-    expect(body['server_uuid'], 's1');
-    expect(body['destination_uuid'], 'd1');
+    expect(jsonDecode(posts().single.body), {
+      'project_uuid': 'p1',
+      'environment_uuid': 'e1',
+      'environment_name': 'production',
+      'server_uuid': 's1',
+      'destination_uuid': 'd1',
+      'image': 'pgvector/pgvector:pg18',
+    });
+    expect(find.byType(ResourceCreateWizard), findsNothing);
+    expect(created, isA<CreatedDatabase>());
+    expect(created!.uuid, 'new');
+  });
+
+  testWidgets('an engine with one image is created without a question', (
+    tester,
+  ) async {
+    await openWizard(
+      tester,
+      database: DatabaseServiceType.mysql,
+      servers: [server('s1', 'localhost')],
+      destinations: [destination('d1', 'Coolify', 'coolify')],
+    );
+    expect(posts().single.url.path, endsWith('/databases/mysql'));
+    expect(
+      (jsonDecode(posts().single.body) as Map).containsKey('image'),
+      isFalse,
+    );
+    expect((created! as CreatedDatabase).type, DatabaseServiceType.mysql);
   });
 
   testWidgets('back from a form reached without steps leaves the wizard', (
@@ -264,17 +293,18 @@ void main() {
   ) async {
     await openWizard(
       tester,
-      database: DatabaseServiceType.redis,
+      application: ApplicationCreateType.dockerfile,
       servers: [server('s1', 'localhost')],
       destinations: [destination('d1', 'Coolify', 'coolify')],
     );
-    expect(find.byType(DatabaseFormPage), findsOneWidget);
+    expect(find.byType(ApplicationCreatePage), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.byType(DatabaseFormPage), findsNothing);
+    expect(find.byType(ApplicationCreatePage), findsNothing);
     expect(find.byType(ResourceCreateWizard), findsNothing);
     expect(find.text('Open'), findsOneWidget);
+    expect(created, isNull);
     expect(posts(), isEmpty);
   });
 

@@ -10,6 +10,7 @@ import '../../core/services/app_toast.dart';
 import '../../core/utils/docs_launcher.dart';
 import '../databases/database_form_page.dart';
 import 'application_create_page.dart';
+import 'created_resource.dart';
 import 'resource_create_wizard.dart';
 
 class CreateEnvironmentResourcePage extends StatelessWidget {
@@ -49,7 +50,7 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
     ApplicationCreateType? application,
     DatabaseServiceType? database,
   }) async {
-    final changed = await Navigator.of(context).push<bool>(
+    final created = await Navigator.of(context).push<CreatedResource>(
       MaterialPageRoute(
         builder: (_) => ResourceCreateWizard(
           applicationType: application,
@@ -60,8 +61,8 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
         ),
       ),
     );
-    if (changed == true && context.mounted) {
-      Navigator.of(context).pop(true);
+    if (created != null && context.mounted) {
+      Navigator.of(context).pop(created);
     }
   }
 
