@@ -79,6 +79,7 @@ The API can do this, but `openapi.json` does not say so. The generated client in
 | Endpoint | Missing in the spec |
 |---|---|
 | `POST` and `PATCH …/envs` | `comment`; for applications also `is_buildtime` and `is_runtime` |
+| `PATCH /applications/{uuid}` | `custom_network_aliases`, `custom_nginx_configuration`, `static_image`, `health_check_type`, `health_check_command`, `is_http_basic_auth_enabled`, `http_basic_auth_username`, `http_basic_auth_password` |
 | `POST …/storages` | `is_host_file` |
 | `GET /notifications/{channel}` | The response |
 | `GET /servers/{uuid}` | `private_key_id` |

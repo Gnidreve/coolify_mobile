@@ -125,11 +125,15 @@ void _throwIfFailed(http.Response response) {
 /// A `null` value means "not set" and is not sent. With [explicitNulls] it
 /// means "clear this field" and is sent as `null` (a `ChangeSet` of a `Draft`
 /// is built that way); the key must still be one the model knows.
+///
+/// [unlisted] names fields the API takes although the spec, and so the model,
+/// does not have them. They are sent as they are.
 T requestFromMap<T>(
   JsonMap body,
   T? Function(dynamic) fromJson,
   JsonMap Function(T) toJson, {
   bool explicitNulls = false,
+  Set<String> unlisted = const {},
 }) {
   final request = fromJson(body);
   if (request == null) {
@@ -138,6 +142,7 @@ T requestFromMap<T>(
 
   final accepted = toJson(request);
   final dropped = body.entries
+      .where((e) => !unlisted.contains(e.key))
       .where(
         (e) => e.value != null
             ? accepted[e.key] == null

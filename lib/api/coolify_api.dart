@@ -128,10 +128,14 @@ class CoolifyApi {
         UpdateApplicationByUuidRequest.fromJson,
         (request) => request.toJson(),
         explicitNulls: true,
+        unlisted: _unlistedApplicationFields,
       ),
     );
     return getApplicationDetails(uuid);
   }
+
+  /// In Coolify's `update_by_uuid`, but not in the spec; see API_GAPS.md.
+  static const _unlistedApplicationFields = {'custom_network_aliases'};
 
   /// The environment variables of [owner]; for an application also those of
   /// its preview deployments.
