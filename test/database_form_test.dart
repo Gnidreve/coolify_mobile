@@ -61,6 +61,13 @@ void main() {
     matching: find.byType(EditableText),
   );
 
+  Future<void> openSection(WidgetTester tester, String title) async {
+    await tester.tap(find.byKey(const Key('database-section')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(title).last);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> tapSave(WidgetTester tester, String label) async {
     await tester.ensureVisible(find.text(label));
     await tester.pumpAndSettle();
@@ -98,7 +105,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tester.tap(find.text('Advanced'));
+    await openSection(tester, 'Advanced');
     await tester.pumpAndSettle();
     await tester.enterText(input('public_port_timeout'), 'abc');
     await tapSave(tester, 'Save');
@@ -111,7 +118,7 @@ void main() {
   testWidgets('changes of both tabs are sent together', (tester) async {
     await pump(tester);
     await tester.enterText(input('name'), 'orders');
-    await tester.tap(find.text('Advanced'));
+    await openSection(tester, 'Advanced');
     await tester.pumpAndSettle();
     await tester.enterText(input('public_port'), '5433');
     await tester.enterText(input('limits_memory_swappiness'), '');
@@ -154,7 +161,7 @@ void main() {
 
   testWidgets('deleting needs the name and sends the options', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Danger Zone'));
+    await openSection(tester, 'Danger Zone');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ShadButton, 'Delete database'));
     await tester.pumpAndSettle();

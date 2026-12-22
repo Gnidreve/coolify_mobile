@@ -64,6 +64,7 @@ class ServiceDetails {
         for (final entry in value)
           if (entry is Map)
             ServiceContainer(
+              uuid: _stringValue(entry['uuid']),
               name: _stringValue(entry['name']),
               image: _stringValue(entry['image']),
               status: _stringValue(entry['status']),
@@ -76,12 +77,14 @@ class ServiceDetails {
 /// One container of a compose service.
 class ServiceContainer {
   const ServiceContainer({
+    required this.uuid,
     required this.name,
     required this.image,
     required this.status,
     required this.domains,
   });
 
+  final String uuid;
   final String name;
   final String image;
   final String status;

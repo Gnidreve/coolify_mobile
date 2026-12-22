@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
-import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
-import 'coolify_scope.dart';
+import 'record_dialog.dart';
 
 final _keyPattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_.]*$');
 
@@ -20,7 +19,7 @@ class EnvironmentVariableDialog extends StatefulWidget {
     this.taken = const {},
   });
 
-  final EnvOwner owner;
+  final ResourceOwner owner;
 
   /// Null to add one.
   final EnvVariable? variable;
@@ -39,7 +38,8 @@ class EnvironmentVariableDialog extends StatefulWidget {
       _EnvironmentVariableDialogState();
 }
 
-class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
+class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
+    with RecordDialog {
   late final EnvVariable? _old = widget.variable;
   late final _key = TextEditingController(text: _old?.key);
   late final _value = TextEditingController(text: _old?.value);
@@ -49,7 +49,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
   late final Map<String, bool> _options = {
     'is_multiline': _old?.isMultiline ?? false,
     'is_literal': _old?.isLiteral ?? false,
-    if (widget.owner.kind == EnvOwnerKind.application) ...{
+    if (widget.owner.kind == OwnerKind.application) ...{
       'is_buildtime': _old?.isBuildtime ?? true,
       'is_runtime': _old?.isRuntime ?? true,
     },
@@ -57,8 +57,6 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
   late final Map<String, bool> _oldOptions;
 
   late bool _obscured = _old != null;
-  bool _busy = false;
-  String? _error;
 
   bool get _managed => _old?.isManaged ?? false;
 
@@ -78,28 +76,6 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
     _value.dispose();
     _comment.dispose();
     super.dispose();
-  }
-
-  /// Runs [send] and closes with [done], or shows why it failed.
-  Future<void> _run(
-    Future<void> Function(CoolifyApi api) send,
-    String done,
-  ) async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await send(await CoolifyScope.of(context).client());
-      if (mounted) Navigator.of(context).pop(done);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = apiErrorMessage(error);
-      });
-    }
   }
 
   JsonMap _named(String key, JsonMap body) => {
@@ -124,7 +100,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
         ? '$key must not be empty.'
         : null;
     if (problem != null) {
-      setState(() => _error = problem);
+      refuse(problem);
       return;
     }
 
@@ -134,7 +110,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
         ..._options,
         if (comment.isNotEmpty) 'comment': comment,
       });
-      return _run(
+      return submit(
         (api) => api.createEnvVariable(widget.owner, body),
         '$key added.',
       );
@@ -151,44 +127,26 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
       return;
     }
     final body = _named(key, changes);
-    return _run(
+    return submit(
       (api) => api.updateEnvVariable(widget.owner, body),
       '$key saved.',
     );
   }
 
-  Future<bool> _confirm(String title, String description, String action) async {
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: Text(title),
-        description: Text(description),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    );
-    return confirmed == true && mounted;
-  }
-
   Future<void> _lock() async {
     final key = _old!.key;
-    if (!await _confirm(
-      'Lock $key?',
-      'The value will be hidden for good, here and in Coolify. It can still '
+    if (!await confirmDestructive(
+      context,
+      title: 'Lock $key?',
+      description:
+          'The value will be hidden for good, here and in Coolify. It can still '
           'be replaced, but not unlocked. Unsaved changes are not saved.',
-      'Lock',
+      action: 'Lock',
     )) {
       return;
     }
-    await _run(
+    if (!mounted) return;
+    await submit(
       (api) => api.updateEnvVariable(
         widget.owner,
         _named(key, {'is_shown_once': true}),
@@ -199,14 +157,16 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
 
   Future<void> _delete() async {
     final old = _old!;
-    if (!await _confirm(
-      'Delete ${old.key}?',
-      'The variable will be permanently deleted.',
-      'Delete variable',
+    if (!await confirmDestructive(
+      context,
+      title: 'Delete ${old.key}?',
+      description: 'The variable will be permanently deleted.',
+      action: 'Delete variable',
     )) {
       return;
     }
-    await _run(
+    if (!mounted) return;
+    await submit(
       (api) => api.deleteEnvVariable(widget.owner, old.uuid),
       '${old.key} deleted.',
     );
@@ -214,7 +174,6 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final t = CoolifyTokens.of(context);
     final old = _old;
     final note = _managed
         ? 'Coolify sets this variable from the domains. It cannot be changed '
@@ -224,7 +183,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
         : _hidden
         ? 'The API token may not read the value. Leave it empty to keep it.'
         : old == null &&
-              widget.owner.kind == EnvOwnerKind.application &&
+              widget.owner.kind == OwnerKind.application &&
               !widget.preview
         ? 'Coolify also adds a copy for preview deployments.'
         : null;
@@ -237,59 +196,22 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!old.isLocked)
-                  IconButton(
+                  RecordDialogIcon(
+                    icon: LucideIcons.lock,
                     tooltip: 'Lock variable',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _busy ? null : _lock,
-                    icon: Icon(LucideIcons.lock, size: 17, color: t.fgDim),
+                    onPressed: busy ? null : _lock,
                   ),
-                IconButton(
+                RecordDialogIcon(
+                  icon: LucideIcons.trash2,
                   tooltip: 'Delete variable',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _busy ? null : _delete,
-                  icon: Icon(LucideIcons.trash2, size: 17, color: t.error),
+                  onPressed: busy ? null : _delete,
+                  destructive: true,
                 ),
               ],
             ),
-      footer: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_error case final error?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  error,
-                  style: TextStyle(fontSize: 12, height: 1.4, color: t.error),
-                ),
-              ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                ShadButton.ghost(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(_managed ? 'Close' : 'Cancel'),
-                ),
-                if (!_managed) ...[
-                  const SizedBox(width: 8),
-                  ShadButton(
-                    key: const Key('env-save'),
-                    enabled: !_busy,
-                    onPressed: _busy ? null : _save,
-                    child: Text(
-                      _busy
-                          ? 'Saving...'
-                          : old == null
-                          ? 'Add variable'
-                          : 'Save',
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
+      footer: footer(
+        label: old == null ? 'Add variable' : 'Save',
+        onSave: _managed ? null : _save,
       ),
       children: [
         Padding(
@@ -309,13 +231,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog> {
                 const SizedBox(height: 12),
               ],
               _valueField(),
-              if (note != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  note,
-                  style: TextStyle(fontSize: 12, height: 1.4, color: t.fgFaint),
-                ),
-              ],
+              if (note != null) ...[const SizedBox(height: 8), HintText(note)],
               if (!_managed) ...[
                 const SizedBox(height: 12),
                 ShadInputFormField(

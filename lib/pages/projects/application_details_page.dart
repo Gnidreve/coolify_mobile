@@ -8,6 +8,9 @@ import '../../components/application_action_menu_button.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../components/environment_variables.dart';
+import '../../components/scheduled_tasks.dart';
+import '../../components/storages.dart';
+import '../../core/utils/compose_domains.dart';
 import '../../components/state_views.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
@@ -56,6 +59,8 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
       'General',
       'Advanced',
       'Environment Variables',
+      'Storage',
+      'Scheduled Tasks',
       if (!build.isCompose) 'Resource Limits',
       if (build.isGit) ...['Git', 'Webhooks'],
       if (!build.isCompose) 'Health Checks',
@@ -196,7 +201,22 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
         switch (_section) {
           case 'Environment Variables':
             return EnvironmentVariablesSection(
-              owner: (kind: EnvOwnerKind.application, uuid: application.uuid),
+              owner: (kind: OwnerKind.application, uuid: application.uuid),
+            );
+          case 'Storage':
+            final build = ApplicationBuild.of(application.raw);
+            return StoragesSection(
+              owner: (kind: OwnerKind.application, uuid: application.uuid),
+              fromCompose: build.isCompose,
+              hasPreviews: build.isGit,
+            );
+          case 'Scheduled Tasks':
+            return ScheduledTasksSection(
+              owner: (kind: OwnerKind.application, uuid: application.uuid),
+              containers: ApplicationBuild.of(application.raw).isCompose
+                  ? composeServiceNames(application.raw)
+                  : null,
+              parentCrumbs: [...widget.parentCrumbs, application.name],
             );
           case 'Git':
             return ApplicationConfigGitPage(

@@ -34,6 +34,18 @@ Future<void> showDeploymentLogSheet(
   required Future<String?> Function() refresh,
   bool startAtEnd = false,
 }) {
+  return showLogSheet(
+    context,
+    (_) => DeploymentLogSheet(
+      logs: logs,
+      refresh: refresh,
+      startAtEnd: startAtEnd,
+    ),
+  );
+}
+
+/// The full-screen sheet every log opens in.
+Future<void> showLogSheet(BuildContext context, WidgetBuilder builder) {
   final t = CoolifyTokens.of(context);
   return showModalBottomSheet<void>(
     context: context,
@@ -43,14 +55,8 @@ Future<void> showDeploymentLogSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
-    builder: (_) => FractionallySizedBox(
-      heightFactor: 1,
-      child: DeploymentLogSheet(
-        logs: logs,
-        refresh: refresh,
-        startAtEnd: startAtEnd,
-      ),
-    ),
+    builder: (context) =>
+        FractionallySizedBox(heightFactor: 1, child: builder(context)),
   );
 }
 

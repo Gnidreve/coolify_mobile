@@ -12,6 +12,10 @@ import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
 import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/environment_variables.dart';
+import 'package:coolify_mobile/components/record_list.dart';
+import 'package:coolify_mobile/components/scheduled_tasks.dart';
+import 'package:coolify_mobile/components/storages.dart';
+import 'package:coolify_mobile/pages/scheduled_task_page.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
@@ -556,7 +560,7 @@ void main() {
       await _shoot(
           tester,
           'env_${name}_dark',
-          () => const EnvironmentVariablesPage(owner: (kind: EnvOwnerKind.application, uuid: 'env1'), parentCrumbs: ['shop']),
+          () => const ResourceSectionPage(title: 'Environment Variables', parentCrumbs: ['shop'], child: EnvironmentVariablesSection(owner: (kind: OwnerKind.application, uuid: 'env1'))),
           coolify: FakeCoolify({
             'GET /applications/env1/envs': (_) => FakeCoolify.json([
               {'uuid': 'e0', 'key': 'SERVICE_URL_WEB', 'value': 'https://shop.example.com'},
@@ -572,14 +576,62 @@ void main() {
         );
     });
   }
-  testWidgets('database variables tab', (tester) async {
-    await _shoot(
-        tester,
-        'database_variables_dark',
-        () => const DatabaseFormPage(databaseUuid: 'db1', serviceType: DatabaseServiceType.postgresql),
-        then: () => tester.tap(find.text('Variables')),
-      );
-  });
+  for (final (name, open) in [('list', null), ('file', '/etc/nginx/nginx.conf'), ('add', '')]) {
+    testWidgets('storage $name', (tester) async {
+      await _shoot(
+          tester,
+          'storage_${name}_dark',
+          () => const ResourceSectionPage(
+                title: 'Storage',
+                parentCrumbs: ['shop'],
+                child: StoragesSection(owner: (kind: OwnerKind.application, uuid: 'st1'), hasPreviews: true),
+              ),
+          coolify: FakeCoolify({
+            'GET /applications/st1/storages': (_) => FakeCoolify.json({
+              'persistent_storages': [
+                {'uuid': 'v1', 'name': 'st1-uploads', 'mount_path': '/app/uploads'},
+              ],
+              'file_storages': [
+                {'uuid': 'f1', 'fs_path': '/data/coolify/applications/st1/nginx.conf', 'mount_path': '/etc/nginx/nginx.conf', 'content': 'server {\n  listen 80;\n  root /app/public;\n}', 'is_preview_suffix_enabled': true},
+                {'uuid': 'f2', 'fs_path': '/srv/shared', 'mount_path': '/app/shared', 'is_directory': true},
+              ],
+            }),
+          }),
+          then: open == null
+              ? null
+              : () => tester.tap(open.isEmpty ? find.byKey(const Key('storage-add')) : find.text(open)),
+        );
+    });
+  }
+  for (final (name, open) in [('list', false), ('page', true)]) {
+    testWidgets('scheduled tasks $name', (tester) async {
+      String ago(int minutes) => DateTime.now().toUtc().subtract(Duration(minutes: minutes, seconds: 5)).toIso8601String();
+      final tasks = [
+        {'uuid': 't1', 'name': 'Queue cleanup', 'command': 'php artisan queue:prune-failed', 'frequency': 'hourly', 'container': 'web', 'timeout': 300, 'use_shell': true, 'enabled': true},
+        {'uuid': 't2', 'name': 'Report', 'command': 'x', 'frequency': '0 6 * * 1', 'enabled': false},
+        {'uuid': 't3', 'name': 'Sync', 'command': 'x', 'frequency': '*/5 * * * *', 'enabled': false, 'disabled_reason': 'Disabled automatically.'},
+      ];
+      await _shoot(
+          tester,
+          'tasks_${name}_dark',
+          () => open
+              ? ScheduledTaskPage(owner: (kind: OwnerKind.application, uuid: 'st1'), task: CronTask(tasks.first), containers: const ['web', 'worker'], parentCrumbs: const ['shop'])
+              : const ResourceSectionPage(
+                  title: 'Scheduled Tasks',
+                  parentCrumbs: ['shop'],
+                  child: ScheduledTasksSection(owner: (kind: OwnerKind.application, uuid: 'st1')),
+                ),
+          height: open ? 1250 : 860,
+          coolify: FakeCoolify({
+            'GET /applications/st1/scheduled-tasks': (_) => FakeCoolify.json(tasks),
+            'GET /applications/st1/scheduled-tasks/*/executions': (_) => FakeCoolify.json([
+              {'uuid': 'r1', 'status': 'success', 'duration': 1.84, 'created_at': ago(12)},
+              {'uuid': 'r2', 'status': 'failed', 'duration': 0.31, 'created_at': ago(72)},
+            ]),
+          }),
+        );
+    });
+  }
 
   testWidgets('domain conflict dark', (tester) async {
     await _shoot(

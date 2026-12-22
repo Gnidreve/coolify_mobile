@@ -8,6 +8,9 @@ import 'api_support.dart';
 import 'environment_variables.dart';
 import 'app_models.dart';
 import 'notification_settings.dart';
+import 'resource_owner.dart';
+import 'scheduled_tasks.dart';
+import 'storages.dart';
 
 export 'environment_variables.dart';
 export 'package:coolify_api/api.dart';
@@ -15,6 +18,9 @@ export 'package:coolify_api/api.dart';
 export 'api_support.dart';
 export 'app_models.dart';
 export 'notification_settings.dart';
+export 'resource_owner.dart';
+export 'scheduled_tasks.dart';
+export 'storages.dart';
 
 const _requestTimeout = Duration(seconds: 15);
 
@@ -127,30 +133,97 @@ class CoolifyApi {
 
   /// The environment variables of [owner]; for an application also those of
   /// its preview deployments.
-  Future<List<EnvVariable>> listEnvVariables(EnvOwner owner) async {
-    final response = await _envs(owner, 'GET');
+  Future<List<EnvVariable>> listEnvVariables(ResourceOwner owner) async {
+    final response = await _owned(owner, 'GET', 'envs');
     return decodeJsonList(response).map(EnvVariable.new).toList();
   }
 
   // Sent by hand: the spec leaves out `comment`, `is_buildtime` and
   // `is_runtime`, so the generated requests cannot carry them.
-  Future<void> createEnvVariable(EnvOwner owner, JsonMap body) async =>
-      decodeJsonObject(await _envs(owner, 'POST', body: body));
+  Future<void> createEnvVariable(ResourceOwner owner, JsonMap body) async =>
+      decodeJsonObject(await _owned(owner, 'POST', 'envs', body));
 
   /// Changes the variable named `key` in [body]; the name itself is fixed.
-  Future<void> updateEnvVariable(EnvOwner owner, JsonMap body) async =>
-      decodeJsonObject(await _envs(owner, 'PATCH', body: body));
+  Future<void> updateEnvVariable(ResourceOwner owner, JsonMap body) async =>
+      decodeJsonObject(await _owned(owner, 'PATCH', 'envs', body));
 
-  Future<void> deleteEnvVariable(EnvOwner owner, String uuid) async =>
-      decodeJsonObject(await _envs(owner, 'DELETE', suffix: '/$uuid'));
+  Future<void> deleteEnvVariable(ResourceOwner owner, String uuid) async =>
+      decodeJsonObject(await _owned(owner, 'DELETE', 'envs/$uuid'));
 
-  Future<http.Response> _envs(
-    EnvOwner owner,
-    String method, {
+  /// The volumes of [owner], then its files and directories.
+  Future<List<StorageMount>> listStorages(ResourceOwner owner) async {
+    final json = decodeJsonObject(await _owned(owner, 'GET', 'storages'));
+    List<StorageMount> read(String key, {required bool isVolume}) => [
+      if (json[key] case final List<dynamic> list)
+        for (final item in list)
+          if (item is Map) StorageMount(JsonMap.from(item), isVolume: isVolume),
+    ];
+    return [
+      ...read('persistent_storages', isVolume: true),
+      ...read('file_storages', isVolume: false),
+    ];
+  }
+
+  // Sent by hand: the spec leaves out `is_host_file`.
+  Future<void> createStorage(ResourceOwner owner, JsonMap body) async =>
+      decodeJsonObject(await _owned(owner, 'POST', 'storages', body));
+
+  /// Changes the storage with the `uuid` and `type` in [body].
+  Future<void> updateStorage(ResourceOwner owner, JsonMap body) async =>
+      decodeJsonObject(await _owned(owner, 'PATCH', 'storages', body));
+
+  Future<void> deleteStorage(ResourceOwner owner, String uuid) async =>
+      decodeJsonObject(await _owned(owner, 'DELETE', 'storages/$uuid'));
+
+  /// Only applications and services have scheduled tasks.
+  Future<List<CronTask>> listCronTasks(ResourceOwner owner) async {
+    final response = await _owned(owner, 'GET', 'scheduled-tasks');
+    return decodeJsonList(response).map(CronTask.new).toList();
+  }
+
+  Future<CronTask> createCronTask(ResourceOwner owner, JsonMap body) async =>
+      CronTask(
+        decodeJsonObject(await _owned(owner, 'POST', 'scheduled-tasks', body)),
+      );
+
+  Future<CronTask> updateCronTask(
+    ResourceOwner owner,
+    String uuid,
+    JsonMap body,
+  ) async => CronTask(
+    decodeJsonObject(
+      await _owned(owner, 'PATCH', 'scheduled-tasks/$uuid', body),
+    ),
+  );
+
+  Future<void> deleteCronTask(ResourceOwner owner, String uuid) async =>
+      decodeJsonObject(await _owned(owner, 'DELETE', 'scheduled-tasks/$uuid'));
+
+  /// Queues a run; it shows up in [listCronExecutions] once it starts.
+  Future<void> executeCronTask(ResourceOwner owner, String uuid) async =>
+      decodeJsonObject(
+        await _owned(owner, 'POST', 'scheduled-tasks/$uuid/execute'),
+      );
+
+  /// Newest first. The API has no paging and sends the output of every run,
+  /// which adds up for a task that runs each minute.
+  Future<List<CronExecution>> listCronExecutions(
+    ResourceOwner owner,
+    String uuid,
+  ) async {
+    final list = await decodeJsonListInBackground(
+      await _owned(owner, 'GET', 'scheduled-tasks/$uuid/executions'),
+    );
+    return list.map(CronExecution.new).toList();
+  }
+
+  Future<http.Response> _owned(
+    ResourceOwner owner,
+    String method,
+    String path, [
     JsonMap? body,
-    String suffix = '',
-  }) => client.invokeAPI(
-    '/${owner.kind.path}/${owner.uuid}/envs$suffix',
+  ]) => client.invokeAPI(
+    '/${owner.kind.path}/${owner.uuid}/$path',
     method,
     <QueryParam>[],
     body,

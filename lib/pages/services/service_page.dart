@@ -10,8 +10,11 @@ import '../../components/domain_conflict_dialog.dart';
 import '../../components/domains_editor.dart';
 import '../../components/draft_controllers.dart';
 import '../../components/resource_action_menu_button.dart';
+import '../../components/record_list.dart';
 import '../../components/resource_danger_zone.dart';
+import '../../components/scheduled_tasks.dart';
 import '../../components/state_views.dart';
+import '../../components/storages.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
@@ -291,27 +294,7 @@ class _ServicePageState extends State<ServicePage> {
                       ),
               ),
               const SizedBox(height: 16),
-              CoolCard(
-                flush: true,
-                child: CoolListRow(
-                  leading: const CoolNavTile(icon: LucideIcons.variable),
-                  title: 'Environment Variables',
-                  subtitle: 'Saved on their own, apart from this page',
-                  showDivider: false,
-                  trailing: const Icon(LucideIcons.chevronRight, size: 16),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => EnvironmentVariablesPage(
-                        owner: (
-                          kind: EnvOwnerKind.service,
-                          uuid: widget.serviceUuid,
-                        ),
-                        parentCrumbs: [...widget.parentCrumbs, service.name],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _sections(service),
               const SizedBox(height: 16),
               ResourceDangerZone(
                 kind: 'service',
@@ -338,6 +321,61 @@ class _ServicePageState extends State<ServicePage> {
           ),
         ),
       ],
+    );
+  }
+
+  /// What is saved on its own, apart from this page's form.
+  Widget _sections(ServiceDetails service) {
+    final owner = (kind: OwnerKind.service, uuid: widget.serviceUuid);
+    final containers = [...service.applications, ...service.databases];
+    final crumbs = [...widget.parentCrumbs, service.name];
+    final sections = [
+      (
+        LucideIcons.variable,
+        'Environment Variables',
+        EnvironmentVariablesSection(owner: owner),
+      ),
+      (
+        LucideIcons.hardDrive,
+        'Storage',
+        StoragesSection(
+          owner: owner,
+          fromCompose: true,
+          containers: {for (final c in containers) c.uuid: c.name},
+        ),
+      ),
+      (
+        LucideIcons.calendarClock,
+        'Scheduled Tasks',
+        ScheduledTasksSection(
+          owner: owner,
+          containers: [for (final c in containers) c.name],
+          parentCrumbs: crumbs,
+        ),
+      ),
+    ];
+    return CoolCard(
+      flush: true,
+      child: Column(
+        children: [
+          for (final (i, (icon, title, section)) in sections.indexed)
+            CoolListRow(
+              leading: CoolNavTile(icon: icon),
+              title: title,
+              showDivider: i < sections.length - 1,
+              trailing: const Icon(LucideIcons.chevronRight, size: 16),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ResourceSectionPage(
+                    title: title,
+                    parentCrumbs: crumbs,
+                    child: section,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

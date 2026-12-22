@@ -83,6 +83,11 @@ Object? _decode(String text) {
   }
 }
 
+/// Every service in the compose file; empty when it cannot be read.
+List<String> composeServiceNames(Map<String, dynamic> raw) => [
+  ...?_services(raw['docker_compose_raw'])?.keys,
+];
+
 /// The services that can have a domain, then others that already have one.
 List<String> composeServicesOf(Map<String, dynamic> raw) => {
   for (final MapEntry(:key, :value)

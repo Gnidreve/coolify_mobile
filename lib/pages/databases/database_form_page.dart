@@ -12,6 +12,7 @@ import '../../components/coolify_scope.dart';
 import '../../components/environment_variables.dart';
 import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
+import '../../components/storages.dart';
 import '../../design/coolify_widgets.dart';
 
 enum DatabaseServiceType {
@@ -348,18 +349,25 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        ShadTabs<_DatabaseSection>(
-                          value: _section,
-                          onChanged: (value) =>
-                              setState(() => _section = value),
-                          tabs: [
-                            for (final section in _DatabaseSection.values)
-                              ShadTab(
-                                value: section,
-                                content: const SizedBox.shrink(),
-                                child: CoolTabLabel(section.title),
-                              ),
-                          ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: ShadSelect<_DatabaseSection>(
+                            key: const Key('database-section'),
+                            initialValue: _section,
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() => _section = value);
+                            },
+                            options: [
+                              for (final section in _DatabaseSection.values)
+                                ShadOption(
+                                  value: section,
+                                  child: Text(section.title),
+                                ),
+                            ],
+                            selectedOptionBuilder: (context, value) =>
+                                Text(value.title),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         if (_section == _DatabaseSection.danger)
@@ -367,13 +375,20 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                         else if (_section == _DatabaseSection.variables)
                           EnvironmentVariablesSection(
                             owner: (
-                              kind: EnvOwnerKind.database,
+                              kind: OwnerKind.database,
                               uuid: widget.databaseUuid,
                             ),
                             credentials:
                                 widget.serviceType == DatabaseServiceType.redis
                                 ? const {'REDIS_PASSWORD', 'REDIS_USERNAME'}
                                 : const {},
+                          )
+                        else if (_section == _DatabaseSection.storage)
+                          StoragesSection(
+                            owner: (
+                              kind: OwnerKind.database,
+                              uuid: widget.databaseUuid,
+                            ),
                           )
                         else
                           CoolCard(
@@ -394,8 +409,8 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                       ],
                     ),
                   ),
-                  if (_section != _DatabaseSection.danger &&
-                      _section != _DatabaseSection.variables)
+                  if (_section == _DatabaseSection.general ||
+                      _section == _DatabaseSection.advanced)
                     CoolSaveBar(
                       child: ShadButton(
                         enabled: !_saving,
@@ -472,7 +487,8 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 enum _DatabaseSection {
   general('General'),
   advanced('Advanced'),
-  variables('Variables'),
+  variables('Environment Variables'),
+  storage('Storage'),
   danger('Danger Zone');
 
   const _DatabaseSection(this.title);

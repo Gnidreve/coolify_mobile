@@ -44,6 +44,8 @@ void main() {
       for (final section in [
         'Advanced',
         'Environment Variables',
+        'Storage',
+        'Scheduled Tasks',
         'Resource Limits',
         'Git',
         'Webhooks',

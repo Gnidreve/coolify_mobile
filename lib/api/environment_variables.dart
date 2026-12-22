@@ -1,18 +1,5 @@
 import 'api_support.dart';
 
-/// What an environment variable belongs to.
-enum EnvOwnerKind {
-  application('applications'),
-  database('databases'),
-  service('services');
-
-  const EnvOwnerKind(this.path);
-
-  final String path;
-}
-
-typedef EnvOwner = ({EnvOwnerKind kind, String uuid});
-
 /// An environment variable as the API answers it. Read by hand: a missing
 /// value and an empty one are not the same, which the generated model hides.
 class EnvVariable {

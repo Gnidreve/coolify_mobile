@@ -43,7 +43,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     List<Map<String, Object?>> variables, {
-    EnvOwnerKind kind = EnvOwnerKind.application,
+    OwnerKind kind = OwnerKind.application,
     Set<String> credentials = const {},
   }) async {
     final path = '/${kind.path}/r1/envs';
@@ -86,7 +86,7 @@ void main() {
   }
 
   Future<void> save(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('env-save')));
+    await tester.tap(find.byKey(const Key('record-save')));
     await settle(tester);
   }
 
@@ -155,7 +155,7 @@ void main() {
     await open(tester, 'KEY');
     await save(tester);
     expect(coolify.writes, isEmpty);
-    expect(find.byKey(const Key('env-save')), findsNothing);
+    expect(find.byKey(const Key('record-save')), findsNothing);
   });
 
   testWidgets('preview variables are apart and named as such', (tester) async {
@@ -225,7 +225,7 @@ void main() {
   testWidgets('what Coolify manages is read-only', (tester) async {
     await pump(tester, [variable('SERVICE_URL_WEB')]);
     await open(tester, 'SERVICE_URL_WEB');
-    expect(find.byKey(const Key('env-save')), findsNothing);
+    expect(find.byKey(const Key('record-save')), findsNothing);
     expect(find.byTooltip('Delete variable'), findsNothing);
     expect(find.text('Close'), findsOneWidget);
   });
@@ -247,7 +247,7 @@ void main() {
   });
 
   testWidgets('databases and services have no stages', (tester) async {
-    for (final kind in [EnvOwnerKind.database, EnvOwnerKind.service]) {
+    for (final kind in [OwnerKind.database, OwnerKind.service]) {
       await tester.pumpWidget(const SizedBox());
       await pump(tester, [variable('KEY')], kind: kind);
       expect(find.text('Preview'), findsNothing);
@@ -271,7 +271,7 @@ void main() {
     await pump(
       tester,
       [variable('REDIS_PASSWORD')],
-      kind: EnvOwnerKind.database,
+      kind: OwnerKind.database,
       credentials: {'REDIS_PASSWORD'},
     );
     await open(tester, 'REDIS_PASSWORD');

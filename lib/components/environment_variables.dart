@@ -8,10 +8,10 @@ import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
-import 'app_page_header.dart';
-import 'app_sidebar_drawer.dart';
 import 'coolify_scope.dart';
 import 'environment_variable_dialog.dart';
+import 'record_dialog.dart';
+import 'record_list.dart';
 
 /// Lists the variables of [owner]; each is edited in its own dialog and saved
 /// from there.
@@ -22,7 +22,7 @@ class EnvironmentVariablesSection extends StatefulWidget {
     this.credentials = const {},
   });
 
-  final EnvOwner owner;
+  final ResourceOwner owner;
 
   /// Names the resource cannot do without, such as the password of a Redis.
   final Set<String> credentials;
@@ -39,7 +39,7 @@ class _EnvironmentVariablesSectionState
   bool _preview = false;
   String _search = '';
 
-  bool get _isApplication => widget.owner.kind == EnvOwnerKind.application;
+  bool get _isApplication => widget.owner.kind == OwnerKind.application;
 
   @override
   void initState() {
@@ -127,24 +127,14 @@ class _EnvironmentVariablesSectionState
   }
 
   Widget _content(BuildContext context) {
-    final t = CoolifyTokens.of(context);
     if (_error case final error?) {
-      return CoolEmptyState(
-        icon: LucideIcons.triangleAlert,
+      return RecordListError(
         title: 'Could not load the variables',
-        description: error,
-        action: ShadButton.outline(
-          size: ShadButtonSize.sm,
-          onPressed: _load,
-          child: const Text('Retry'),
-        ),
+        message: error,
+        onRetry: _load,
       );
     }
-    if (_variables == null) {
-      return Column(
-        children: [for (var i = 0; i < 4; i++) const _SkeletonRow()],
-      );
-    }
+    if (_variables == null) return const RecordListSkeleton(rows: 4);
     final all = _shown;
     if (all.isEmpty) {
       return CoolEmptyState(
@@ -170,10 +160,9 @@ class _EnvironmentVariablesSectionState
         if (unreadable)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-            child: Text(
+            child: const HintText(
               'Values are hidden: the API token has no read:sensitive '
               'permission. They can still be replaced.',
-              style: TextStyle(fontSize: 12, height: 1.4, color: t.fgFaint),
             ),
           ),
         // Short lists need no search; once used it has to stay.
@@ -246,51 +235,4 @@ class _VariableRow extends StatelessWidget {
             ),
     );
   }
-}
-
-/// Shaped like the rows that will replace it.
-class _SkeletonRow extends StatelessWidget {
-  const _SkeletonRow();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(
-    height: 56,
-    child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CoolSkeleton(width: 160, height: 13),
-          SizedBox(height: 6),
-          CoolSkeleton(width: 96, height: 10),
-        ],
-      ),
-    ),
-  );
-}
-
-/// [EnvironmentVariablesSection] as a page of its own.
-class EnvironmentVariablesPage extends StatelessWidget {
-  const EnvironmentVariablesPage({
-    super.key,
-    required this.owner,
-    this.parentCrumbs = const [],
-  });
-
-  final EnvOwner owner;
-  final List<String> parentCrumbs;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    endDrawer: const AppSidebarDrawer(),
-    appBar: AppPageHeader(crumbs: [...parentCrumbs, 'Environment Variables']),
-    body: SafeArea(
-      top: false,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [EnvironmentVariablesSection(owner: owner)],
-      ),
-    ),
-  );
 }
