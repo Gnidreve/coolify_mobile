@@ -129,6 +129,7 @@ class ApplicationBuild {
     'is_static' => hasCommands,
     // Part of the site type, see `is_static`.
     'is_spa' => false,
+    'custom_nginx_configuration' => servesStatic,
     'dockerfile' => inlineDockerfile,
     'dockerfile_location' => buildPack == 'dockerfile' && !inlineDockerfile,
     'dockerfile_target_build' => buildPack == 'dockerfile',
@@ -518,7 +519,8 @@ class ApplicationConfigSchema {
     ),
     ApplicationConfigFieldDefinition(
       'custom_nginx_configuration',
-      ApplicationConfigFieldType.multiline,
+      ApplicationConfigFieldType.encoded,
+      editable: true,
     ),
     ApplicationConfigFieldDefinition(
       'is_http_basic_auth_enabled',
@@ -675,6 +677,7 @@ class ApplicationConfigSchema {
       'dockerfile_target_build',
       'use_build_server',
       'is_preserve_repository_enabled',
+      'custom_nginx_configuration',
     ]),
     _group('Image registry', [
       'docker_registry_image_name',

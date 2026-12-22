@@ -573,6 +573,7 @@ void main() {
 
   for (final (pack, extra) in <(String, Map<String, dynamic>)>[
     ('railpack', {'install_command': 'npm ci', 'build_command': 'npm run build', 'start_command': 'npm start'}),
+    ('static', {'publish_directory': '/dist', 'custom_nginx_configuration': 'server {\n    location / {\n        root /usr/share/nginx/html;\n    }\n}'}),
     ('dockerfile', {'dockerfile': 'FROM nginx\nEXPOSE 80\n'}),
     ('dockerimage', {'docker_registry_image_name': 'nginx', 'docker_registry_image_tag': '1.27'}),
     ('dockercompose', {'docker_compose_location': '/docker-compose.yaml', 'docker_compose_raw': 'services:\n  web:\n    build: .\n  api:\n    build: ./api\n  db:\n    image: postgres:17\n', 'docker_compose_domains': '{"web":{"domain":"https://shop.example.com"}}'}),

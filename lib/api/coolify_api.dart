@@ -135,7 +135,10 @@ class CoolifyApi {
   }
 
   /// In Coolify's `update_by_uuid`, but not in the spec; see API_GAPS.md.
-  static const _unlistedApplicationFields = {'custom_network_aliases'};
+  static const _unlistedApplicationFields = {
+    'custom_network_aliases',
+    'custom_nginx_configuration',
+  };
 
   /// The environment variables of [owner]; for an application also those of
   /// its preview deployments.

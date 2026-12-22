@@ -50,6 +50,11 @@ class _ApplicationConfigSectionEditorState
   /// The port before a static site took it over, to give it back.
   String? _portBeforeStatic;
 
+  static const _nginx = 'custom_nginx_configuration';
+
+  /// The Nginx configuration before the site type changed, to give it back.
+  String? _nginxBeforeSwitch;
+
   ApplicationBuild get _build => ApplicationBuild.of(
     _application.raw,
     buildPack: _draft.has('build_pack') ? _draft.text('build_pack') : null,
@@ -69,6 +74,7 @@ class _ApplicationConfigSectionEditorState
         },
         // Coolify cannot do without a name.
         blank: field.key == 'name' ? Blank.error : Blank.toNull,
+        clearable: field.key == _nginx,
       );
 
   @override
@@ -104,6 +110,7 @@ class _ApplicationConfigSectionEditorState
     final raw = application.raw;
 
     _portBeforeStatic = null;
+    _nginxBeforeSwitch = null;
     _draft.load({
       for (final field in widget._effectiveFields)
         if (_draft.has(field.key))
@@ -125,7 +132,8 @@ class _ApplicationConfigSectionEditorState
           // also reset by a build pack that has none.
           if (build.shows(field.key) ||
               field.key == 'is_static' ||
-              field.key == 'is_spa')
+              field.key == 'is_spa' ||
+              (field.key == _nginx && _draft.text(_nginx).isEmpty))
             field.key,
       },
     );
@@ -252,10 +260,21 @@ class _ApplicationConfigSectionEditorState
   });
 
   void _setSiteType(String value) => setState(() {
+    if (_draft.flag('is_spa') != (value == 'spa')) _switchNginx();
     _draft['is_static'] = value != 'dynamic';
     _draft['is_spa'] = value == 'spa';
     _syncStaticPort();
   });
+
+  /// A configuration for one site type breaks the routes of the other. Coolify
+  /// overwrites it with the default; empty means the default as well.
+  void _switchNginx() {
+    if (!_draft.has(_nginx)) return;
+    final before = _nginxBeforeSwitch;
+    _nginxBeforeSwitch = before == null ? _draft.text(_nginx) : null;
+    _draft[_nginx] = before ?? '';
+    _controllers.pull();
+  }
 
   void _syncStaticPort() {
     if (_draft.has('ports_exposes')) {
@@ -464,6 +483,13 @@ class _ApplicationConfigSectionEditorState
       keyboardType: field.type == ApplicationConfigFieldType.integer
           ? TextInputType.number
           : TextInputType.multiline,
+      placeholder: field.key == _nginx
+          ? Text(
+              _application.raw.containsKey(_nginx)
+                  ? 'Empty means default configuration will be used.'
+                  : 'Hidden: the API token has no read:sensitive permission.',
+            )
+          : null,
       minLines: multiline ? 3 : 1,
       maxLines: multiline ? 8 : 1,
     );

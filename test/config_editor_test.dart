@@ -381,6 +381,65 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  group('Nginx configuration', () {
+    const nginx = 'custom_nginx_configuration';
+    const spa = {
+      'build_pack': 'railpack',
+      'settings': {'is_static': true, 'is_spa': true},
+      nginx: 'server { listen 80; }',
+    };
+    String text(WidgetTester tester) =>
+        tester.widget<EditableText>(input(nginx)).controller.text;
+
+    testWidgets('is sent encoded', (tester) async {
+      await pumpEditor(tester, raw: spa);
+      await tester.enterText(input(nginx), 'server {}');
+      await tapSave(tester);
+      expect(jsonDecode(patches().single.body), {
+        nginx: base64Encode(utf8.encode('server {}')),
+      });
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('can be emptied to get the default', (tester) async {
+      await pumpEditor(tester, raw: spa);
+      await tester.enterText(input(nginx), '');
+      await tapSave(tester);
+      expect(jsonDecode(patches().single.body), {nginx: null});
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('goes with the site type it was made for', (tester) async {
+      await pumpEditor(tester, raw: spa);
+      const spaLabel = 'SPA (single-page application)';
+      await pick(tester, spaLabel, 'Static');
+      expect(text(tester), isEmpty);
+      await pick(tester, 'Static', spaLabel);
+      expect(text(tester), 'server { listen 80; }');
+
+      // Also when the field is gone with the new site type.
+      await pick(tester, spaLabel, 'Dynamic');
+      expect(input(nginx), findsNothing);
+      await tapSave(tester);
+      final body = jsonDecode(patches().single.body) as Map;
+      expect(body.containsKey(nginx), isTrue);
+      expect(body[nginx], isNull);
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('says when the token may not read it', (tester) async {
+      await pumpEditor(tester, raw: {...spa}..remove(nginx));
+      expect(find.textContaining('no read:sensitive'), findsOneWidget);
+    });
+
+    testWidgets('is only for static sites', (tester) async {
+      await pumpEditor(tester, raw: {'build_pack': 'railpack', nginx: 'x'});
+      expect(input(nginx), findsNothing);
+      await pumpEditor(tester, raw: {'build_pack': 'static', nginx: 'x'});
+      expect(input(nginx), findsOneWidget);
+    });
+  });
+
   Future<void> setDomain(
     WidgetTester tester,
     String service, {

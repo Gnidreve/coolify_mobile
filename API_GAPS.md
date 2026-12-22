@@ -38,7 +38,7 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 | Gap | In the app |
 |---|---|
 | **Emptying encoded fields.** `custom_labels` and the database configurations (`postgres_conf`, `redis_conf`, …) must be valid base64, which rejects an empty value and `null`. | Says that the field cannot be emptied |
-| **SPA switch.** The web UI rewrites the Nginx configuration when "SPA" changes. The API only stores the flag, and a saved configuration still wins at deployment. | Routing can stay wrong until the configuration is changed too |
+| **SPA switch.** The web UI rewrites the Nginx configuration when "SPA" changes. The API only stores the flag, and a saved configuration still wins at deployment. | Empties the configuration when the site type changes, so the default for the new type applies |
 | **Reloading the Compose file.** Coolify loads it when the application is created. No endpoint reads it from the repository again; the web UI has a button for it. | Missing |
 | **Undeployed changes.** The web UI shows that the saved configuration differs from the running one. The API does not tell. | Missing |
 | **Deployment history of all applications.** `GET /deployments` only has queued and running ones. The history exists per application. | The dashboard sends one request per application |
@@ -85,9 +85,8 @@ The API can do this, but `openapi.json` does not say so. The generated client in
 | `GET /servers/{uuid}` | `private_key_id` |
 | `GET /applications/{uuid}` | `restart_limit_reached` and `container_present`, which decide between "Deploy" and "Retry deployment" |
 
-## Not a gap: the app could do more
+## Not a gap
 
-Looked like limits of the API at first, but are not:
+Looks like a limit of the API, but is not:
 
-- **Emptying the Nginx configuration:** unlike the other encoded fields, `custom_nginx_configuration` skips the base64 check for `null`. The app still refuses it.
 - **Commands, Compose files and secrets that are empty:** the token lacks `read:sensitive`. That is intended.

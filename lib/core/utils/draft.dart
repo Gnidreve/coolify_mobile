@@ -17,8 +17,8 @@ enum DraftType {
   text,
 
   /// Text the API takes base64 encoded, such as a Dockerfile or a database
-  /// configuration. It is edited as plain text. The API has no way to clear
-  /// it: it refuses both `null` and an empty value.
+  /// configuration. It is edited as plain text. The API refuses both `null`
+  /// and an empty value for most of them, see [DraftField.clearable].
   base64Text,
 
   /// A whole number the user types as text.
@@ -48,12 +48,16 @@ class DraftField {
     this.key,
     this.type, {
     this.blank = Blank.toNull,
+    this.clearable = false,
     String? label,
   }) : _label = label;
 
   final String key;
   final DraftType type;
   final Blank blank;
+
+  /// Only for [DraftType.base64Text]: the API takes `null` to clear it.
+  final bool clearable;
   final String? _label;
 
   /// What an error says about this field; `build_pack` reads "Build strategy".
@@ -174,7 +178,10 @@ class Draft {
         body[field.key] = const <Map<String, dynamic>>[];
         continue;
       }
-      if (text.isEmpty && field.type == DraftType.base64Text && !creating) {
+      if (text.isEmpty &&
+          field.type == DraftType.base64Text &&
+          !field.clearable &&
+          !creating) {
         errors.add(
           DraftError(
             field.key,

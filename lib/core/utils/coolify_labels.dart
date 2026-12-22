@@ -34,6 +34,7 @@ const coolifyLabels = <String, String>{
   'pre_deployment_command_container': 'Container name',
   'post_deployment_command': 'Post-deployment',
   'post_deployment_command_container': 'Container name',
+  'custom_nginx_configuration': 'Custom Nginx configuration',
   'ports_exposes': 'Ports exposes',
   'ports_mappings': 'Port mappings',
   'custom_network_aliases': 'Network aliases',
