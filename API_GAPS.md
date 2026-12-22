@@ -82,12 +82,11 @@ The API can do this, but `openapi.json` does not say so. The generated client in
 | `POST …/storages` | `is_host_file` |
 | `GET /notifications/{channel}` | The response |
 | `GET /servers/{uuid}` | `private_key_id` |
-| `GET /applications/{uuid}` | `restart_limit_reached` |
+| `GET /applications/{uuid}` | `restart_limit_reached` and `container_present`, which decide between "Deploy" and "Retry deployment" |
 
 ## Not a gap: the app could do more
 
 Looked like limits of the API at first, but are not:
 
-- **"Retry deployment"** after too many restarts: `GET /applications/{uuid}` has `restart_limit_reached`.
 - **Emptying the Nginx configuration:** unlike the other encoded fields, `custom_nginx_configuration` skips the base64 check for `null`. The app still refuses it.
 - **Commands, Compose files and secrets that are empty:** the token lacks `read:sensitive`. That is intended.

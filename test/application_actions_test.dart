@@ -1,3 +1,4 @@
+import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/application_action_menu_button.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -32,10 +33,61 @@ void main() {
     );
   });
 
+  test('after too many restarts it offers a retry, as Coolify does', () {
+    expect(
+      applicationActions(
+        status: 'exited:unhealthy',
+        buildPack: 'nixpacks',
+        containerPresent: true,
+        restartLimitReached: true,
+      ),
+      [
+        ApplicationAction.retry,
+        ApplicationAction.retryWithoutCache,
+        ApplicationAction.removeContainer,
+      ],
+    );
+    // Coolify wants all three: exited, the container there, the limit reached.
+    expect(
+      applicationActions(
+        status: 'exited:unhealthy',
+        buildPack: 'nixpacks',
+        containerPresent: false,
+        restartLimitReached: true,
+      ),
+      [ApplicationAction.deploy, ApplicationAction.deployWithoutCache],
+    );
+    expect(
+      applicationActions(
+        status: 'running:healthy',
+        buildPack: 'nixpacks',
+        containerPresent: true,
+        restartLimitReached: true,
+      ),
+      contains(ApplicationAction.redeploy),
+    );
+  });
+
+  test('the retry state is read from the application', () {
+    final details = ApplicationDetails({
+      'uuid': 'a1',
+      'container_present': true,
+      'restart_limit_reached': true,
+    });
+    expect(details.containerPresent, isTrue);
+    expect(details.restartLimitReached, isTrue);
+    expect(ApplicationDetails({'uuid': 'a1'}).containerPresent, isNull);
+    expect(ApplicationDetails({'uuid': 'a1'}).restartLimitReached, isFalse);
+  });
+
   group('menu', () {
     late FakeCoolify coolify;
 
-    Future<void> pumpButton(WidgetTester tester, String status) async {
+    Future<void> pumpButton(
+      WidgetTester tester,
+      String status, {
+      bool retry = false,
+    }) async {
       coolify = FakeCoolify({
         '* /applications/*/*': (_) => FakeCoolify.json({'message': 'Queued.'}),
       });
@@ -51,6 +103,8 @@ void main() {
                     applicationName: 'shop',
                     status: status,
                     buildPack: 'nixpacks',
+                    containerPresent: retry ? true : null,
+                    restartLimitReached: retry,
                   ),
                 ],
               ),
@@ -107,6 +161,20 @@ void main() {
         coolify.requests.single.url.path,
         endsWith('/applications/a1/stop'),
       );
+    });
+
+    testWidgets('a retry without cache deploys with force', (tester) async {
+      await pumpButton(tester, 'exited:unhealthy', retry: true);
+      expect(find.text('Deploy'), findsNothing);
+      expect(find.text('Retry deployment'), findsOneWidget);
+
+      await tester.tap(find.text('Retry deployment (without cache)'));
+      await settle(tester);
+      expect(
+        coolify.requests.single.url.path,
+        endsWith('/applications/a1/start'),
+      );
+      expect(coolify.requests.single.url.queryParameters['force'], 'true');
     });
 
     testWidgets('an exited application deploys', (tester) async {

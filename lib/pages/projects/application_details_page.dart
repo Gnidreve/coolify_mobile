@@ -116,6 +116,8 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                   applicationName: application.name,
                   status: application.application.statusOrEmpty,
                   buildPack: application.application.buildPackName,
+                  containerPresent: application.containerPresent,
+                  restartLimitReached: application.restartLimitReached,
                   onActionCompleted: _load,
                 ),
                 const SizedBox(width: 8),

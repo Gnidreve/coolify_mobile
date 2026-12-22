@@ -10,6 +10,8 @@ import '../design/coolify_widgets.dart';
 enum ApplicationAction {
   deploy,
   deployWithoutCache,
+  retry,
+  retryWithoutCache,
   redeploy,
   redeployWithoutCache,
   restart,
@@ -22,6 +24,8 @@ extension ApplicationActionX on ApplicationAction {
   String get label => switch (this) {
     ApplicationAction.deploy => 'Deploy',
     ApplicationAction.deployWithoutCache => 'Deploy (without cache)',
+    ApplicationAction.retry => 'Retry deployment',
+    ApplicationAction.retryWithoutCache => 'Retry deployment (without cache)',
     ApplicationAction.redeploy => 'Redeploy',
     ApplicationAction.redeployWithoutCache => 'Redeploy (without cache)',
     ApplicationAction.restart => 'Restart',
@@ -30,8 +34,10 @@ extension ApplicationActionX on ApplicationAction {
   };
 
   IconData get icon => switch (this) {
-    ApplicationAction.deploy => LucideIcons.circlePlay,
+    ApplicationAction.deploy ||
+    ApplicationAction.retry => LucideIcons.circlePlay,
     ApplicationAction.deployWithoutCache ||
+    ApplicationAction.retryWithoutCache ||
     ApplicationAction.redeploy ||
     ApplicationAction.redeployWithoutCache => LucideIcons.refreshCw,
     ApplicationAction.restart => LucideIcons.rotateCcw,
@@ -47,6 +53,7 @@ extension ApplicationActionX on ApplicationAction {
   /// The variant of the main action, shown quieter as in Coolify.
   bool get secondary =>
       this == ApplicationAction.deployWithoutCache ||
+      this == ApplicationAction.retryWithoutCache ||
       this == ApplicationAction.redeployWithoutCache;
 }
 
@@ -54,17 +61,24 @@ extension ApplicationActionX on ApplicationAction {
 ///
 /// Mirrors `livewire/project/application/heading.blade.php`: a stopped
 /// (`exited`) application deploys, any other redeploys. Compose applications
-/// have no restart. Swarm servers are not known here, so their variants
+/// have no restart. One that Coolify stopped for restarting too often offers
+/// a retry instead. Swarm servers are not known here, so their variants
 /// ("Update Service") are left out.
 List<ApplicationAction> applicationActions({
   required String status,
   required String buildPack,
+  bool? containerPresent,
+  bool restartLimitReached = false,
 }) {
   if (status.startsWith('exited')) {
-    return const [
-      ApplicationAction.deploy,
-      ApplicationAction.deployWithoutCache,
-      ApplicationAction.removeContainer,
+    final retry = containerPresent == true && restartLimitReached;
+    return [
+      retry ? ApplicationAction.retry : ApplicationAction.deploy,
+      retry
+          ? ApplicationAction.retryWithoutCache
+          : ApplicationAction.deployWithoutCache,
+      // Unknown (null) counts as present, as in Coolify.
+      if (containerPresent != false) ApplicationAction.removeContainer,
     ];
   }
   return [
@@ -82,6 +96,8 @@ class ApplicationActionMenuButton extends StatefulWidget {
     required this.applicationName,
     required this.status,
     required this.buildPack,
+    this.containerPresent,
+    this.restartLimitReached = false,
     this.onActionCompleted,
   });
 
@@ -89,6 +105,12 @@ class ApplicationActionMenuButton extends StatefulWidget {
   final String applicationName;
   final String status;
   final String buildPack;
+
+  /// Whether the container still exists; null when Coolify does not know.
+  final bool? containerPresent;
+
+  /// Coolify stopped the application because it restarted too often.
+  final bool restartLimitReached;
   final Future<void> Function()? onActionCompleted;
 
   @override
@@ -108,6 +130,8 @@ class _ApplicationActionMenuButtonState
       actions: applicationActions(
         status: widget.status,
         buildPack: widget.buildPack,
+        containerPresent: widget.containerPresent,
+        restartLimitReached: widget.restartLimitReached,
       ),
     );
     if (action == null || !mounted) return;
@@ -157,9 +181,13 @@ class _ApplicationActionMenuButtonState
       final uuid = widget.applicationUuid;
       // `force` is Coolify's "without cache".
       final message = switch (action) {
-        ApplicationAction.deploy || ApplicationAction.redeploy =>
-          (await apps.startApplicationByUuid(uuid))?.message,
+        ApplicationAction.deploy ||
+        ApplicationAction.retry ||
+        ApplicationAction.redeploy => (await apps.startApplicationByUuid(
+          uuid,
+        ))?.message,
         ApplicationAction.deployWithoutCache ||
+        ApplicationAction.retryWithoutCache ||
         ApplicationAction.redeployWithoutCache =>
           (await apps.startApplicationByUuid(uuid, force: true))?.message,
         ApplicationAction.restart => (await apps.restartApplicationByUuid(

@@ -36,6 +36,15 @@ class ApplicationDetails {
 
   String get uuid => application.uuidOrEmpty;
   String get name => application.displayName;
+
+  /// Null when Coolify has not looked for the container yet. Not in the spec,
+  /// like [restartLimitReached].
+  bool? get containerPresent => switch (raw['container_present']) {
+    final bool value => value,
+    _ => null,
+  };
+
+  bool get restartLimitReached => raw['restart_limit_reached'] == true;
 }
 
 /// `GET /services/{uuid}`; the spec leaves out the status and the containers.
