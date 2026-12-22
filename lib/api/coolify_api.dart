@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'api_support.dart';
 import 'environment_variables.dart';
 import 'app_models.dart';
+import 'backup_schedules.dart';
 import 'backup_storages.dart';
 import 'notification_settings.dart';
 import 'resource_owner.dart';
@@ -18,6 +19,7 @@ export 'package:coolify_api/api.dart';
 
 export 'api_support.dart';
 export 'app_models.dart';
+export 'backup_schedules.dart';
 export 'backup_storages.dart';
 export 'notification_settings.dart';
 export 'resource_owner.dart';
@@ -225,6 +227,66 @@ class CoolifyApi {
     );
     return list.map(CronExecution.new).toList();
   }
+
+  /// The backup schedules of a database, each with all of its runs. The spec
+  /// describes no response.
+  Future<List<BackupSchedule>> listBackupSchedules(String database) async {
+    final list = await decodeJsonListInBackground(
+      await _owned(_databaseOwner(database), 'GET', 'backups'),
+    );
+    return list.map(BackupSchedule.new).toList();
+  }
+
+  /// The UUID of the new schedule.
+  Future<String> createBackupSchedule(String database, JsonMap body) async {
+    final response = await _owned(
+      _databaseOwner(database),
+      'POST',
+      'backups',
+      body,
+    );
+    return '${decodeJsonObject(response)['uuid']}';
+  }
+
+  /// `backup_now` in [body] starts a run right away.
+  Future<void> updateBackupSchedule(
+    String database,
+    String uuid,
+    JsonMap body,
+  ) async => decodeJsonObject(
+    await _owned(_databaseOwner(database), 'PATCH', 'backups/$uuid', body),
+  );
+
+  /// Also deletes the archives on the server, those on S3 only with
+  /// [deleteS3].
+  Future<void> deleteBackupSchedule(
+    String database,
+    String uuid, {
+    required bool deleteS3,
+  }) async => decodeJsonObject(
+    await _owned(
+      _databaseOwner(database),
+      'DELETE',
+      'backups/$uuid?delete_s3=$deleteS3',
+    ),
+  );
+
+  /// Deletes one run; for the archives see [deleteBackupSchedule].
+  Future<void> deleteBackupExecution(
+    String database,
+    String schedule,
+    String uuid, {
+    required bool deleteS3,
+  }) async => decodeJsonObject(
+    await _owned(
+      _databaseOwner(database),
+      'DELETE',
+      'backups/$schedule/executions/$uuid?delete_s3=$deleteS3',
+    ),
+  );
+
+  static ResourceOwner _databaseOwner(String uuid) =>
+      (kind: OwnerKind.database, uuid: uuid);
 
   // Sent by hand: the generated requests send every field that is not set as
   // `null`, and Coolify refuses fields of another storage type.

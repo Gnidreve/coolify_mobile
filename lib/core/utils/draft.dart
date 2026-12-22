@@ -24,6 +24,9 @@ enum DraftType {
   /// A whole number the user types as text.
   integer,
 
+  /// A number that may have decimals, with a point or a comma.
+  decimal,
+
   /// `true` or `false`.
   boolean,
 
@@ -214,6 +217,15 @@ class Draft {
           if (number == null) {
             errors.add(
               DraftError(field.key, '${field.label} must be a whole number.'),
+            );
+          } else {
+            body[field.key] = number;
+          }
+        case DraftType.decimal:
+          final number = num.tryParse(text.replaceAll(',', '.'));
+          if (number == null || !number.isFinite) {
+            errors.add(
+              DraftError(field.key, '${field.label} must be a number.'),
             );
           } else {
             body[field.key] = number;

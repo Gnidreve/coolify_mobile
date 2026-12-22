@@ -13,7 +13,9 @@ import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
 import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/environment_variables.dart';
 import 'package:coolify_mobile/components/record_list.dart';
+import 'package:coolify_mobile/components/backup_schedules.dart';
 import 'package:coolify_mobile/components/scheduled_tasks.dart';
+import 'package:coolify_mobile/pages/databases/backup_schedule_page.dart';
 import 'package:coolify_mobile/components/storages.dart';
 import 'package:coolify_mobile/pages/scheduled_task_page.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
@@ -678,6 +680,43 @@ void main() {
               {'uuid': 'r2', 'status': 'failed', 'duration': 0.31, 'created_at': ago(72)},
             ]),
           }),
+        );
+    });
+  }
+
+  for (final name in ['list', 'page', 'add']) {
+    testWidgets('backups $name', (tester) async {
+      String ago(int hours) => DateTime.now().toUtc().subtract(Duration(hours: hours, seconds: 5)).toIso8601String();
+      Map<String, Object?> run(String id, int hours, String status, int size, bool? uploaded) => {'uuid': id, 'status': status, 'database_name': 'shop', 'filename': '/data/coolify/backups/$id.dmp', 'size': size, 's3_uploaded': uploaded, 'created_at': ago(hours), 'finished_at': ago(hours)};
+      final schedules = [
+        {
+          'uuid': 'b1', 'enabled': true, 'frequency': 'daily', 'save_s3': true, 'disable_local_backup': false, 'dump_all': false, 'databases_to_backup': 'shop,analytics', 'timeout': 3600, 'missing_backup_notification_days': 2,
+          'database_backup_retention_amount_locally': 7, 'database_backup_retention_days_locally': 0, 'database_backup_retention_max_storage_locally': '0.0000000',
+          'database_backup_retention_amount_s3': 30, 'database_backup_retention_days_s3': 0, 'database_backup_retention_max_storage_s3': '2.5000000',
+          's3_storage_uuids': ['s1'],
+          'executions': [run('r1', 3, 'success', 48234496, true), run('r2', 27, 'success', 47185920, false), run('r3', 51, 'failed', 0, null)],
+        },
+        {'uuid': 'b2', 'enabled': false, 'frequency': '0 */6 * * *', 'save_s3': false, 'executions': <Object?>[]},
+      ];
+      await _shoot(
+          tester,
+          'backups_${name}_dark',
+          () => name == 'page'
+              ? BackupSchedulePage(databaseUuid: 'd1', type: DatabaseServiceType.postgresql, isRunning: true, schedule: BackupSchedule(schedules.first), parentCrumbs: const ['shop-db'])
+              : const ResourceSectionPage(
+                  title: 'Backups',
+                  parentCrumbs: ['shop-db'],
+                  child: BackupSchedulesSection(databaseUuid: 'd1', type: DatabaseServiceType.postgresql, isRunning: true),
+                ),
+          height: name == 'page' ? 2300 : 860,
+          coolify: FakeCoolify({
+            'GET /databases/d1/backups': (_) => FakeCoolify.json(schedules),
+            'GET /s3-storages': (_) => FakeCoolify.json([
+              {'uuid': 's1', 'name': 'Hetzner Object Storage', 'type': 's3', 'is_usable': true},
+              {'uuid': 's2', 'name': 'NAS', 'type': 'sftp', 'is_usable': true},
+            ]),
+          }),
+          then: name == 'add' ? () => tester.tap(find.byKey(const Key('schedule-add'))) : null,
         );
     });
   }

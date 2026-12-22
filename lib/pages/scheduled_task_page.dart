@@ -8,6 +8,7 @@ import '../components/app_page_header.dart';
 import '../components/app_sidebar_drawer.dart';
 import '../components/coolify_scope.dart';
 import '../components/draft_controllers.dart';
+import '../components/frequency_field.dart';
 import '../components/record_dialog.dart';
 import '../components/record_list.dart';
 import '../core/services/app_toast.dart';
@@ -41,7 +42,6 @@ class ScheduledTaskPage extends StatefulWidget {
 }
 
 class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
-  static const _presets = ['hourly', 'daily', 'weekly', 'monthly'];
   static const _pollEvery = Duration(seconds: 3);
   static const _shownAtFirst = 20;
 
@@ -304,22 +304,10 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
             maxLines: 4,
           ),
           gap,
-          _input('frequency', 'Schedule', '0 0 * * * or daily'),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final preset in _presets)
-                ShadButton.outline(
-                  size: ShadButtonSize.sm,
-                  onPressed: () => _controllers['frequency'].text = preset,
-                  child: Text(preset),
-                ),
-            ],
+          FrequencyField(
+            controller: _controllers['frequency'],
+            label: 'Schedule',
           ),
-          const SizedBox(height: 8),
-          const HintText('Runs in the timezone of the server.'),
           if (widget.containers != null ||
               _draft.text('container').isNotEmpty) ...[
             gap,

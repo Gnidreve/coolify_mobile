@@ -70,6 +70,12 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 |---|---|
 | **Checking before saving.** The web UI tests the connection first and saves only when it works. The API can only validate a saved storage. | Saves, then validates. Wrong credentials are saved too, and the storage is "Not usable" until they are fixed |
 | **Resources of a storage.** No endpoint lists the backup schedules that use a storage. | Missing; deleting warns in general terms |
+| **Backups of databases inside a service.** `/databases/{uuid}/backups` only finds standalone databases. | Missing |
+| **Downloading a backup.** | Missing |
+| **Keeping the files of a deleted schedule.** The web UI asks whether to delete the archives on the server. `DELETE …/backups/{uuid}` always deletes them when the server is reachable. | Says so before deleting |
+| **Upload per storage.** With several storages the web UI shows for each one whether the upload worked. The API only has one `s3_uploaded` for all. | Shows "S3" or "S3 failed" |
+| **Cleaning up the history.** "Clean failed backups" and "Clean deleted entries" have no endpoint. | Entries are deleted one by one |
+| **Paging of executions.** `GET …/backups` sends every schedule with every run and its output. | Loads all, shows the first 20 |
 | **SFTP host key.** It cannot be reset after the server got a new one. | Missing |
 
 ## Gaps in the spec
@@ -81,6 +87,7 @@ The API can do this, but `openapi.json` does not say so. The generated client in
 | `POST` and `PATCH …/envs` | `comment`; for applications also `is_buildtime` and `is_runtime` |
 | `PATCH /applications/{uuid}` | `custom_network_aliases`, `custom_nginx_configuration`, `static_image`, `health_check_type`, `health_check_command`, `is_http_basic_auth_enabled`, `http_basic_auth_username`, `http_basic_auth_password` |
 | `POST …/storages` | `is_host_file` |
+| `GET /databases/{uuid}/backups` | The response, described as "very complex" |
 | `GET /notifications/{channel}` | The response |
 | `GET /servers/{uuid}` | `private_key_id` |
 | `GET /applications/{uuid}` | `restart_limit_reached` and `container_present`, which decide between "Deploy" and "Retry deployment" |

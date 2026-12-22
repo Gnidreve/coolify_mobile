@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
+import '../../components/backup_schedules.dart';
 import '../../components/choice_field.dart';
 import '../../components/draft_controllers.dart';
 import '../../components/resource_action_menu_button.dart';
@@ -50,6 +51,14 @@ enum DatabaseServiceType {
     DatabaseServiceType.mysql => 'MySQL',
     DatabaseServiceType.mongodb => 'MongoDB',
     DatabaseServiceType.sqlite => 'SQLite',
+  };
+
+  /// Coolify has no scheduled backups for the key-value stores.
+  bool get hasBackups => switch (this) {
+    DatabaseServiceType.redis ||
+    DatabaseServiceType.keydb ||
+    DatabaseServiceType.dragonfly => false,
+    _ => true,
   };
 
   static DatabaseServiceType? fromApiValue(String value) {
@@ -394,10 +403,12 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                             },
                             options: [
                               for (final section in _DatabaseSection.values)
-                                ShadOption(
-                                  value: section,
-                                  child: Text(section.title),
-                                ),
+                                if (section != _DatabaseSection.backups ||
+                                    widget.serviceType.hasBackups)
+                                  ShadOption(
+                                    value: section,
+                                    child: Text(section.title),
+                                  ),
                             ],
                             selectedOptionBuilder: (context, value) =>
                                 Text(value.title),
@@ -416,6 +427,13 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                                 widget.serviceType == DatabaseServiceType.redis
                                 ? const {'REDIS_PASSWORD', 'REDIS_USERNAME'}
                                 : const {},
+                          )
+                        else if (_section == _DatabaseSection.backups)
+                          BackupSchedulesSection(
+                            databaseUuid: widget.databaseUuid,
+                            type: widget.serviceType,
+                            isRunning: _status.startsWith('running'),
+                            parentCrumbs: [_name],
                           )
                         else if (_section == _DatabaseSection.storage)
                           StoragesSection(
@@ -535,6 +553,7 @@ enum _DatabaseSection {
   general('General'),
   variables('Environment Variables'),
   storage('Persistent Storage'),
+  backups('Backups'),
   limits('Resource Limits'),
   danger('Danger Zone');
 
