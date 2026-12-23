@@ -64,6 +64,16 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
+      # A newer Coolify may change the API. Worth knowing, but no reason to stop.
+      - name: Check the requests against the latest Coolify release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COOLIFY_SPEC=$(gh api repos/coollabsio/coolify/releases/latest --jq .tag_name)
+          export COOLIFY_SPEC
+          flutter test || { echo "::warning::Requests do not match the spec of Coolify $COOLIFY_SPEC"; exit 1; }
+
       - name: Build APK
         env:
           NOTES: ${{ github.event.inputs.notes }}

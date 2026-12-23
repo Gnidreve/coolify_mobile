@@ -24,7 +24,11 @@ void main() {
     network: 'coolify',
   );
 
-  Future<void> pump(WidgetTester tester, ApplicationCreateType type) async {
+  Future<void> pump(
+    WidgetTester tester,
+    ApplicationCreateType type, {
+    ApplicationSource source = const ApplicationSource(),
+  }) async {
     coolify.requests.clear();
     tester.view.physicalSize = const Size(1080, 12000);
     tester.view.devicePixelRatio = 3;
@@ -40,6 +44,7 @@ void main() {
             projectName: 'shop',
             environment: Environment(uuid: 'e1', name: 'production'),
             placement: placement,
+            source: source,
           ),
         ),
       ),
@@ -95,6 +100,33 @@ void main() {
     });
     await finish(tester);
   });
+
+  for (final (type, source, repository, expected) in const [
+    (
+      ApplicationCreateType.privateDeployKey,
+      ApplicationSource(privateKeyUuid: 'k1'),
+      'git@github.com:a/b.git',
+      {'private_key_uuid': 'k1'},
+    ),
+    (
+      ApplicationCreateType.privateGiteaApp,
+      ApplicationSource(giteaAppUuid: 'g1'),
+      'a/b',
+      {'gitea_app_uuid': 'g1'},
+    ),
+  ]) {
+    testWidgets('${type.name} sends its source', (tester) async {
+      await pump(tester, type, source: source);
+      await tester.enterText(input('git_repository'), repository);
+      await tapCreate(tester);
+      expect(sentBody(), containsPair('git_repository', repository));
+      expect(
+        sentBody(),
+        containsPair(expected.keys.single, expected.values.single),
+      );
+      await finish(tester);
+    });
+  }
 
   testWidgets('a link to a folder fills in branch and base directory', (
     tester,

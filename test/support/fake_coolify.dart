@@ -8,6 +8,8 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'api_contract.dart';
+
 /// Answers one request of a [FakeCoolify]. [FakeCoolify.json] builds the usual
 /// reply.
 typedef FakeRoute = FutureOr<http.Response> Function(http.Request request);
@@ -16,7 +18,8 @@ typedef FakeRoute = FutureOr<http.Response> Function(http.Request request);
 ///
 /// Routes are written the way the API documents them (`GET /servers/*`,
 /// `*` stands for one path segment). Everything that reaches it is recorded,
-/// so a test can assert on the exact request body the app sent.
+/// so a test can assert on the exact request body the app sent. Every request
+/// is also checked against Coolify's published spec; see [ApiContract].
 ///
 ///   final coolify = FakeCoolify({
 ///     'GET /servers': (_) => FakeCoolify.json([{'uuid': 's1'}]),
@@ -25,8 +28,14 @@ typedef FakeRoute = FutureOr<http.Response> Function(http.Request request);
 class FakeCoolify {
   /// [fallback] answers what no route does, instead of a 404; screenshots use
   /// it for pages whose data does not matter.
-  FakeCoolify([Map<String, FakeRoute> routes = const {}, this.fallback])
-    : _routes = {...routes};
+  FakeCoolify([
+    Map<String, FakeRoute> routes = const {},
+    this.fallback,
+    this.checksContract = true,
+  ]) : _routes = {...routes};
+
+  /// Off for a test that sends what the app never would.
+  final bool checksContract;
 
   final FakeRoute? fallback;
 
@@ -86,6 +95,7 @@ class FakeCoolify {
 
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
+    if (checksContract) ApiContract.current?.check(request);
     for (final entry in _routes.entries) {
       if (_matches(entry.key, request)) return entry.value(request);
     }

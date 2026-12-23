@@ -7,9 +7,13 @@ void main() {
   // The client refuses fields that the spec does not have. That showed only
   // when someone saved such a field.
   test('every field of the settings pages can be saved', () async {
-    final coolify = FakeCoolify({
-      '* /applications/a1': (_) => FakeCoolify.json({'uuid': 'a1'}),
-    });
+    final coolify = FakeCoolify(
+      {
+        '* /applications/a1': (_) => FakeCoolify.json({'uuid': 'a1'}),
+      },
+      null,
+      false,
+    );
     final api = coolify.api;
     final groups = [
       ...ApplicationConfigSchema.generalGroups,

@@ -56,7 +56,7 @@ class KeysTokensPageState extends State<KeysTokensPage> {
 
   Future<void> _openEditor({String? uuid}) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => _PrivateKeyEditorPage(uuid: uuid)),
+      MaterialPageRoute(builder: (_) => PrivateKeyEditorPage(uuid: uuid)),
     );
 
     if (changed == true) {
@@ -144,18 +144,18 @@ class KeysTokensPageState extends State<KeysTokensPage> {
   }
 }
 
-class _PrivateKeyEditorPage extends StatefulWidget {
-  const _PrivateKeyEditorPage({this.uuid});
+class PrivateKeyEditorPage extends StatefulWidget {
+  const PrivateKeyEditorPage({super.key, this.uuid});
 
   final String? uuid;
 
   bool get isEditing => uuid != null;
 
   @override
-  State<_PrivateKeyEditorPage> createState() => _PrivateKeyEditorPageState();
+  State<PrivateKeyEditorPage> createState() => _PrivateKeyEditorPageState();
 }
 
-class _PrivateKeyEditorPageState extends State<_PrivateKeyEditorPage> {
+class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _privateKeyController = TextEditingController();

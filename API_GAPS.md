@@ -38,6 +38,7 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 | Gap | In the app |
 |---|---|
 | **Emptying encoded fields.** `custom_labels` and the database configurations (`postgres_conf`, `redis_conf`, …) must be valid base64, which rejects an empty value and `null`. | Says that the field cannot be emptied |
+| **Emptying other fields.** `limits_cpuset` and the containers of the pre- and post-deployment command can be emptied in the web UI. The API refuses `null` there, as for limits, health checks and Git fields, which always need a value. | Says that the field must not be empty |
 | **SPA switch.** The web UI rewrites the Nginx configuration when "SPA" changes. The API only stores the flag, and a saved configuration still wins at deployment. | Empties the configuration when the site type changes, so the default for the new type applies |
 | **Reloading the Compose file.** Coolify loads it when the application is created. No endpoint reads it from the repository again; the web UI has a button for it. | Missing |
 | **Undeployed changes.** The web UI shows that the saved configuration differs from the running one. The API does not tell. | Missing |
@@ -80,6 +81,8 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 
 ## Gaps in the spec
 
+The tests check every request against the published spec. What it gets wrong is listed for them in `test/support/api_spec_gaps.dart`, and `test/api_contract_test.dart` fails when Coolify has closed one.
+
 The API can do this, but `openapi.json` does not say so. The generated client in `packages/coolify_api` cannot be used there, so `lib/api/coolify_api.dart` sends or reads the request by hand.
 
 | Endpoint | Missing in the spec |
@@ -87,6 +90,9 @@ The API can do this, but `openapi.json` does not say so. The generated client in
 | `POST` and `PATCH …/envs` | `comment`; for applications also `is_buildtime` and `is_runtime` |
 | `PATCH /applications/{uuid}` | `custom_network_aliases`, `custom_nginx_configuration`, `static_image`, `health_check_type`, `health_check_command`, `is_http_basic_auth_enabled`, `http_basic_auth_username`, `http_basic_auth_password` |
 | `POST …/storages` | `is_host_file` |
+| `PATCH …/envs` | That `value` may be left out |
+| `PATCH` of applications, databases and servers | Which fields may be `null`, such as `description` |
+| `PATCH /notifications/{channel}` | The request body |
 | `GET /databases/{uuid}/backups` | The response, described as "very complex" |
 | `GET /notifications/{channel}` | The response |
 | `GET /servers/{uuid}` | `private_key_id` |
