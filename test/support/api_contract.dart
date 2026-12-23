@@ -14,7 +14,7 @@ class ApiContract {
 
   /// The Coolify release whose spec the tests use. `COOLIFY_SPEC` overrides
   /// it with another tag or a branch such as `next`.
-  static const defaultVersion = 'v4.7.12';
+  static const defaultVersion = 'v4.7.13';
 
   /// Set by `flutter_test_config.dart`; without one nothing is checked.
   static ApiContract? current;
