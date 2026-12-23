@@ -444,6 +444,28 @@ void main() {
     testWidgets('dashboard $mode', (tester) async {
       await _shoot(tester, 'dashboard_$mode', () => page('Dashboard', const DashboardPage()), dark: dark);
     });
+    testWidgets('dashboard loading $mode', (tester) async {
+      final hold = Completer<void>();
+      await _shoot(
+        tester,
+        'dashboard_loading_$mode',
+        () => page('Dashboard', const DashboardPage()),
+        dark: dark,
+        coolify: FakeCoolify({
+          'GET /deployments': (_) => FakeCoolify.json([
+            {
+              ..._deployment('d3', 'in_progress', const Duration(minutes: 3), 'Tune the scheduler'),
+              'application_name': 'timing-lab',
+            },
+          ]),
+          'GET /applications': (_) async {
+            await hold.future;
+            return FakeCoolify.json([]);
+          },
+        }),
+      );
+      hold.complete();
+    });
     testWidgets('projects $mode', (tester) async {
       await _shoot(tester, 'projects_$mode', () => page('Projects', const ProjectsPage()), dark: dark);
     });

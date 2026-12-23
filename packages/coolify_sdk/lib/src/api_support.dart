@@ -58,7 +58,13 @@ String apiErrorMessage(Object error) {
 }
 
 /// Decodes a list response by hand, optionally unwrapping `{wrapperKey: [...]}`.
-List<JsonMap> decodeJsonList(http.Response response, {String? wrapperKey}) {
+/// With [keyed] the list may also come as an object with its indexes as keys,
+/// which is what Laravel makes of a sorted collection.
+List<JsonMap> decodeJsonList(
+  http.Response response, {
+  String? wrapperKey,
+  bool keyed = false,
+}) {
   _throwIfFailed(response);
   final body = jsonDecode(utf8.decode(response.bodyBytes));
   final list = switch (body) {
@@ -66,6 +72,8 @@ List<JsonMap> decodeJsonList(http.Response response, {String? wrapperKey}) {
     Map() when wrapperKey != null && body[wrapperKey] is List =>
       body[wrapperKey] as List,
     Map() when body['data'] is List => body['data'] as List,
+    Map() when keyed && body.keys.every((k) => int.tryParse('$k') != null) =>
+      body.values.toList(),
     _ => throw ApiException(response.statusCode, 'Unexpected API response.'),
   };
   return list.whereType<Map>().map((e) => JsonMap.from(e)).toList();
@@ -81,6 +89,7 @@ Future<List<JsonMap>> decodeJsonListInBackground(
   http.Response response, {
   String? wrapperKey,
   Set<String> dropKeys = const {},
+  bool keyed = false,
 }) async {
   _throwIfFailed(response);
   final bytes = response.bodyBytes;
@@ -90,6 +99,7 @@ Future<List<JsonMap>> decodeJsonListInBackground(
     final list = decodeJsonList(
       http.Response.bytes(bytes, status),
       wrapperKey: wrapperKey,
+      keyed: keyed,
     );
     for (final item in list) {
       dropKeys.forEach(item.remove);

@@ -479,6 +479,20 @@ class CoolifyApi {
     return decodeJsonObject(response);
   }
 
+  /// `GET /deployments`: the queued and running deployments of all
+  /// applications, without their logs.
+  Future<List<ApplicationDeploymentQueue>> listActiveDeployments() async {
+    final decoded = await decodeJsonListInBackground(
+      await deployments.listDeploymentsWithHttpInfo(),
+      dropKeys: const {'logs'},
+      keyed: true,
+    );
+    return decoded
+        .map(ApplicationDeploymentQueue.fromJson)
+        .whereType<ApplicationDeploymentQueue>()
+        .toList();
+  }
+
   /// `GET /deployments/applications/{uuid}`. The response is wrapped
   /// (`{count, deployments}`) in a way the spec does not describe.
   Future<List<ApplicationDeploymentQueue>> listApplicationDeployments(

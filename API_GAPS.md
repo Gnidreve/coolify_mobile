@@ -42,7 +42,7 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 | **SPA switch.** The web UI rewrites the Nginx configuration when "SPA" changes. The API only stores the flag, and a saved configuration still wins at deployment. | Empties the configuration when the site type changes, so the default for the new type applies |
 | **Reloading the Compose file.** Coolify loads it when the application is created. No endpoint reads it from the repository again; the web UI has a button for it. | Missing |
 | **Undeployed changes.** The web UI shows that the saved configuration differs from the running one. The API does not tell. | Missing |
-| **Deployment history of all applications.** `GET /deployments` only has queued and running ones. The history exists per application. | The dashboard sends one request per application |
+| **Deployment history of all applications.** `GET /deployments` only has queued and running ones. The history exists per application. | The dashboard shows the running ones at once and fills in the rest with one request per application |
 | **Resource counts of an environment.** `GET /projects/{uuid}/environments` has only id, name and UUID. | Loads all of `GET /resources` and counts |
 
 ## Environment variables

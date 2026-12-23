@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -123,5 +126,161 @@ void main() {
           .where((u) => u.path.contains('/deployments/applications/')),
       everyElement(predicate<Uri>((u) => u.queryParameters['take'] == '5')),
     );
+  });
+
+  Future<void> show(WidgetTester tester, FakeCoolify coolify) =>
+      tester.pumpWidget(
+        coolify.scope(
+          ShadApp(
+            theme: buildLightTheme(),
+            home: const Scaffold(body: DashboardPage()),
+          ),
+        ),
+      );
+
+  Future<void> answers(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  Map<String, dynamic> active(String uuid, String status, Duration age) => {
+    ...deployment(uuid, status, now.subtract(age), 'message $uuid'),
+    'application_name': 'web',
+  };
+
+  int skeletons(WidgetTester tester) =>
+      tester.widgetList(find.byType(CoolSkeleton)).length ~/ 4;
+
+  group('fills in step by step', () {
+    late Completer<void> applications, a1, a2;
+    late FakeCoolify coolify;
+
+    setUp(() {
+      applications = Completer();
+      a1 = Completer();
+      a2 = Completer();
+      coolify = FakeCoolify({
+        // An object, as Coolify sends it when the sort moved an entry.
+        'GET /deployments': (_) => FakeCoolify.json({
+          '1': active('r1', 'in_progress', const Duration(minutes: 2)),
+          '0': active('r2', 'queued', const Duration(minutes: 1)),
+        }),
+        'GET /applications': (_) async {
+          await applications.future;
+          return FakeCoolify.json([
+            {'uuid': 'a1', 'name': 'web'},
+            {'uuid': 'a2', 'name': 'api'},
+          ]);
+        },
+        'GET /deployments/applications/a1': (_) async {
+          await a1.future;
+          return FakeCoolify.json({
+            'deployments': [
+              active('r1', 'finished', const Duration(minutes: 2)),
+              active('r2', 'queued', const Duration(minutes: 1)),
+              active('h1', 'finished', const Duration(hours: 3)),
+            ],
+          });
+        },
+        'GET /deployments/applications/a2': (_) async {
+          await a2.future;
+          return FakeCoolify.json({
+            'deployments': [active('h2', 'failed', const Duration(hours: 1))],
+          });
+        },
+      });
+    });
+
+    testWidgets('running ones first, then each application', (tester) async {
+      await show(tester, coolify);
+      expect(find.text('Deployments'), findsOneWidget);
+      expect(skeletons(tester), 5);
+
+      await answers(tester);
+      expect(find.text('message r1'), findsOneWidget);
+      expect(find.text('message r2'), findsOneWidget);
+      expect(find.text('In Progress'), findsOneWidget);
+      expect(skeletons(tester), 3);
+      final row = tester.getSize(find.byKey(const ValueKey('r1'))).height;
+      final well = tester.getSize(find.byType(CoolWell)).height;
+
+      applications.complete();
+      a1.complete();
+      await answers(tester);
+      await answers(tester);
+      // The history knew more than the list of running ones.
+      expect(find.text('In Progress'), findsNothing);
+      expect(find.text('message r1'), findsOneWidget);
+      expect(find.text('message h1'), findsOneWidget);
+      expect(skeletons(tester), 2);
+      // A row takes exactly the place of its skeleton.
+      expect(tester.getSize(find.byType(CoolWell)).height, well);
+      expect(row, greaterThan(56));
+
+      a2.complete();
+      await answers(tester);
+      await tester.pumpAndSettle();
+      expect(skeletons(tester), 0);
+      final positions = [
+        for (final id in ['r2', 'r1', 'h2', 'h1'])
+          tester.getTopLeft(find.text('message $id')).dy,
+      ];
+      expect(positions, [...positions]..sort());
+    });
+
+    testWidgets('a reload keeps the rows', (tester) async {
+      applications.complete();
+      a1.complete();
+      a2.complete();
+      await show(tester, coolify);
+      await answers(tester);
+      await answers(tester);
+      expect(skeletons(tester), 0);
+
+      final hold = Completer<void>();
+      coolify.on('GET /applications', (_) async {
+        await hold.future;
+        return FakeCoolify.json([
+          {'uuid': 'a2', 'name': 'api'},
+        ]);
+      });
+      coolify.on('GET /deployments', (_) => FakeCoolify.json([]));
+      await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+      await tester.pump(const Duration(seconds: 1));
+      await answers(tester);
+      expect(find.text('message h1'), findsOneWidget);
+
+      hold.complete();
+      await answers(tester);
+      await answers(tester);
+      await tester.pumpAndSettle();
+      // Gone on the server, so gone here once everything answered.
+      expect(find.text('message h1'), findsNothing);
+      expect(find.text('message h2'), findsOneWidget);
+    });
+
+    testWidgets('works without the list of running ones', (tester) async {
+      coolify.on('GET /deployments', (_) => FakeCoolify.json({}, 500));
+      applications.complete();
+      a1.complete();
+      a2.complete();
+      await show(tester, coolify);
+      await answers(tester);
+      await answers(tester);
+      expect(find.text('message h2'), findsOneWidget);
+      expect(skeletons(tester), 0);
+    });
+
+    testWidgets('no deployments at all', (tester) async {
+      coolify.on('GET /deployments', (_) => FakeCoolify.json([]));
+      coolify.on('GET /applications', (_) => FakeCoolify.json([]));
+      await show(tester, coolify);
+      expect(find.text('No deployments yet'), findsNothing);
+      await answers(tester);
+      await answers(tester);
+      expect(find.text('No deployments yet'), findsOneWidget);
+    });
   });
 }
