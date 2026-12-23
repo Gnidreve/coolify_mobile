@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
+import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
 
@@ -12,7 +13,9 @@ class DeleteOptions {
   bool networks = true;
   bool configurations = true;
   bool dockerCleanup = true;
-  bool backups = false;
+
+  /// Null where Coolify does not ask.
+  bool? backups = false;
 }
 
 /// Deletes an application, database or service after Coolify's questions.
@@ -97,11 +100,17 @@ class _DeleteDialog extends StatefulWidget {
 
 class _DeleteDialogState extends State<_DeleteDialog> {
   final _options = DeleteOptions();
+
+  /// Before, storage backups always went with the resource.
+  late final bool _asksForBackups = CoolifyScope.of(
+    context,
+  ).server.takes('DELETE', '/${widget.kind}s/{}', '?delete_backups');
   final _name = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    if (!_asksForBackups) _options.backups = null;
     _name.addListener(() => setState(() {}));
   }
 
@@ -171,12 +180,26 @@ class _DeleteDialogState extends State<_DeleteDialog> {
                 _options.dockerCleanup,
                 (value) => _options.dockerCleanup = value,
               ),
-              _option(
-                'Permanently delete all database and storage backups of this '
-                'resource, on the server and on S3.',
-                _options.backups,
-                (value) => _options.backups = value,
-              ),
+              if (_options.backups case final backups?)
+                _option(
+                  'Permanently delete all database and storage backups of this '
+                  'resource, on the server and on S3.',
+                  backups,
+                  (value) => _options.backups = value,
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'This version of Coolify always deletes the storage '
+                    'backups of this resource too, on the server and on S3.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: CoolifyTokens.of(context).warning,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 4),
               ShadInputFormField(
                 id: 'confirm_name',

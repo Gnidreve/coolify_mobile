@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
 import '../../design/coolify_widgets.dart';
+import '../../components/newer_server_hint.dart';
 import '../../components/state_views.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
@@ -123,6 +124,7 @@ class _DashboardPageState extends State<DashboardPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          const NewerServerHint(),
           const CoolPageTitle(
             title: 'Deployments',
             summary: 'Most recent deployments',

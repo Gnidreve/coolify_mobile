@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../api/notification_settings.dart';
+import '../api/coolify_api.dart';
 import '../core/services/push_target.dart';
 import '../pages/databases/database_form_page.dart';
 import '../pages/notifications/index.dart';

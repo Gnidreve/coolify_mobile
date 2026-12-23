@@ -421,13 +421,13 @@ void main() {
 
   testWidgets('sidebar dark', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    AppShellService.instance.instanceInfo = const InstanceInfo(version: '4.7.12', teamName: 'Root Team');
+    AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.7.12')), teamName: 'Root Team');
     await _shoot(tester, 'sidebar_dark', () => const Scaffold(body: AppSidebarDrawer()));
   });
 
   testWidgets('sidebar integrations light', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    AppShellService.instance.instanceInfo = const InstanceInfo(version: '4.7.12', teamName: 'Root Team');
+    AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.7.12')), teamName: 'Root Team');
     await _shoot(tester, 'sidebar_integrations_light', () => const Scaffold(body: AppSidebarDrawer()), dark: false, then: () async {
       await tester.tap(find.text('Integrations'));
       await tester.pumpAndSettle();
@@ -448,6 +448,23 @@ void main() {
       await _shoot(tester, 'projects_$mode', () => page('Projects', const ProjectsPage()), dark: dark);
     });
   }
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    testWidgets('newer server $mode', (tester) async {
+      await tester.runAsync(PreferencesService.instance.init);
+      AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.9.0')));
+      addTearDown(() => AppShellService.instance.instanceInfo = const InstanceInfo());
+      await _shoot(tester, 'newer_server_$mode', () => page('Dashboard', const DashboardPage()), dark: dark);
+    });
+  }
+  testWidgets('delete on an old server dark', (tester) async {
+    await _shoot(tester, 'delete_old_server_dark', () => Scaffold(
+      body: ApplicationConfigDangerZonePage(application: ApplicationDetails({'uuid': 'a1', 'name': 'web'}), onDeleted: () {}),
+    ), coolify: FakeCoolify(const {}, null, true, '4.6.0'), then: () async {
+      await tester.tap(find.byType(ShadButton));
+      await tester.pumpAndSettle();
+    });
+  });
   testWidgets('storages dark', (tester) async {
     await _shoot(tester, 'storages_dark', () => page('Storage', const BackupStoragesPage()));
   });

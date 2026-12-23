@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:coolify_mobile/api/notification_settings.dart';
+import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';

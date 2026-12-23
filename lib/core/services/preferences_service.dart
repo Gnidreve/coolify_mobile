@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract final class PreferencesKeys {
   static const String themeMode = 'theme_mode';
   static const String envSeeded = 'env_seeded';
+  static const String newerServerSeen = 'newer_server_seen';
 }
 
 class PreferencesService {
@@ -34,6 +35,13 @@ class PreferencesService {
     };
     return _prefs.setString(PreferencesKeys.themeMode, value);
   }
+
+  /// The version of a server newer than the app whose hint was dismissed.
+  String? newerServerSeen() =>
+      _prefs.getString(PreferencesKeys.newerServerSeen);
+
+  Future<void> setNewerServerSeen(String version) =>
+      _prefs.setString(PreferencesKeys.newerServerSeen, version);
 
   bool isEnvSeeded() => _prefs.getBool(PreferencesKeys.envSeeded) ?? false;
 

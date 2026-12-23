@@ -43,6 +43,8 @@ class ApplicationConfigSectionEditor extends StatefulWidget {
 
 class _ApplicationConfigSectionEditorState
     extends State<ApplicationConfigSectionEditor> {
+  /// Without the settings the connected Coolify does not have yet.
+  late final List<ApplicationConfigFieldDefinition> _fields;
   late ApplicationDetails _application;
   late final Draft _draft;
   late final DraftControllers _controllers;
@@ -82,9 +84,14 @@ class _ApplicationConfigSectionEditorState
   @override
   void initState() {
     super.initState();
+    final server = CoolifyScope.of(context).server;
+    _fields = [
+      for (final field in widget._effectiveFields)
+        if (server.takes('PATCH', '/applications/{}', field.key)) field,
+    ];
     _application = widget.application;
     _draft = Draft([
-      for (final field in widget._effectiveFields)
+      for (final field in _fields)
         if (field.editable && !field.hidden) _draftField(field),
     ]);
     _controllers = DraftControllers(_draft);
@@ -114,7 +121,7 @@ class _ApplicationConfigSectionEditorState
     _portBeforeStatic = null;
     _nginxBeforeSwitch = null;
     _draft.load({
-      for (final field in widget._effectiveFields)
+      for (final field in _fields)
         if (_draft.has(field.key))
           field.key: field.type == ApplicationConfigFieldType.boolean
               ? ApplicationConfigSchema.readBool(field, raw)
@@ -294,7 +301,7 @@ class _ApplicationConfigSectionEditorState
   @override
   Widget build(BuildContext context) {
     final build = _build;
-    final allVisible = widget._effectiveFields
+    final allVisible = _fields
         .where((f) => f.editable && !f.hidden && build.shows(f.key))
         .toSet();
 

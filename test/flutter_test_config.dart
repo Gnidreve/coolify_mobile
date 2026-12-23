@@ -16,6 +16,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   setUp(CredentialsService.instance.resetCache);
   // Loaded here: inside of a widget test there is no network.
   final contract = ApiContract.current = await ApiContract.load();
+  await ApiContract.loadReleases();
   tearDown(
     () => expect(
       contract.takeViolations(),

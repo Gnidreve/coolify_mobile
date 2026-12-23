@@ -9,7 +9,7 @@ A Flutter mobile app for managing your [Coolify](https://coolify.io) self-hostin
 ## Requirements
 
 - Flutter SDK `^3.11.0`
-- A running Coolify instance with API access enabled
+- A running Coolify instance (4.4.0 or newer) with API access enabled
 - Your Coolify API token ([how to get one](https://coolify.io/docs/api-reference/api/))
 
 ---
@@ -83,13 +83,23 @@ lib/
 ### API client
 
 The Coolify API client is **generated** from the OpenAPI spec in `openapi.yaml`
-(`packages/coolify_api`, committed). `lib/api/coolify_api.dart` wires it to one instance:
+(`packages/coolify_api`, committed). `packages/coolify_sdk` wires it to one instance:
 
 ```dart
-final coolify = CoolifyApi(baseUrl: '...', apiToken: '...');
+final coolify = await CoolifyApi.connect(baseUrl: '...', apiToken: '...');
 await coolify.applications.listApplications();
 await coolify.projects.getEnvironments(projectUuid);
 await coolify.applications.startApplicationByUuid(uuid);
+```
+
+The SDK asks the server for its version when it connects and adapts to it: the app hides what that
+version does not have, and a request it would not understand is not sent. The table behind that is
+generated too. **When Coolify has a new release**, run this and the tests, which check every request
+of the app against the spec of every known release:
+
+```bash
+python3 tool/update_api_versions.py
+flutter test
 ```
 
 All 334 operations of the spec are available. Regenerate after updating the spec (needs Java 11+,

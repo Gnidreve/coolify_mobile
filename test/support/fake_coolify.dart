@@ -32,7 +32,11 @@ class FakeCoolify {
     Map<String, FakeRoute> routes = const {},
     this.fallback,
     this.checksContract = true,
+    this.version,
   ]) : _routes = {...routes};
+
+  /// The Coolify it runs, such as `4.4.0`; the newest known one without it.
+  final String? version;
 
   /// Off for a test that sends what the app never would.
   final bool checksContract;
@@ -61,6 +65,7 @@ class FakeCoolify {
     baseUrl: baseUrl,
     apiToken: 'token',
     httpClient: httpClient,
+    version: version == null ? null : CoolifyVersion.parse(version!),
   );
 
   late final CoolifyConnection connection = CoolifyConnection.fixed(api);
@@ -95,7 +100,16 @@ class FakeCoolify {
 
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
-    if (checksContract) ApiContract.current?.check(request);
+    final current = ApiContract.current;
+    if (checksContract && current != null) {
+      if (version case final version?) {
+        current.checkAgainst(ApiContract.release(version), request);
+      } else {
+        current
+          ..check(request)
+          ..checkReleases(request);
+      }
+    }
     for (final entry in _routes.entries) {
       if (_matches(entry.key, request)) return entry.value(request);
     }

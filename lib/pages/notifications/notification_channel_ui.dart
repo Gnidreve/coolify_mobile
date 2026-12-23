@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../api/notification_settings.dart';
+import '../../api/coolify_api.dart';
 
 /// Lucide has no brand logos, so Discord, Telegram, Slack and Pushover get a
 /// stand-in that hints at what they are.

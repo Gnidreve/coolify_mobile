@@ -233,6 +233,13 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
     }
   }
 
+  /// An older Coolify wants the key again with every change.
+  bool get _needsKey =>
+      !widget.isEditing ||
+      CoolifyScope.of(
+        context,
+      ).server.requires('PATCH', '/security/keys/{}', 'private_key');
+
   Future<void> _save() async {
     if (_saving || !_isDirty) return;
 
@@ -240,7 +247,7 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
     final description = _descriptionController.text.trim();
     final privateKey = _privateKeyController.text.trim();
 
-    if (name.isEmpty || (!widget.isEditing && privateKey.isEmpty)) {
+    if (name.isEmpty || (_needsKey && privateKey.isEmpty)) {
       AppToast.error(
         context,
         'Name and private key are required.',
@@ -338,14 +345,17 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
                               ? 'Replace private key'
                               : 'Private key',
                           description: widget.isEditing
-                              ? 'Coolify never sends the key back. Leave '
-                                    'empty to keep the current one.'
+                              ? _needsKey
+                                    ? 'This version of Coolify needs the key '
+                                          'again to save any change.'
+                                    : 'Coolify never sends the key back. Leave '
+                                          'empty to keep the current one.'
                               : null,
                           child: ShadInputFormField(
                             id: 'private_key',
                             controller: _privateKeyController,
                             placeholder: Text(
-                              widget.isEditing
+                              !_needsKey
                                   ? 'Leave empty to keep unchanged'
                                   : 'Paste the private key',
                             ),

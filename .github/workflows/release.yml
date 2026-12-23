@@ -62,7 +62,16 @@ jobs:
       - run: flutter pub get
 
       - run: flutter analyze --no-fatal-infos
+      # The tests check every request against each Coolify release the SDK knows.
+      - run: python3 tool/update_api_versions.py --specs
+
       - run: flutter test
+
+      # The app then still works, but does not know what is new.
+      - name: Look for a Coolify release the SDK does not know
+        continue-on-error: true
+        run: |
+          python3 tool/update_api_versions.py --check || { echo "::warning::Run tool/update_api_versions.py for the new Coolify release"; exit 1; }
 
       # A newer Coolify may change the API. Worth knowing, but no reason to stop.
       - name: Check the requests against the latest Coolify release

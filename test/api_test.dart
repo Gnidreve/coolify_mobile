@@ -124,24 +124,6 @@ void main() {
     });
 
     test(
-      'isHealthy reads the status code of the plain-text endpoint',
-      () async {
-        expect(
-          await apiWith(
-            MockClient((_) async => http.Response('OK', 200)),
-          ).isHealthy(),
-          isTrue,
-        );
-        expect(
-          await apiWith(
-            MockClient((_) async => http.Response('down', 503)),
-          ).isHealthy(),
-          isFalse,
-        );
-      },
-    );
-
-    test(
       'keeps unknown keys of an application for the config editor',
       () async {
         final api = apiWith(

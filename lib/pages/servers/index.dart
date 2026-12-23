@@ -850,6 +850,8 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
   List<CoolTocSection> _sections() {
     final editing = widget.isEditing;
+    final server = CoolifyScope.of(context).server;
+    bool takes(String field) => server.takes('PATCH', '/servers/{}', field);
     return [
       CoolTocSection(
         title: 'Connection',
@@ -870,31 +872,35 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
               keyboardType: TextInputType.number,
               info: 'SSH connection timeout in seconds (1 to 300).',
             ),
-            _field(
-              'server_timezone',
-              placeholder: 'UTC',
-              info: 'A timezone such as Europe/Berlin.',
-            ),
-            _field(
-              'wildcard_domain',
-              keyboardType: TextInputType.url,
-              placeholder: 'https://example.com',
-              info:
-                  'New applications on this server get a generated domain '
-                  'under it.',
-            ),
-            _field(
-              'public_ipv4',
-              info:
-                  'Public IPv4 address that DNS records of resources on this '
-                  'server point to. Empty uses the server IP.',
-            ),
-            _field(
-              'public_ipv6',
-              info:
-                  'Public IPv6 address that DNS records of resources on this '
-                  'server point to. Empty uses the server IP.',
-            ),
+            if (takes('server_timezone'))
+              _field(
+                'server_timezone',
+                placeholder: 'UTC',
+                info: 'A timezone such as Europe/Berlin.',
+              ),
+            if (takes('wildcard_domain'))
+              _field(
+                'wildcard_domain',
+                keyboardType: TextInputType.url,
+                placeholder: 'https://example.com',
+                info:
+                    'New applications on this server get a generated domain '
+                    'under it.',
+              ),
+            if (takes('public_ipv4'))
+              _field(
+                'public_ipv4',
+                info:
+                    'Public IPv4 address that DNS records of resources on this '
+                    'server point to. Empty uses the server IP.',
+              ),
+            if (takes('public_ipv6'))
+              _field(
+                'public_ipv6',
+                info:
+                    'Public IPv6 address that DNS records of resources on this '
+                    'server point to. Empty uses the server IP.',
+              ),
           ],
           _select(
             'Server role',
@@ -956,18 +962,19 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             ),
           ]),
         ),
-        CoolTocSection(
-          title: 'Backups',
-          child: _fieldsCard('Backups', [
-            _select(
-              'Backup compression CPU',
-              _draft.text('backup_compression_cpu_percentage'),
-              _compressionLevels,
-              (value) => _draft['backup_compression_cpu_percentage'] = value,
-              info: 'Share of the CPU that backup compression may use.',
-            ),
-          ]),
-        ),
+        if (takes('backup_compression_cpu_percentage'))
+          CoolTocSection(
+            title: 'Backups',
+            child: _fieldsCard('Backups', [
+              _select(
+                'Backup compression CPU',
+                _draft.text('backup_compression_cpu_percentage'),
+                _compressionLevels,
+                (value) => _draft['backup_compression_cpu_percentage'] = value,
+                info: 'Share of the CPU that backup compression may use.',
+              ),
+            ]),
+          ),
         CoolTocSection(
           title: 'Builds',
           child: _fieldsCard('Builds', [

@@ -61,6 +61,14 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
   ];
 
   late BackupSchedule _schedule = widget.schedule;
+
+  bool _takes(String field) => CoolifyScope.of(
+    context,
+  ).server.takes('PATCH', '/databases/{}/backups/{}', field);
+
+  /// An older Coolify uploads to one storage only, and does not tell which.
+  late final bool _manyStorages = _takes('s3_storage_uuids');
+  bool get _storageUnknown => !_manyStorages && _schedule.savesToS3;
   late final Draft _draft = Draft([
     const DraftField(
       'frequency',
@@ -84,7 +92,8 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
       label: 'Missing backup alert after',
     ),
     const DraftField('save_s3', DraftType.boolean),
-    const DraftField('disable_local_backup', DraftType.boolean),
+    if (_takes('disable_local_backup'))
+      const DraftField('disable_local_backup', DraftType.boolean),
     for (final (place, fields) in [('Local', _local), ('S3', _s3)])
       for (final (key, label) in fields)
         DraftField(
@@ -199,7 +208,8 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
     final saveS3 = _draft.flag('save_s3');
     final problems = [
       for (final error in changes.errors) error.message,
-      if (saveS3 && _chosen.isEmpty) 'Select an S3 storage.',
+      if (saveS3 && _chosen.isEmpty && !_storageUnknown)
+        'Select an S3 storage.',
     ];
     if (problems.isNotEmpty) {
       AppToast.error(context, problems.join('\n'), title: 'Validation failed');
@@ -212,7 +222,13 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
       ...changes.body,
       // Turning S3 on needs the storages in the same request.
       if (!sameStorages || (saveS3 && _draft.isChanged('save_s3')))
-        's3_storage_uuids': _chosen,
+        if (_manyStorages)
+          's3_storage_uuids': _chosen
+        else if (_chosen.isNotEmpty) ...{
+          // It asks for both together.
+          'save_s3': saveS3,
+          's3_storage_uuid': _chosen.first,
+        },
     };
   }
 
@@ -489,7 +505,9 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
 
   Widget _s3Card() => CoolCard(
     title: 'S3 storage',
-    description: 'Each backup is uploaded to every selected storage.',
+    description: _manyStorages
+        ? 'Each backup is uploaded to every selected storage.'
+        : 'Each backup is uploaded to the selected storage.',
     child: _s3Content(),
   );
 
@@ -525,14 +543,25 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
           'Uploads each backup',
           onChanged: (value) {
             // As Coolify preselects one.
-            if (value && _chosen.isEmpty) _chosen = [storages.first.uuid];
-            if (!value) _draft['disable_local_backup'] = false;
+            if (value && _chosen.isEmpty && !_storageUnknown) {
+              _chosen = [storages.first.uuid];
+            }
+            if (!value && _draft.has('disable_local_backup')) {
+              _draft['disable_local_backup'] = false;
+            }
           },
         ),
         if (enabled) ...[
           const SizedBox(height: 14),
-          const CoolFieldLabel('S3 storages'),
+          CoolFieldLabel(_manyStorages ? 'S3 storages' : 'S3 storage'),
           const SizedBox(height: 8),
+          if (_storageUnknown && _chosen.isEmpty) ...[
+            const HintText(
+              'This version of Coolify does not tell which storage is in use. '
+              'Select one only to change it.',
+            ),
+            const SizedBox(height: 10),
+          ],
           for (final storage in storages)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -541,8 +570,9 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
                 value: _chosen.contains(storage.uuid),
                 onChanged: (value) => setState(() {
                   _chosen = [
-                    for (final uuid in _chosen)
-                      if (uuid != storage.uuid) uuid,
+                    if (_manyStorages)
+                      for (final uuid in _chosen)
+                        if (uuid != storage.uuid) uuid,
                     if (value) storage.uuid,
                   ];
                 }),
@@ -553,17 +583,19 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
                 ),
               ),
             ),
-          const SizedBox(height: 4),
-          ChoiceField<bool>(
-            label: 'Local copy',
-            value: _draft.flag('disable_local_backup'),
-            options: const [
-              (false, 'Keep local backup'),
-              (true, 'Delete after S3 upload'),
-            ],
-            onChanged: (value) =>
-                setState(() => _draft['disable_local_backup'] = value),
-          ),
+          if (_draft.has('disable_local_backup')) ...[
+            const SizedBox(height: 4),
+            ChoiceField<bool>(
+              label: 'Local copy',
+              value: _draft.flag('disable_local_backup'),
+              options: const [
+                (false, 'Keep local backup'),
+                (true, 'Delete after S3 upload'),
+              ],
+              onChanged: (value) =>
+                  setState(() => _draft['disable_local_backup'] = value),
+            ),
+          ],
         ],
       ],
     );

@@ -3,7 +3,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../api/notification_settings.dart';
+import '../api/coolify_api.dart';
 import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/credentials_service.dart';
@@ -242,10 +242,10 @@ class _SidebarHeader extends StatelessWidget {
                 valueListenable:
                     AppShellService.instance.instanceInfoListenable,
                 builder: (context, info, _) {
-                  final version = info.version;
+                  final version = info.server?.version;
                   if (version == null) return const SizedBox.shrink();
                   return Text(
-                    version.startsWith('v') ? version : 'v$version',
+                    'v$version',
                     style: theme.textTheme.small.copyWith(
                       color: theme.colorScheme.mutedForeground,
                     ),

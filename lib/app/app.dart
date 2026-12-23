@@ -7,6 +7,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../components/coolify_scope.dart';
+import '../core/utils/connect_error.dart';
 import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/fcm_client_service.dart';
@@ -167,11 +168,12 @@ class _RootGate extends StatefulWidget {
   State<_RootGate> createState() => _RootGateState();
 }
 
-class _RootGateState extends State<_RootGate> {
+class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
   _GateState _state = _GateState.updateCheck;
   final _updateService = UpdateService();
   AppUpdate? _update;
   String _currentVersion = '';
+  String _healthErrorTitle = 'Connection failed';
   String _healthErrorMessage =
       'The Coolify instance did not respond. Check your network or instance URL.';
 
@@ -180,12 +182,24 @@ class _RootGateState extends State<_RootGate> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkForUpdate();
     _listenForPush();
   }
 
+  /// The app can stay open for days, and the server be updated meanwhile.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || _state != _GateState.home) return;
+    final connection = CoolifyScope.of(context);
+    connection.refresh().then((_) {
+      AppShellService.instance.showServer(connection.server);
+    });
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final subscription in _pushSubscriptions) {
       subscription.cancel();
     }
@@ -268,7 +282,7 @@ class _RootGateState extends State<_RootGate> {
   }
 
   /// Where the gate goes next: login, the instance or its error. Never throws.
-  Future<({_GateState state, String? error})> _probeInstance() async {
+  Future<({_GateState state, Object? error})> _probeInstance() async {
     final connection = CoolifyScope.of(context);
     final creds = CredentialsService.instance;
     try {
@@ -284,21 +298,20 @@ class _RootGateState extends State<_RootGate> {
 
     try {
       // The shared client: the connection opened here serves the first page.
-      final api = await connection.client();
-      final isUp = await api.isHealthy();
-      return (
-        state: isUp ? _GateState.home : _GateState.healthError,
-        error: null,
-      );
+      await connection.client();
+      return (state: _GateState.home, error: null);
     } catch (error) {
-      return (state: _GateState.healthError, error: apiErrorMessage(error));
+      return (state: _GateState.healthError, error: error);
     }
   }
 
-  void _applyProbe(({_GateState state, String? error}) result) {
+  void _applyProbe(({_GateState state, Object? error}) result) {
     if (!mounted) return;
     setState(() {
-      if (result.error != null) _healthErrorMessage = result.error!;
+      if (result.error case final error?) {
+        _healthErrorMessage = apiErrorMessage(error);
+        _healthErrorTitle = connectErrorTitle(error);
+      }
       _state = result.state;
     });
     _openTappedMessage();
@@ -338,7 +351,11 @@ class _RootGateState extends State<_RootGate> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Cannot reach instance', style: theme.textTheme.h3),
+                  Text(
+                    _healthErrorTitle,
+                    style: theme.textTheme.h3,
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     _healthErrorMessage,

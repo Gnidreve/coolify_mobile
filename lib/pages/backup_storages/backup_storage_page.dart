@@ -43,6 +43,14 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
   String? _keysError;
 
   bool get _isS3 => _type == BackupStorageType.s3;
+
+  /// Whether the connected Coolify has a setting.
+  bool _takes(String field) =>
+      CoolifyScope.of(context).server.takes('PATCH', '/s3-storages/{}', field);
+
+  /// SFTP and the others came later than S3.
+  bool get _hasTypes =>
+      CoolifyScope.of(context).server.takes('POST', '/s3-storages', 'type');
   String get _keyLabel => _isS3 ? 'Access key' : 'Username';
   String get _secretLabel => _isS3 ? 'Secret key' : 'Password';
 
@@ -108,8 +116,10 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
             blank: Blank.error,
             label: 'Region',
           ),
-          const DraftField('use_path_style_endpoint', DraftType.boolean),
-          const DraftField('skip_tls_verification', DraftType.boolean),
+          if (_takes('use_path_style_endpoint'))
+            const DraftField('use_path_style_endpoint', DraftType.boolean),
+          if (_takes('skip_tls_verification'))
+            const DraftField('skip_tls_verification', DraftType.boolean),
         ],
         DraftField(
           'key',
@@ -437,7 +447,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_storage == null) ...[
+        if (_storage == null && _hasTypes) ...[
           ChoiceField<BackupStorageType>(
             key: const Key('storage-type'),
             label: 'Type',
@@ -531,7 +541,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
           _secret(),
         if (_isS3) ...[
           const SizedBox(height: 14),
-          if (_storage != null) ...[
+          if (_storage != null && _takes('use_path_style_endpoint')) ...[
             _switch(
               'use_path_style_endpoint',
               'Use path-style URLs',
@@ -539,12 +549,13 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
             ),
             const SizedBox(height: 14),
           ],
-          _switch(
-            'skip_tls_verification',
-            'Skip TLS certificate verification',
-            'Only for a self-signed certificate: others on the network could '
-                'read or change your backups',
-          ),
+          if (_takes('skip_tls_verification'))
+            _switch(
+              'skip_tls_verification',
+              'Skip TLS certificate verification',
+              'Only for a self-signed certificate: others on the network could '
+                  'read or change your backups',
+            ),
         ],
       ],
     ),

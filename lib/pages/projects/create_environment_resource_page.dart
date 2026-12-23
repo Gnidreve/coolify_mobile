@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/coolify_scope.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../design/coolify_tokens.dart';
@@ -75,6 +76,9 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasGitea = CoolifyScope.of(
+      context,
+    ).server.has('POST', '/applications/private-gitea-app');
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
@@ -90,15 +94,16 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
         child: _SearchableResources(
           applications: [
             for (final type in _applicationTypes)
-              _ResourceEntry(
-                title: type.title,
-                subtitle: type.sourceLabel,
-                visual: _applicationVisual(type),
-                onTap: () => _openWizard(context, application: type),
-                onDocs: type.docsUrl == null
-                    ? null
-                    : () => _showDocs(context, type.docsUrl!),
-              ),
+              if (type != ApplicationCreateType.privateGiteaApp || hasGitea)
+                _ResourceEntry(
+                  title: type.title,
+                  subtitle: type.sourceLabel,
+                  visual: _applicationVisual(type),
+                  onTap: () => _openWizard(context, application: type),
+                  onDocs: type.docsUrl == null
+                      ? null
+                      : () => _showDocs(context, type.docsUrl!),
+                ),
           ],
           databases: [
             for (final type in _databaseTypes)

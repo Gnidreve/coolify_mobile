@@ -46,6 +46,13 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   static const _shownAtFirst = 20;
 
   late CronTask? _task = widget.task;
+
+  /// Before, Coolify always ran the command in a shell.
+  late final bool _takesShell = CoolifyScope.of(context).server.takes(
+    'POST',
+    '/${widget.owner.kind.path}/{}/scheduled-tasks',
+    'use_shell',
+  );
   late final Draft _draft = Draft([
     const DraftField('name', DraftType.text, blank: Blank.error),
     DraftField(
@@ -66,7 +73,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
       blank: _containerNames.length > 1 ? Blank.error : Blank.toNull,
     ),
     const DraftField('timeout', DraftType.integer, blank: Blank.error),
-    const DraftField('use_shell', DraftType.boolean),
+    if (_takesShell) const DraftField('use_shell', DraftType.boolean),
     const DraftField('enabled', DraftType.boolean),
   ], initial: _task?.raw ?? const {});
   late final DraftControllers _controllers = DraftControllers(_draft);
@@ -90,7 +97,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     if (_task == null) {
       // Coolify's defaults; edits, so that a new task sends them.
       _draft['timeout'] = '300';
-      _draft['use_shell'] = true;
+      if (_takesShell) _draft['use_shell'] = true;
       _draft['enabled'] = true;
     } else {
       _loadExecutions();
@@ -316,12 +323,14 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
           gap,
           _input('timeout', 'Timeout (seconds)', '300', number: true),
           const SizedBox(height: 14),
-          _switch(
-            'use_shell',
-            'Run in a shell',
-            'Needed for variables, pipes and redirects',
-          ),
-          const SizedBox(height: 14),
+          if (_takesShell) ...[
+            _switch(
+              'use_shell',
+              'Run in a shell',
+              'Needed for variables, pipes and redirects',
+            ),
+            const SizedBox(height: 14),
+          ],
           _switch('enabled', 'Enabled', 'Runs on its schedule'),
         ],
       ),

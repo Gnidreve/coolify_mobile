@@ -112,6 +112,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  coolify_sdk:
+    dependency: "direct main"
+    description:
+      path: "packages/coolify_sdk"
+      relative: true
+    source: path
+    version: "0.1.0"
   cross_file:
     dependency: transitive
     description:

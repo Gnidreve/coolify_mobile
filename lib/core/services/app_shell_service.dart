@@ -103,9 +103,9 @@ extension AppSidebarItemX on AppSidebarItem {
 
 /// Facts about the connected instance shown in the sidebar.
 class InstanceInfo {
-  const InstanceInfo({this.version, this.teamName});
+  const InstanceInfo({this.server, this.teamName});
 
-  final String? version;
+  final CoolifyServer? server;
   final String? teamName;
 }
 
@@ -139,7 +139,12 @@ class AppShellService {
     _activeItem.value = item;
   }
 
-  /// Loads version and team name; each is optional and fails independently.
+  void showServer(CoolifyServer server) => _instanceInfo.value = InstanceInfo(
+    server: server,
+    teamName: _instanceInfo.value.teamName,
+  );
+
+  /// Shows the version of the instance and loads the name of the team.
   Future<void> loadInstanceInfo(CoolifyConnection connection) async {
     final CoolifyApi api;
     try {
@@ -148,18 +153,15 @@ class AppShellService {
       return;
     }
 
-    final results = await Future.wait<String?>([
-      api.defaultApi.version().then<String?>((v) => v).catchError((_) => null),
-      api.teams
-          .getTokenTeam()
-          .then<String?>((t) => t?.name)
-          .catchError((_) => null),
-    ]);
-
-    final version = results[0];
-    _instanceInfo.value = InstanceInfo(
-      version: version == null || version.isEmpty ? null : version,
-      teamName: results[1],
-    );
+    showServer(api.server);
+    try {
+      final team = await api.teams.getTokenTeam();
+      _instanceInfo.value = InstanceInfo(
+        server: api.server,
+        teamName: team?.name,
+      );
+    } catch (_) {
+      // The sidebar does without the name.
+    }
   }
 }

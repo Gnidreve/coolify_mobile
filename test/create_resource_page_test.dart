@@ -8,31 +8,41 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'support/fake_coolify.dart';
+
 void main() {
   final opened = <String>[];
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(WidgetTester tester, {String? version}) async {
     FlutterSecureStorage.setMockInitialValues({});
     opened.clear();
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      ShadApp(
-        theme: buildLightTheme(),
-        home: CreateEnvironmentResourcePage(
-          projectUuid: 'p1',
-          projectName: 'Shop',
-          environment: Environment(uuid: 'e1', name: 'production'),
-          openDocs: (url) async {
-            opened.add(url);
-            return true;
-          },
+      FakeCoolify(const {}, null, true, version).scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          home: CreateEnvironmentResourcePage(
+            projectUuid: 'p1',
+            projectName: 'Shop',
+            environment: Environment(uuid: 'e1', name: 'production'),
+            openDocs: (url) async {
+              opened.add(url);
+              return true;
+            },
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('offers Gitea only where Coolify has it', (tester) async {
+    await pumpPage(tester, version: '4.6.0');
+    expect(find.text('Git Repository (with GitHub App)'), findsOneWidget);
+    expect(find.textContaining('Gitea'), findsNothing);
+  });
 
   testWidgets('lists the same applications and databases as the web UI', (
     tester,

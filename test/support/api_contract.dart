@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:coolify_mobile/api/coolify_api.dart';
+import 'package:coolify_sdk/src/api_changes.g.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_spec_gaps.dart';
@@ -24,8 +26,8 @@ class ApiContract {
 
   /// Downloads the spec. That of a release tag never changes and is kept in
   /// `tool/.cache`.
-  static Future<ApiContract> load() async {
-    var version = Platform.environment['COOLIFY_SPEC'] ?? '';
+  static Future<ApiContract> load([String? tag]) async {
+    var version = tag ?? Platform.environment['COOLIFY_SPEC'] ?? '';
     if (version.isEmpty) version = defaultVersion;
     final isRelease = RegExp(r'^v\d+\.\d+\.\d+').hasMatch(version);
     final cache = File('tool/.cache/openapi-$version.json');
@@ -44,6 +46,84 @@ class ApiContract {
         ..renameSync(cache.path);
     }
     return contract;
+  }
+
+  static final Map<String, ApiContract> _releases = {};
+
+  /// The spec of a release the SDK knows; [loadReleases] must have run.
+  static ApiContract release(String version) =>
+      _releases[version] ??= ApiContract(
+        _decode(File('tool/.cache/openapi-v$version.json').readAsStringSync()),
+        version: 'v$version',
+      );
+
+  /// Downloads the specs of all releases that are not there yet. They are
+  /// read one by one when needed.
+  static Future<void> loadReleases() async {
+    for (final version in knownReleases) {
+      if (!File('tool/.cache/openapi-v$version.json').existsSync()) {
+        await load('v$version');
+      }
+    }
+  }
+
+  /// Like [check], against the spec of another version.
+  void checkAgainst(ApiContract other, http.Request request) =>
+      _violations.addAll([
+        for (final problem in other.problemsOf(request))
+          '${other.version} $problem',
+      ]);
+
+  static final Set<String> _checkedEverywhere = {};
+
+  /// Every release must either take [request], or the SDK must know that it
+  /// does not and hold it back.
+  void checkReleases(http.Request request) {
+    final path = request.url.path.replaceFirst(RegExp('^/api/v1'), '');
+    final body = request.body.isEmpty ? null : jsonDecode(request.body);
+    // Many tests send the same. The values matter: a release may know fewer.
+    if (!_checkedEverywhere.add('${request.method} ${request.url} $body')) {
+      return;
+    }
+    if (problemsOf(request).isNotEmpty) return; // Reported by [check].
+    for (final version in knownReleases) {
+      final held = CoolifyServer(CoolifyVersion.parse(version))
+          .whyNot(request.method, path, [
+            if (body is Map) ...body.keys.cast<String>(),
+            for (final name in request.url.queryParameters.keys) '?$name',
+          ]);
+      if (held != null) continue;
+      for (final problem in release(version).problemsOf(request)) {
+        if (_isKnownRequirement(version, request.method, path, problem)) {
+          continue;
+        }
+        _violations.add('v$version $problem');
+      }
+    }
+  }
+
+  /// What the app asks for only where the connected version needs it, so what
+  /// it sends to a newer one may lack it.
+  static const _askedWhereRequired = {('/security/keys/', 'private_key')};
+
+  static bool _isKnownRequirement(
+    String version,
+    String method,
+    String path,
+    String problem,
+  ) {
+    const missing = ': required, but missing';
+    if (!problem.endsWith(missing)) return false;
+    final field = problem
+        .substring(0, problem.length - missing.length)
+        .split(': ')
+        .last;
+    return _askedWhereRequired.any(
+          (known) => path.startsWith(known.$1) && field == known.$2,
+        ) &&
+        CoolifyServer(
+          CoolifyVersion.parse(version),
+        ).requires(method, path, field);
   }
 
   static Map<String, dynamic> _decode(String text) =>

@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../../api/coolify_api.dart';
+import '../../core/utils/connect_error.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/credentials_service.dart';
 import '../../design/coolify_tokens.dart';
@@ -62,18 +63,9 @@ class _LoginPageState extends State<LoginPage> {
       }
       final baseUrl = normalizeBaseUrl(uri.toString())!;
 
-      final api = CoolifyApi(baseUrl: baseUrl, apiToken: token);
-      final isUp = await api.isHealthy();
-      if (!isUp) {
-        if (mounted) {
-          AppToast.error(
-            context,
-            'Could not reach the Coolify instance. Check the URL and try again.',
-            title: 'Connection failed',
-          );
-        }
-        return;
-      }
+      // Only what connects is saved.
+      final api = await CoolifyApi.connect(baseUrl: baseUrl, apiToken: token);
+      api.client.client.close();
 
       await CredentialsService.instance.setCredentials(
         baseUrl: baseUrl,
@@ -91,7 +83,11 @@ class _LoginPageState extends State<LoginPage> {
       }
     } catch (error) {
       if (mounted) {
-        AppToast.error(context, error.toString(), title: 'Connection failed');
+        AppToast.error(
+          context,
+          apiErrorMessage(error),
+          title: connectErrorTitle(error),
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);

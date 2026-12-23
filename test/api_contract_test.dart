@@ -9,6 +9,8 @@ import 'package:coolify_mobile/pages/projects/create_project_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:coolify_sdk/src/api_changes.g.dart';
+
 import 'support/api_contract.dart';
 import 'support/api_spec_gaps.dart';
 import 'support/fake_coolify.dart';
@@ -29,10 +31,15 @@ void main() {
 
   test('Coolify has every endpoint of the generated client the app calls', () {
     final fields = {
-      for (final match in RegExp(
-        r'^    (\w+) = (\w+Api)\(client\);',
-        multiLine: true,
-      ).allMatches(File('lib/api/coolify_api.dart').readAsStringSync()))
+      for (final match
+          in RegExp(
+            r'^    (\w+) = (\w+Api)\(client\);',
+            multiLine: true,
+          ).allMatches(
+            File(
+              'packages/coolify_sdk/lib/src/coolify_api.dart',
+            ).readAsStringSync(),
+          ))
         match[1]!: match[2]!,
     };
     expect(fields, isNotEmpty);
@@ -68,6 +75,23 @@ void main() {
         shape(operation.method, operation.path),
     };
     expect(used.difference(known), isEmpty);
+
+    // In every release as well, or the SDK knows since when.
+    for (final version in knownReleases) {
+      final server = CoolifyServer(CoolifyVersion.parse(version));
+      final there = {
+        for (final operation in ApiContract.release(version).operations)
+          shape(operation.method, operation.path),
+      };
+      for (final endpoint in used) {
+        final [method, path] = endpoint.split(' ');
+        expect(
+          server.has(method, path),
+          there.contains(endpoint),
+          reason: '$endpoint in $version',
+        );
+      }
+    }
   });
 
   test('the spec still has every gap we allow', () {
