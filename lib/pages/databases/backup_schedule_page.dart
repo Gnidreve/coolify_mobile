@@ -378,9 +378,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     endDrawer: const AppSidebarDrawer(),
-    appBar: AppPageHeader(
-      crumbs: [...widget.parentCrumbs, 'Backups', _schedule.frequency],
-    ),
+    appBar: AppPageHeader(),
     body: SafeArea(
       top: false,
       child: Column(
@@ -389,6 +387,8 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                CoolPageTitle(title: 'Backups', summary: _schedule.frequency),
+                const SizedBox(height: 20),
                 _executions(),
                 const SizedBox(height: 16),
                 _scheduleCard(),

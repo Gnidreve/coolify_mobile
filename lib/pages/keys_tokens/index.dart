@@ -68,9 +68,13 @@ class KeysTokensPageState extends State<KeysTokensPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingStateView();
+    if (_loading) return LoadingStateView(title: 'Keys & Tokens');
     if (_error != null) {
-      return ErrorStateView(message: _error!, onRetry: _load);
+      return ErrorStateView(
+        title: 'Keys & Tokens',
+        message: _error!,
+        onRetry: _load,
+      );
     }
 
     return ListView(
@@ -168,6 +172,12 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
     'description': '',
     'private_key': '',
   };
+
+  String get _title {
+    if (!widget.isEditing) return 'Add Private Key';
+    final name = _initial['name']!;
+    return name.isEmpty ? 'Private Key' : name;
+  }
 
   bool get _isDirty =>
       _nameController.text.trim() != _initial['name'] ||
@@ -297,24 +307,21 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        crumbs: [
-          'Keys & Tokens',
-          widget.isEditing ? 'Edit Private Key' : 'Add Private Key',
-        ],
-      ),
+      appBar: AppPageHeader(),
       body: SafeArea(
         top: false,
         child: _loading
-            ? const LoadingStateView()
+            ? LoadingStateView(title: _title)
             : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _load)
+            ? ErrorStateView(title: _title, message: _error!, onRetry: _load)
             : Column(
                 children: [
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
+                        CoolPageTitle(title: _title),
+                        const SizedBox(height: 20),
                         CoolCard(
                           title: 'Key',
                           child: Column(

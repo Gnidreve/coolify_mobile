@@ -385,9 +385,13 @@ class ProjectsPageState extends State<ProjectsPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingStateView();
+    if (_loading) return const LoadingStateView(title: 'Projects');
     if (_error != null) {
-      return ErrorStateView(message: _error!, onRetry: _load);
+      return ErrorStateView(
+        title: 'Projects',
+        message: _error!,
+        onRetry: _load,
+      );
     }
 
     final projects = _visible;
@@ -708,7 +712,6 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
-        crumbs: ['Projects', widget.project.displayName],
         actions: [
           IconButton(
             onPressed: _creatingEnvironment
@@ -722,27 +725,36 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
       body: SafeArea(
         top: false,
         child: _loading
-            ? const LoadingStateView()
+            ? LoadingStateView(title: widget.project.displayName)
             : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _load)
-            : _environments.isEmpty
-            ? const EmptyStateView(label: 'No environments found.')
-            : ListView.separated(
+            ? ErrorStateView(
+                title: widget.project.displayName,
+                message: _error!,
+                onRetry: _load,
+              )
+            : ListView(
                 padding: const EdgeInsets.all(16),
-                itemBuilder: (context, index) {
-                  final environment = _environments[index];
-                  return ResourceCard(
-                    title: environment.displayName,
-                    subtitle: environment.description ?? '',
-                    onTap: () => _openEnvironment(environment),
-                    trailing: Text(
-                      environment.updatedAt ?? '',
-                      style: ShadTheme.of(context).textTheme.small,
+                children: [
+                  CoolPageTitle(title: widget.project.displayName),
+                  const SizedBox(height: 20),
+                  if (_environments.isEmpty)
+                    const SizedBox(
+                      height: 200,
+                      child: EmptyStateView(label: 'No environments found.'),
                     ),
-                  );
-                },
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemCount: _environments.length,
+                  for (final environment in _environments) ...[
+                    ResourceCard(
+                      title: environment.displayName,
+                      subtitle: environment.description ?? '',
+                      onTap: () => _openEnvironment(environment),
+                      trailing: Text(
+                        environment.updatedAt ?? '',
+                        style: ShadTheme.of(context).textTheme.small,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
               ),
       ),
     );

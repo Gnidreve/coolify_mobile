@@ -64,7 +64,7 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: const AppPageHeader(crumbs: ['Projects', 'New Project']),
+      appBar: const AppPageHeader(),
       body: SafeArea(
         top: false,
         child: Column(
@@ -73,6 +73,8 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  const CoolPageTitle(title: 'New Project'),
+                  const SizedBox(height: 20),
                   CoolCard(
                     title: 'Project',
                     description:

@@ -73,7 +73,7 @@ class NotificationChannelPage extends StatelessWidget {
       endDrawer: const AppSidebarDrawer(
         initialSection: AppSidebarItem.notifications,
       ),
-      appBar: AppPageHeader(crumbs: ['Notifications', channel.label]),
+      appBar: const AppPageHeader(),
       body: SafeArea(
         top: false,
         child: channel == NotificationChannel.fcm
@@ -95,11 +95,13 @@ class _FcmChannelBody extends StatelessWidget {
     // A plain column, so the server form below loads at once and keeps its
     // state, a lazy list would only build it once scrolled to.
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CoolPageTitle(
+          CoolPageTitle(title: NotificationChannel.fcm.label),
+          const SizedBox(height: 24),
+          const CoolPageTitle.section(
             title: 'This device',
             summary:
                 'Receive Coolify\'s messages here. Set this up first, the '
@@ -108,7 +110,7 @@ class _FcmChannelBody extends StatelessWidget {
           const SizedBox(height: 16),
           FcmDeviceSection(service: FcmClientService.instance),
           const SizedBox(height: 28),
-          const CoolPageTitle(
+          const CoolPageTitle.section(
             title: 'Coolify server',
             summary:
                 'What the server sends and where. Needs a Coolify version '
@@ -276,10 +278,14 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
     if (_loading) {
       return widget.embedded
           ? const SizedBox(height: 160, child: LoadingStateView())
-          : const LoadingStateView();
+          : LoadingStateView(title: widget.channel.label);
     }
     if (_error != null) {
-      final view = ErrorStateView(message: _error!, onRetry: _load);
+      final view = ErrorStateView(
+        title: widget.embedded ? null : widget.channel.label,
+        message: _error!,
+        onRetry: _load,
+      );
       return widget.embedded ? SizedBox(height: 220, child: view) : view;
     }
 
@@ -302,8 +308,12 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
       physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
       padding: widget.embedded
           ? const EdgeInsets.only(top: 8)
-          : const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          : const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
+        if (!widget.embedded) ...[
+          CoolPageTitle(title: channel.label),
+          const SizedBox(height: 20),
+        ],
         if (masterToggles.isNotEmpty) ...[
           CoolCard(
             title: 'General',

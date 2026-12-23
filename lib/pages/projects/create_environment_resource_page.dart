@@ -81,14 +81,7 @@ class CreateEnvironmentResourcePage extends StatelessWidget {
     ).server.has('POST', '/applications/private-gitea-app');
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        crumbs: [
-          'Projects',
-          projectName,
-          environment.displayName,
-          'Add resource',
-        ],
-      ),
+      appBar: AppPageHeader(),
       body: SafeArea(
         top: false,
         child: _SearchableResources(
@@ -263,6 +256,8 @@ class _SearchableResourcesState extends State<_SearchableResources> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const CoolPageTitle(title: 'Add resource'),
+        const SizedBox(height: 20),
         ShadInput(
           placeholder: const Text('Search resources'),
           leading: const Icon(LucideIcons.search, size: 18),

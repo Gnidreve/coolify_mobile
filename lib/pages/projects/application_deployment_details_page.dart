@@ -119,12 +119,16 @@ class _ApplicationDeploymentDetailsPageState
 
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(crumbs: widget.parentCrumbs),
+      appBar: const AppPageHeader(),
       body: SafeArea(
         top: false,
         // Without anything from a list there is nothing to show yet.
         child: _error != null && header == null
-            ? ErrorStateView(message: _error!, onRetry: _load)
+            ? ErrorStateView(
+                title: 'Deployment',
+                message: _error!,
+                onRetry: _load,
+              )
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [

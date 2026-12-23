@@ -232,9 +232,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     final task = _task;
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        crumbs: [...widget.parentCrumbs, task?.name ?? 'New scheduled task'],
-      ),
+      appBar: AppPageHeader(),
       body: SafeArea(
         top: false,
         child: Column(
@@ -243,6 +241,8 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  CoolPageTitle(title: task?.name ?? 'New scheduled task'),
+                  const SizedBox(height: 20),
                   if (task != null && task.disabledReason.isNotEmpty) ...[
                     _failing(task.disabledReason),
                     const SizedBox(height: 16),

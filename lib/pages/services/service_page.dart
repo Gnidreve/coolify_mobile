@@ -193,7 +193,6 @@ class _ServicePageState extends State<ServicePage> {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
-        crumbs: [...widget.parentCrumbs, service?.name ?? widget.fallbackTitle],
         actions: service == null
             ? null
             : [
@@ -211,9 +210,13 @@ class _ServicePageState extends State<ServicePage> {
       body: SafeArea(
         top: false,
         child: _loading
-            ? const LoadingStateView()
+            ? LoadingStateView(title: widget.fallbackTitle)
             : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _load)
+            ? ErrorStateView(
+                title: widget.fallbackTitle,
+                message: _error!,
+                onRetry: _load,
+              )
             : _content(service!, _draft!, _controllers!),
       ),
     );

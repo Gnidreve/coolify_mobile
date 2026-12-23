@@ -104,10 +104,6 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
-        crumbs: [
-          ...widget.parentCrumbs,
-          application?.name ?? widget.fallbackTitle,
-        ],
         actions: application == null
             ? null
             : [
@@ -126,9 +122,13 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
       body: SafeArea(
         top: false,
         child: _loading
-            ? const LoadingStateView()
+            ? LoadingStateView(title: widget.fallbackTitle)
             : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _load)
+            ? ErrorStateView(
+                title: widget.fallbackTitle,
+                message: _error!,
+                onRetry: _load,
+              )
             : application == null
             ? const EmptyStateView(label: 'Application not found.')
             : ListView(

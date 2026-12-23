@@ -85,7 +85,6 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppPageHeader(
-        crumbs: [_active.label],
         onSidebarPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
         actions: switch (_active) {
           AppSidebarItem.dashboard => const [TeamBadge()],

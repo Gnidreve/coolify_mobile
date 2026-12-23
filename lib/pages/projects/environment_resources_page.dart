@@ -217,11 +217,6 @@ class _ProjectEnvironmentResourcesPageState
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
-        crumbs: [
-          'Projects',
-          widget.projectName,
-          widget.environment.displayName,
-        ],
         actions: [
           IconButton(
             onPressed: _openCreateResource,
@@ -233,9 +228,13 @@ class _ProjectEnvironmentResourcesPageState
       body: SafeArea(
         top: false,
         child: _loading
-            ? const LoadingStateView()
+            ? LoadingStateView(title: widget.environment.displayName)
             : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _load)
+            ? ErrorStateView(
+                title: widget.environment.displayName,
+                message: _error!,
+                onRetry: _load,
+              )
             : _buildList(theme),
       ),
     );
@@ -283,8 +282,11 @@ class _ProjectEnvironmentResourcesPageState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(widget.projectName, style: theme.textTheme.muted),
-        const SizedBox(height: 16),
+        CoolPageTitle(
+          title: widget.environment.displayName,
+          summary: widget.projectName,
+        ),
+        const SizedBox(height: 20),
         ShadInput(
           controller: _searchController,
           placeholder: const Text('Search resources'),

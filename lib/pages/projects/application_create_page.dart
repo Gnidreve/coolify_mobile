@@ -468,15 +468,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        crumbs: [
-          'Projects',
-          widget.projectName,
-          widget.environment.displayName,
-          'Add resource',
-          widget.type.title,
-        ],
-      ),
+      appBar: AppPageHeader(),
       body: SafeArea(
         top: false,
         child: Column(
@@ -485,13 +477,15 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  CoolPageTitle(title: widget.type.title),
+                  const SizedBox(height: 20),
                   ResourcePlacementCard(
                     placement: widget.placement,
                     source: _sourceSummary,
                   ),
                   const SizedBox(height: 16),
                   CoolCard(
-                    title: _isGit ? 'Build configuration' : widget.type.title,
+                    title: _isGit ? 'Build configuration' : 'Configuration',
                     description: _isGit
                         ? 'Choose how Coolify builds and runs this repository.'
                         : null,

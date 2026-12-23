@@ -98,9 +98,9 @@ class ServersPageState extends State<ServersPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingStateView();
+    if (_loading) return LoadingStateView(title: 'Servers');
     if (_error != null) {
-      return ErrorStateView(message: _error!, onRetry: _load);
+      return ErrorStateView(title: 'Servers', message: _error!, onRetry: _load);
     }
 
     final servers = _filtered;
@@ -290,6 +290,15 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   };
 
   late final Draft _draft = Draft(_fields, initial: _newServer);
+
+  /// As saved, so the title does not follow the keyboard.
+  String _savedName = '';
+
+  String get _title => !widget.isEditing
+      ? 'New server'
+      : _savedName.isEmpty
+      ? 'Server'
+      : _savedName;
   late final DraftControllers _controllers = DraftControllers(
     _draft,
     onChanged: _onChanged,
@@ -379,6 +388,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
         'is_terminal_enabled': settings['is_terminal_enabled'] != false,
       });
       _controllers.pull();
+      _savedName = _draft.text('name');
 
       _initialKeyId = json['private_key_id'] is int
           ? json['private_key_id'] as int
@@ -1010,18 +1020,21 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        crumbs: ['Servers', widget.isEditing ? 'Server' : 'New server'],
-      ),
+      appBar: AppPageHeader(),
       body: SafeArea(
         top: false,
         child: _loading
-            ? const LoadingStateView()
+            ? LoadingStateView(title: _title)
             : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _load)
+            ? ErrorStateView(title: _title, message: _error!, onRetry: _load)
             : Column(
                 children: [
-                  Expanded(child: CoolTocScrollView(sections: _sections())),
+                  Expanded(
+                    child: CoolTocScrollView(
+                      header: CoolPageTitle(title: _title),
+                      sections: _sections(),
+                    ),
+                  ),
                   CoolSaveBar(
                     child: ShadButton(
                       enabled: _isDirty && !_saving,

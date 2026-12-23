@@ -2,18 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../design/coolify_tokens.dart';
-import 'app_breadcrumbs.dart';
+import 'coolify_brand.dart';
 
+/// The bar on top of every page: whose app this is, not where in it you are.
+/// Each page says that itself, with a title in its content.
 class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
-  const AppPageHeader({
-    super.key,
-    required this.crumbs,
-    this.actions,
-    this.onSidebarPressed,
-  });
+  const AppPageHeader({super.key, this.actions, this.onSidebarPressed});
 
-  final List<String> crumbs;
   final List<Widget>? actions;
+
   /// Overrides how the sidebar is opened (defaults to the scaffold's end drawer).
   final VoidCallback? onSidebarPressed;
 
@@ -32,10 +29,8 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       shape: Border(bottom: BorderSide(color: t.chromeBorder, width: 1)),
-      title: Align(
-        alignment: Alignment.centerLeft,
-        child: AppBreadcrumbs(crumbs: crumbs),
-      ),
+      centerTitle: false,
+      title: const CoolifyBrand(),
       actions: [
         ...?actions,
         // The sidebar opens from the right, so its toggle sits on the right.

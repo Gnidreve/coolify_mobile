@@ -90,7 +90,13 @@ class _TeamBadgeState extends State<TeamBadge> {
               onTap: _toggle,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
-                constraints: const BoxConstraints(maxWidth: 190),
+                // Leaves room for the brand on the left of the bar.
+                constraints: BoxConstraints(
+                  maxWidth: (MediaQuery.sizeOf(context).width - 240).clamp(
+                    72,
+                    190,
+                  ),
+                ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.background,
                   border: Border.all(color: theme.colorScheme.border),

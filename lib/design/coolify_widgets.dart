@@ -475,7 +475,17 @@ class CoolPageTitle extends StatelessWidget {
     required this.title,
     this.summary,
     this.trailing,
-  });
+  }) : _section = false;
+
+  /// One of several parts of a page, below the page's own title.
+  const CoolPageTitle.section({
+    super.key,
+    required this.title,
+    this.summary,
+    this.trailing,
+  }) : _section = true;
+
+  final bool _section;
 
   final String title;
   final String? summary;
@@ -494,8 +504,8 @@ class CoolPageTitle extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 24,
-                  height: 32 / 24,
+                  fontSize: _section ? 18 : 24,
+                  height: _section ? 26 / 18 : 32 / 24,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,
                   color: t.fg,

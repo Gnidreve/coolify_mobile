@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/projects/application_create_page.dart';
@@ -168,7 +169,7 @@ void main() {
     expect(find.text('Network: coolify'), findsOneWidget);
     expect(find.text('Network: internal'), findsOneWidget);
 
-    await tester.tap(find.text('Coolify'));
+    await tester.tap(find.widgetWithText(CoolListRow, 'Coolify'));
     await settle(tester);
     expect(find.text('Choose GitHub App'), findsOneWidget);
 
@@ -223,7 +224,7 @@ void main() {
       tester,
       application: ApplicationCreateType.privateGithubApp,
     );
-    await tester.tap(find.text('Coolify'));
+    await tester.tap(find.widgetWithText(CoolListRow, 'Coolify'));
     await settle(tester);
     expect(find.text('Choose GitHub App'), findsOneWidget);
 

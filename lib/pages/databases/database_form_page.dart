@@ -364,10 +364,6 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
-        crumbs: [
-          ...widget.parentCrumbs,
-          _name.isEmpty ? widget.serviceType.title : _name,
-        ],
         actions: _name.isEmpty
             ? null
             : [
@@ -384,9 +380,15 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       body: SafeArea(
         top: false,
         child: _loading
-            ? const LoadingStateView()
+            ? LoadingStateView(
+                title: _name.isEmpty ? widget.serviceType.title : _name,
+              )
             : _error != null
-            ? ErrorStateView(message: _error!, onRetry: _load)
+            ? ErrorStateView(
+                title: _name.isEmpty ? widget.serviceType.title : _name,
+                message: _error!,
+                onRetry: _load,
+              )
             : Column(
                 children: [
                   Expanded(

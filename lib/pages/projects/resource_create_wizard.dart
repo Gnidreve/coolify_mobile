@@ -354,24 +354,17 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
       },
       child: Scaffold(
         endDrawer: const AppSidebarDrawer(),
-        appBar: AppPageHeader(
-          crumbs: [
-            'Projects',
-            widget.projectName,
-            widget.environment.displayName,
-            'Add resource',
-            widget.title,
-          ],
-        ),
+        appBar: AppPageHeader(),
         body: SafeArea(top: false, child: _body(context)),
       ),
     );
   }
 
   Widget _body(BuildContext context) {
-    if (_loading) return const LoadingStateView();
+    if (_loading) return LoadingStateView(title: widget.title);
     if (_error != null) {
       return ErrorStateView(
+        title: widget.title,
         message: _error!,
         onRetry: () => _advanceFrom(_retryFrom),
       );
@@ -386,6 +379,8 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        CoolPageTitle(title: widget.title),
+        const SizedBox(height: 20),
         if (trail != null) ...[
           Text(
             trail,

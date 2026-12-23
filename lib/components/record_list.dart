@@ -79,10 +79,17 @@ class ResourceSectionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     endDrawer: const AppSidebarDrawer(),
-    appBar: AppPageHeader(crumbs: [...parentCrumbs, title]),
+    appBar: const AppPageHeader(),
     body: SafeArea(
       top: false,
-      child: ListView(padding: const EdgeInsets.all(16), children: [child]),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          CoolPageTitle(title: title),
+          const SizedBox(height: 20),
+          child,
+        ],
+      ),
     ),
   );
 }

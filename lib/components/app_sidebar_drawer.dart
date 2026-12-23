@@ -12,6 +12,7 @@ import '../pages/notifications/index.dart';
 import '../pages/notifications/notification_channel_ui.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
+import 'coolify_brand.dart';
 
 const _docsUrl = 'https://coolify.io/docs';
 const _releasesUrl = 'https://github.com/coollabsio/coolify/releases';
@@ -56,7 +57,10 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _SidebarHeader(),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: CoolifyBrand(),
+            ),
             Expanded(
               child: ClipRect(
                 child: TweenAnimationBuilder<double>(
@@ -203,60 +207,6 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
         ),
       );
     });
-  }
-}
-
-class _SidebarHeader extends StatelessWidget {
-  const _SidebarHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-      child: Row(
-        children: [
-          // Transparent SVG, so it sits on the drawer in light and dark mode.
-          SvgPicture.asset(
-            'lib/assets/coolify-logo.svg',
-            width: 26,
-            height: 26,
-            semanticsLabel: 'Coolify logo',
-          ),
-          const SizedBox(width: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                'Coolify',
-                style: theme.textTheme.h4.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(width: 6),
-              ValueListenableBuilder<InstanceInfo>(
-                valueListenable:
-                    AppShellService.instance.instanceInfoListenable,
-                builder: (context, info, _) {
-                  final version = info.server?.version;
-                  if (version == null) return const SizedBox.shrink();
-                  return Text(
-                    'v$version',
-                    style: theme.textTheme.small.copyWith(
-                      color: theme.colorScheme.mutedForeground,
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }
 

@@ -20,6 +20,7 @@ import 'package:coolify_mobile/components/storages.dart';
 import 'package:coolify_mobile/pages/scheduled_task_page.dart';
 import 'package:coolify_mobile/components/app_page_header.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
+import 'package:coolify_mobile/components/team_badge.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
 import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
@@ -28,6 +29,7 @@ import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/backup_storages/backup_storage_page.dart';
 import 'package:coolify_mobile/pages/backup_storages/index.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
+import 'package:coolify_mobile/pages/projects/environment_resources_page.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/keys_tokens/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
@@ -330,7 +332,7 @@ Future<void> _shoot(
 }
 
 Widget _gallery() => Scaffold(
-  appBar: const AppPageHeader(crumbs: ['Projects', 'dormed24', 'production']),
+  appBar: const AppPageHeader(),
   body: ListView(
     padding: const EdgeInsets.all(16),
     children: [
@@ -414,6 +416,7 @@ void main() {
       'coolify_api_token': 'token',
     });
     SharedPreferences.setMockInitialValues({});
+    AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.7.13')), teamName: 'Root Team');
   });
 
   testWidgets('gallery dark', (tester) => _shoot(tester, 'gallery_dark', _gallery));
@@ -421,35 +424,35 @@ void main() {
 
   testWidgets('sidebar dark', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.7.12')), teamName: 'Root Team');
+    AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.7.13')), teamName: 'Root Team');
     await _shoot(tester, 'sidebar_dark', () => const Scaffold(body: AppSidebarDrawer()));
   });
 
   testWidgets('sidebar integrations light', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.7.12')), teamName: 'Root Team');
+    AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.7.13')), teamName: 'Root Team');
     await _shoot(tester, 'sidebar_integrations_light', () => const Scaffold(body: AppSidebarDrawer()), dark: false, then: () async {
       await tester.tap(find.text('Integrations'));
       await tester.pumpAndSettle();
     });
   });
 
-  Widget page(String crumb, Widget body) => Scaffold(
-    appBar: AppPageHeader(crumbs: [crumb]),
+  Widget page(Widget body, {List<Widget>? actions}) => Scaffold(
+    appBar: AppPageHeader(actions: actions),
     body: body,
   );
 
   for (final dark in [true, false]) {
     final mode = dark ? 'dark' : 'light';
     testWidgets('dashboard $mode', (tester) async {
-      await _shoot(tester, 'dashboard_$mode', () => page('Dashboard', const DashboardPage()), dark: dark);
+      await _shoot(tester, 'dashboard_$mode', () => page(const DashboardPage(), actions: const [TeamBadge()]), dark: dark);
     });
     testWidgets('dashboard loading $mode', (tester) async {
       final hold = Completer<void>();
       await _shoot(
         tester,
         'dashboard_loading_$mode',
-        () => page('Dashboard', const DashboardPage()),
+        () => page(const DashboardPage(), actions: const [TeamBadge()]),
         dark: dark,
         coolify: FakeCoolify({
           'GET /deployments': (_) => FakeCoolify.json([
@@ -467,7 +470,7 @@ void main() {
       hold.complete();
     });
     testWidgets('projects $mode', (tester) async {
-      await _shoot(tester, 'projects_$mode', () => page('Projects', const ProjectsPage()), dark: dark);
+      await _shoot(tester, 'projects_$mode', () => page(const ProjectsPage()), dark: dark);
     });
   }
   for (final dark in [true, false]) {
@@ -476,7 +479,7 @@ void main() {
       await tester.runAsync(PreferencesService.instance.init);
       AppShellService.instance.instanceInfo = InstanceInfo(server: CoolifyServer(CoolifyVersion.parse('4.9.0')));
       addTearDown(() => AppShellService.instance.instanceInfo = const InstanceInfo());
-      await _shoot(tester, 'newer_server_$mode', () => page('Dashboard', const DashboardPage()), dark: dark);
+      await _shoot(tester, 'newer_server_$mode', () => page(const DashboardPage(), actions: const [TeamBadge()]), dark: dark);
     });
   }
   testWidgets('delete on an old server dark', (tester) async {
@@ -488,7 +491,7 @@ void main() {
     });
   });
   testWidgets('storages dark', (tester) async {
-    await _shoot(tester, 'storages_dark', () => page('Storage', const BackupStoragesPage()));
+    await _shoot(tester, 'storages_dark', () => page(const BackupStoragesPage()));
   });
   testWidgets('storage new dark', (tester) async {
     await _shoot(tester, 'storage_new_dark', () => const BackupStoragePage());
@@ -500,14 +503,14 @@ void main() {
     await _shoot(tester, 'storage_sftp_dark', () => BackupStoragePage(storage: BackupStorage(_backupStorages.last)));
   });
   testWidgets('servers dark', (tester) async {
-    await _shoot(tester, 'servers_dark', () => page('Servers', const ServersPage()));
+    await _shoot(tester, 'servers_dark', () => page(const ServersPage()));
   });
   testWidgets('notifications dark', (tester) async {
-    await _shoot(tester, 'notifications_dark', () => page('Notifications', const NotificationsPage()));
+    await _shoot(tester, 'notifications_dark', () => page(const NotificationsPage()));
   });
   testWidgets('settings dark', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    await _shoot(tester, 'settings_dark', () => page('Settings', SettingsPage(onThemeModeChanged: (_) {})));
+    await _shoot(tester, 'settings_dark', () => page(SettingsPage(onThemeModeChanged: (_) {})));
   });
   testWidgets('login dark', (tester) async {
     dotenv.testLoad(fileInput: '');
@@ -908,7 +911,7 @@ void main() {
   });
 
   testWidgets('keys dark', (tester) async {
-    await _shoot(tester, 'keys_dark', () => page('Keys & Tokens', const KeysTokensPage()));
+    await _shoot(tester, 'keys_dark', () => page(const KeysTokensPage()));
   });
 
   for (final dark in [true, false]) {
@@ -927,10 +930,46 @@ void main() {
   }
 
   Future<void> step(WidgetTester tester, String text) async {
-    await tester.tap(find.text(text));
+    // Not the brand in the bar, which reads like a destination.
+    await tester.tap(find.descendant(of: find.byType(ListView), matching: find.text(text)));
     await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('project dark', (tester) async {
+    await _shoot(tester, 'project_dark', () => page(const ProjectsPage()), then: () => step(tester, 'dormed24'));
+  });
+  testWidgets('environment dark', (tester) async {
+    await _shoot(
+      tester,
+      'environment_dark',
+      () => ProjectEnvironmentResourcesPage(
+        projectName: 'dormed24',
+        projectUuid: 'p1',
+        environment: Environment(id: 1, uuid: 'e1', name: 'production'),
+      ),
+    );
+  });
+  testWidgets('key dark', (tester) async {
+    await _shoot(tester, 'key_dark', () => const PrivateKeyEditorPage());
+  });
+  for (final channel in [NotificationChannel.discord, NotificationChannel.fcm]) {
+    testWidgets('channel ${channel.name} dark', (tester) async {
+      await _shoot(
+        tester,
+        'channel_${channel.name}_dark',
+        () => NotificationChannelPage(channel: channel),
+        height: channel == NotificationChannel.fcm ? 1400 : 860,
+        coolify: FakeCoolify({
+          'GET /notifications/*': (_) => FakeCoolify.json({
+            'id': 1,
+            '${channel.name}_enabled': true,
+            'deployment_failure_${channel.name}_notifications': true,
+          }),
+        }),
+      );
+    });
   }
 
   Widget wizard() => ResourceCreateWizard(
@@ -1111,7 +1150,7 @@ void main() {
       tester,
       'firebase_dark',
       () => Scaffold(
-        appBar: const AppPageHeader(crumbs: ['Notifications', 'Firebase']),
+        appBar: const AppPageHeader(),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: FcmDeviceSection(service: service, onRestart: () {}),

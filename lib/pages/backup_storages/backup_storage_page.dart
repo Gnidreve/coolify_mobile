@@ -372,9 +372,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
     final storage = _storage;
     return Scaffold(
       endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        crumbs: ['Storage', storage?.name ?? 'New storage'],
-      ),
+      appBar: AppPageHeader(),
       body: SafeArea(
         top: false,
         child: Column(
@@ -383,14 +381,12 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  if (storage != null) ...[
-                    CoolPageTitle(
-                      title: storage.name,
-                      summary: storage.kind,
-                      trailing: storageStatus(storage),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+                  CoolPageTitle(
+                    title: storage?.name ?? 'New storage',
+                    summary: storage?.kind,
+                    trailing: storage == null ? null : storageStatus(storage),
+                  ),
+                  const SizedBox(height: 20),
                   _general(),
                   const SizedBox(height: 16),
                   _connection(),

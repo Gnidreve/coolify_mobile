@@ -18,6 +18,7 @@ class CoolTocScrollView extends StatefulWidget {
   const CoolTocScrollView({
     super.key,
     required this.sections,
+    this.header,
     this.padding = const EdgeInsets.all(16),
     this.spacing = 16,
   });
@@ -26,6 +27,9 @@ class CoolTocScrollView extends StatefulWidget {
   static const barKey = Key('cool-toc-bar');
 
   final List<CoolTocSection> sections;
+
+  /// Above the first section, scrolls with them.
+  final Widget? header;
   final EdgeInsets padding;
   final double spacing;
 
@@ -143,6 +147,10 @@ class _CoolTocScrollViewState extends State<CoolTocScrollView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (widget.header case final header?) ...[
+                        header,
+                        const SizedBox(height: 20),
+                      ],
                       for (var i = 0; i < sections.length; i++) ...[
                         if (i > 0) SizedBox(height: widget.spacing),
                         KeyedSubtree(key: _keys[i], child: sections[i].child),
