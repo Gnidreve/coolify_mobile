@@ -1,0 +1,35 @@
+/// Fields of applications and databases that Coolify's API takes only with a
+/// value: `null` fails its validation, although the spec does not say so.
+/// Taken from the rules in `bootstrap/helpers/api.php` and
+/// `DatabasesController` of Coolify v4.7.12.
+const neverEmptyFields = <String>{
+  'name',
+  'image',
+  'git_repository',
+  'git_branch',
+  'git_commit_sha',
+  'build_pack',
+  'ports_exposes',
+  'redirect',
+  'pre_deployment_command_container',
+  'post_deployment_command_container',
+  'health_check_path',
+  'health_check_host',
+  'health_check_method',
+  'health_check_return_code',
+  'health_check_scheme',
+  'health_check_interval',
+  'health_check_timeout',
+  'health_check_retries',
+  'health_check_start_period',
+  'limits_memory',
+  'limits_memory_swap',
+  'limits_memory_swappiness',
+  'limits_memory_reservation',
+  'limits_cpus',
+  'limits_cpuset',
+  'limits_cpu_shares',
+  'postgres_initdb_args',
+  'postgres_host_auth_method',
+  'sqlite_databases',
+};

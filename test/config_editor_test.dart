@@ -138,7 +138,7 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
-  testWidgets('an empty number is cleared, not sent as 0', (tester) async {
+  testWidgets('a number Coolify needs cannot be emptied', (tester) async {
     await pumpEditor(
       tester,
       fields: ApplicationConfigSchema.healthCheckGroups
@@ -149,7 +149,8 @@ void main() {
     await tester.enterText(input('health_check_interval'), '');
     await tapSave(tester);
 
-    expect(jsonDecode(patches().single.body), {'health_check_interval': null});
+    expect(patches(), isEmpty);
+    expect(find.text('Interval (seconds) must not be empty.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
   });
 

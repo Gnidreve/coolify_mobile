@@ -129,19 +129,23 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     'limits_memory_swappiness',
   };
   static const List<DraftField> _commonPatchFields = [
-    DraftField('name', DraftType.text),
+    DraftField('name', DraftType.text, blank: Blank.error),
     DraftField('description', DraftType.text),
-    DraftField('image', DraftType.text),
+    DraftField('image', DraftType.text, blank: Blank.error),
     DraftField('is_public', DraftType.boolean),
     DraftField('public_port', DraftType.integer),
     DraftField('public_port_timeout', DraftType.integer),
-    DraftField('limits_memory', DraftType.text),
-    DraftField('limits_memory_swap', DraftType.text),
-    DraftField('limits_memory_swappiness', DraftType.integer),
-    DraftField('limits_memory_reservation', DraftType.text),
-    DraftField('limits_cpus', DraftType.text),
-    DraftField('limits_cpuset', DraftType.text),
-    DraftField('limits_cpu_shares', DraftType.integer),
+    DraftField('limits_memory', DraftType.text, blank: Blank.error),
+    DraftField('limits_memory_swap', DraftType.text, blank: Blank.error),
+    DraftField(
+      'limits_memory_swappiness',
+      DraftType.integer,
+      blank: Blank.error,
+    ),
+    DraftField('limits_memory_reservation', DraftType.text, blank: Blank.error),
+    DraftField('limits_cpus', DraftType.text, blank: Blank.error),
+    DraftField('limits_cpuset', DraftType.text, blank: Blank.error),
+    DraftField('limits_cpu_shares', DraftType.integer, blank: Blank.error),
   ];
 
   static const Map<DatabaseServiceType, List<DraftField>> _serviceFields = {
@@ -149,8 +153,12 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       DraftField('postgres_user', DraftType.text),
       DraftField('postgres_password', DraftType.text),
       DraftField('postgres_db', DraftType.text),
-      DraftField('postgres_initdb_args', DraftType.text),
-      DraftField('postgres_host_auth_method', DraftType.text),
+      DraftField('postgres_initdb_args', DraftType.text, blank: Blank.error),
+      DraftField(
+        'postgres_host_auth_method',
+        DraftType.text,
+        blank: Blank.error,
+      ),
       DraftField('postgres_conf', DraftType.base64Text),
       DraftField('instant_deploy', DraftType.boolean),
     ],
@@ -197,7 +205,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       DraftField('instant_deploy', DraftType.boolean),
     ],
     DatabaseServiceType.sqlite: [
-      DraftField('sqlite_databases', DraftType.text),
+      DraftField('sqlite_databases', DraftType.text, blank: Blank.error),
       DraftField('instant_deploy', DraftType.boolean),
     ],
   };

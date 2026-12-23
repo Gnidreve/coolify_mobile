@@ -11,6 +11,7 @@ import 'coolify_scope.dart';
 import '../core/utils/compose_domains.dart';
 import '../core/utils/coolify_labels.dart';
 import '../core/utils/draft.dart';
+import '../core/utils/never_empty_fields.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
@@ -72,8 +73,9 @@ class _ApplicationConfigSectionEditorState
           ApplicationConfigFieldType.encoded => DraftType.base64Text,
           _ => DraftType.text,
         },
-        // Coolify cannot do without a name.
-        blank: field.key == 'name' ? Blank.error : Blank.toNull,
+        blank: neverEmptyFields.contains(field.key)
+            ? Blank.error
+            : Blank.toNull,
         clearable: field.key == _nginx,
       );
 

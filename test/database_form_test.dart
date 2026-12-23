@@ -119,13 +119,13 @@ void main() {
     await tester.enterText(input('name'), 'orders');
     await tester.enterText(input('public_port'), '5433');
     await openSection(tester, 'Resource Limits');
-    await tester.enterText(input('limits_memory_swappiness'), '');
+    await tester.enterText(input('limits_memory_swappiness'), '10');
     await tapSave(tester, 'Save');
 
     expect(jsonDecode(coolify.writes.single.body), {
       'name': 'orders',
       'public_port': 5433,
-      'limits_memory_swappiness': null,
+      'limits_memory_swappiness': 10,
     });
     await tester.pump(const Duration(seconds: 10));
   });
