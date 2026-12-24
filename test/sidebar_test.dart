@@ -66,6 +66,27 @@ void main() {
     expect(tester.getTopLeft(logo).dx, lessThan(tester.getTopLeft(title).dx));
   });
 
+  testWidgets('the cogwheel in the header opens the settings', (tester) async {
+    final shell = AppShellService.instance;
+    addTearDown(() => shell.setActiveItem(AppSidebarItem.dashboard));
+    await pumpDrawer(tester);
+
+    // In line with the arrow of the user menu.
+    final cogwheel = find.descendant(
+      of: find.byTooltip('Settings'),
+      matching: find.byType(Icon),
+    );
+    expect(
+      tester.getTopRight(cogwheel).dx,
+      tester.getTopRight(find.byIcon(LucideIcons.chevronUp)).dx,
+    );
+
+    await tester.tap(cogwheel);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSidebarDrawer), findsNothing);
+    expect(shell.activeItem, AppSidebarItem.settings);
+  });
+
   group('nested level', () {
     testWidgets('Notifications opens a second level with the channels', (
       tester,

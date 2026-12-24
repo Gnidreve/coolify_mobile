@@ -58,9 +58,30 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: CoolifyBrand(),
+            Padding(
+              // With the room around its icon, the button ends 16 before the
+              // edge, like the brand and the user menu.
+              padding: const EdgeInsets.fromLTRB(16, 4, 1, 0),
+              child: Row(
+                children: [
+                  const Expanded(child: CoolifyBrand()),
+                  IconButton(
+                    tooltip: AppSidebarItem.settings.label,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 50,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () =>
+                        _navigate(context, AppSidebarItem.settings),
+                    icon: Icon(
+                      AppSidebarItem.settings.icon,
+                      size: 18,
+                      color: theme.colorScheme.mutedForeground,
+                    ),
+                  ),
+                ],
+              ),
             ),
             Expanded(
               child: ClipRect(
