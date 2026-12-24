@@ -5,6 +5,7 @@ import '../../components/team_badge.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/coolify_scope.dart';
 import '../../core/services/app_shell_service.dart';
+import '../app_settings/index.dart';
 import '../dashboard/index.dart';
 import '../backup_storages/index.dart';
 import '../keys_tokens/index.dart';
@@ -70,7 +71,8 @@ class _HomePageState extends State<HomePage> {
       title: _active.label,
       icon: _active.icon,
     ),
-    AppSidebarItem.settings => SettingsPage(
+    AppSidebarItem.settings => const SettingsPage(),
+    AppSidebarItem.appSettings => AppSettingsPage(
       onThemeModeChanged: widget.onThemeModeChanged,
       onLogout: widget.onLogout,
     ),

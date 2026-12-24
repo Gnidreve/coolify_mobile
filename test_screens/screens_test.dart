@@ -47,6 +47,7 @@ import 'package:coolify_mobile/pages/projects/create_environment_resource_page.d
 import 'package:coolify_mobile/pages/projects/create_project_page.dart';
 import 'package:coolify_mobile/pages/projects/index.dart';
 import 'package:coolify_mobile/pages/servers/index.dart';
+import 'package:coolify_mobile/pages/app_settings/index.dart';
 import 'package:coolify_mobile/pages/settings/index.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/foundation.dart';
@@ -481,13 +482,16 @@ void main() {
     await _shoot(tester, 'notifications_dark', () => page(const NotificationsPage()));
   });
   testWidgets('settings dark', (tester) async {
-    await tester.runAsync(PreferencesService.instance.init);
-    await _shoot(tester, 'settings_dark', () => page(SettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})));
+    await _shoot(tester, 'settings_dark', () => page(const SettingsPage()));
   });
 
   testWidgets('settings light', (tester) async {
+    await _shoot(tester, 'settings_light', () => page(const SettingsPage()), dark: false);
+  });
+
+  testWidgets('app settings light', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    await _shoot(tester, 'settings_light', () => page(SettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), dark: false);
+    await _shoot(tester, 'app_settings_light', () => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), dark: false);
   });
   testWidgets('login dark', (tester) async {
     dotenv.testLoad(fileInput: '');

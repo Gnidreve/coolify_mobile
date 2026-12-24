@@ -81,8 +81,8 @@ void main() {
     await settleRequests(tester);
   }
 
-  Future<void> openSettings(WidgetTester tester) async {
-    AppShellService.instance.setActiveItem(AppSidebarItem.settings);
+  Future<void> openPage(WidgetTester tester, AppSidebarItem item) async {
+    AppShellService.instance.setActiveItem(item);
     await tester.pumpAndSettle();
   }
 
@@ -330,7 +330,7 @@ void main() {
   group('the settings', () {
     testWidgets('change the theme', (tester) async {
       await start(tester);
-      await openSettings(tester);
+      await openPage(tester, AppSidebarItem.appSettings);
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(PreferencesService.instance.getThemeMode(), ThemeMode.dark);
@@ -343,7 +343,7 @@ void main() {
     testWidgets('open the pages on the web', (tester) async {
       final browser = FakeBrowser.install();
       await start(tester);
-      await openSettings(tester);
+      await openPage(tester, AppSidebarItem.settings);
       for (final label in [
         'Profile',
         "What's New",
@@ -367,7 +367,7 @@ void main() {
 
     testWidgets('log out only after asking', (tester) async {
       await start(tester);
-      await openSettings(tester);
+      await openPage(tester, AppSidebarItem.appSettings);
       await tester.ensureVisible(find.text('Log out'));
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();

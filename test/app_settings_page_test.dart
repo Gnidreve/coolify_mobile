@@ -1,6 +1,6 @@
 import 'package:coolify_mobile/core/services/preferences_service.dart';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
-import 'package:coolify_mobile/pages/settings/index.dart';
+import 'package:coolify_mobile/pages/app_settings/index.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,12 +15,16 @@ void main() {
       ShadApp(
         theme: buildLightTheme(),
         home: Scaffold(
-          body: SettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {}),
+          body: AppSettingsPage(
+            onThemeModeChanged: (_) {},
+            onLogout: () async {},
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('App settings'), findsOneWidget);
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Connection'), findsNothing);
     expect(find.text('Instance URL'), findsNothing);
@@ -36,7 +40,7 @@ void main() {
       ShadApp(
         theme: buildLightTheme(),
         home: Scaffold(
-          body: SettingsPage(
+          body: AppSettingsPage(
             onThemeModeChanged: chosen.add,
             onLogout: () async {},
           ),

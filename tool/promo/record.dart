@@ -89,7 +89,7 @@ void main() {
     await film.still('add-database-dark');
   });
 
-  _scene('05-light-mode', start: AppSidebarItem.settings, (film) async {
+  _scene('05-light-mode', start: AppSidebarItem.appSettings, (film) async {
     await film.skip(1500);
     await film.hold(500);
     await film.tap(find.text('Light'));

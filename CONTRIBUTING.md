@@ -72,7 +72,8 @@ lib/
 │   ├── servers/
 │   ├── notifications/
 │   ├── keys_tokens/
-│   └── settings/
+│   ├── settings/               # Of the instance
+│   └── app_settings/           # Of the app, behind the cogwheel
 ├── main.dart
 └── theme.dart                   # Central shadcn_ui theme config + Geist Sans
 ```

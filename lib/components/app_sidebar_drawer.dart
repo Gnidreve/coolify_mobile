@@ -57,16 +57,16 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
                 children: [
                   const Expanded(child: CoolifyBrand()),
                   IconButton(
-                    tooltip: AppSidebarItem.settings.label,
+                    tooltip: AppSidebarItem.appSettings.label,
                     constraints: const BoxConstraints.tightFor(
                       width: 48,
                       height: 50,
                     ),
                     padding: EdgeInsets.zero,
                     onPressed: () =>
-                        _navigate(context, AppSidebarItem.settings),
+                        _navigate(context, AppSidebarItem.appSettings),
                     icon: Icon(
-                      AppSidebarItem.settings.icon,
+                      AppSidebarItem.appSettings.icon,
                       size: 18,
                       color: theme.colorScheme.mutedForeground,
                     ),

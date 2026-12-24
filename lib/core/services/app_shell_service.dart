@@ -32,6 +32,9 @@ enum AppSidebarItem {
   keysTokens,
   tags,
   settings,
+
+  /// Of this app, not of the instance; opened from the cogwheel.
+  appSettings,
 }
 
 extension AppSidebarItemX on AppSidebarItem {
@@ -50,9 +53,11 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.keysTokens => 'Keys & Tokens',
     AppSidebarItem.tags => 'Tags',
     AppSidebarItem.settings => 'Settings',
+    AppSidebarItem.appSettings => 'App settings',
   };
 
-  AppSidebarGroup get group => switch (this) {
+  /// Null for an item that is not in the list.
+  AppSidebarGroup? get group => switch (this) {
     AppSidebarItem.dashboard ||
     AppSidebarItem.projects => AppSidebarGroup.workspace,
     AppSidebarItem.servers ||
@@ -67,6 +72,7 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.keysTokens ||
     AppSidebarItem.tags ||
     AppSidebarItem.settings => AppSidebarGroup.manage,
+    AppSidebarItem.appSettings => null,
   };
 
   /// The item whose second sidebar level lists this one; null on the first.
@@ -98,7 +104,8 @@ extension AppSidebarItemX on AppSidebarItem {
     AppSidebarItem.notifications => LucideIcons.bell,
     AppSidebarItem.keysTokens => LucideIcons.keyRound,
     AppSidebarItem.tags => LucideIcons.tag,
-    AppSidebarItem.settings => LucideIcons.settings,
+    AppSidebarItem.settings ||
+    AppSidebarItem.appSettings => LucideIcons.settings,
   };
 }
 

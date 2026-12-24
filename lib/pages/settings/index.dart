@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/services/app_toast.dart';
 import '../../core/services/credentials_service.dart';
-import '../../core/services/preferences_service.dart';
 import '../../design/coolify_widgets.dart';
 
 const _docsUrl = 'https://coolify.io/docs';
@@ -12,104 +11,56 @@ const _releasesUrl = 'https://github.com/coollabsio/coolify/releases';
 const _feedbackUrl = 'https://github.com/gnidreve/coolify_mobile/issues';
 const _sponsorUrl = 'https://coolify.io/sponsorships';
 
-class SettingsPage extends StatefulWidget {
-  const SettingsPage({
-    super.key,
-    required this.onThemeModeChanged,
-    required this.onLogout,
-  });
+/// The settings of the instance. Those of the app are on `AppSettingsPage`.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
 
-  final ValueChanged<ThemeMode> onThemeModeChanged;
-  final Future<void> Function() onLogout;
-
-  @override
-  State<SettingsPage> createState() => _SettingsPageState();
-}
-
-class _SettingsPageState extends State<SettingsPage> {
-  ThemeMode get _themeMode => PreferencesService.instance.getThemeMode();
-
-  Future<void> _open(String url) async {
+  Future<void> _open(BuildContext context, String url) async {
     final ok = await launchUrl(
       Uri.parse(url),
       mode: LaunchMode.externalApplication,
     );
-    if (!ok && mounted) AppToast.error(context, 'Could not open $url');
+    if (!ok && context.mounted) AppToast.error(context, 'Could not open $url');
   }
 
-  Future<void> _openProfile() async =>
-      _open('${await CredentialsService.instance.getBaseUrl()}/profile');
-
-  Future<void> _logout() async {
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: const Text('Log out?'),
-        description: const Text(
-          'The stored URL and API token are removed from this device.',
-        ),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) await widget.onLogout();
-  }
-
-  Widget _row(
-    IconData icon,
-    String title,
-    VoidCallback onTap, {
-    bool opensBrowser = true,
-    bool isLast = false,
-  }) {
-    final muted = ShadTheme.of(context).colorScheme.mutedForeground;
-    return CoolListRow(
-      leading: Icon(icon, size: 18, color: muted),
-      title: title,
-      trailing: opensBrowser
-          ? Icon(LucideIcons.externalLink, size: 14, color: muted)
-          : null,
-      showDivider: !isLast,
-      onTap: onTap,
-    );
+  Future<void> _openProfile(BuildContext context) async {
+    final baseUrl = await CredentialsService.instance.getBaseUrl();
+    if (context.mounted) await _open(context, '$baseUrl/profile');
   }
 
   @override
   Widget build(BuildContext context) {
+    final muted = ShadTheme.of(context).colorScheme.mutedForeground;
+    Widget link(
+      IconData icon,
+      String title,
+      VoidCallback onTap, {
+      bool isLast = false,
+    }) => CoolListRow(
+      leading: Icon(icon, size: 18, color: muted),
+      title: title,
+      trailing: Icon(LucideIcons.externalLink, size: 14, color: muted),
+      showDivider: !isLast,
+      onTap: onTap,
+    );
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const CoolPageTitle(
           title: 'Settings',
-          summary: 'The app and your account.',
+          summary: 'Your Coolify instance.',
         ),
         const SizedBox(height: 20),
         CoolCard(
-          title: 'Appearance',
-          actions: [
-            CoolSegmented<ThemeMode>(
-              label: 'Theme',
-              value: _themeMode,
-              options: const {
-                ThemeMode.system: 'System',
-                ThemeMode.light: 'Light',
-                ThemeMode.dark: 'Dark',
-              },
-              onChanged: (mode) {
-                widget.onThemeModeChanged(mode);
-                PreferencesService.instance.setThemeMode(mode);
-                setState(() {});
-              },
-            ),
-          ],
+          title: 'Account',
+          flush: true,
+          child: link(
+            LucideIcons.user,
+            'Profile',
+            () => _openProfile(context),
+            isLast: true,
+          ),
         ),
         const SizedBox(height: 16),
         CoolCard(
@@ -117,38 +68,25 @@ class _SettingsPageState extends State<SettingsPage> {
           flush: true,
           child: Column(
             children: [
-              _row(
+              link(
                 LucideIcons.sparkles,
                 "What's New",
-                () => _open(_releasesUrl),
+                () => _open(context, _releasesUrl),
               ),
-              _row(
+              link(
                 LucideIcons.fileText,
                 'Documentation',
-                () => _open(_docsUrl),
+                () => _open(context, _docsUrl),
               ),
-              _row(LucideIcons.lifeBuoy, 'Feedback', () => _open(_feedbackUrl)),
-              _row(
+              link(
+                LucideIcons.lifeBuoy,
+                'Feedback',
+                () => _open(context, _feedbackUrl),
+              ),
+              link(
                 LucideIcons.heart,
                 'Sponsor us',
-                () => _open(_sponsorUrl),
-                isLast: true,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        CoolCard(
-          title: 'Account',
-          flush: true,
-          child: Column(
-            children: [
-              _row(LucideIcons.user, 'Profile', _openProfile),
-              _row(
-                LucideIcons.logOut,
-                'Log out',
-                _logout,
-                opensBrowser: false,
+                () => _open(context, _sponsorUrl),
                 isLast: true,
               ),
             ],

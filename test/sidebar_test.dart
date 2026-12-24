@@ -56,7 +56,9 @@ void main() {
     for (final item in AppSidebarItem.values) {
       expect(
         find.text(item.label),
-        item.parent == null ? findsOneWidget : findsNothing,
+        item.parent == null && item.group != null
+            ? findsOneWidget
+            : findsNothing,
       );
     }
   });
@@ -81,14 +83,16 @@ void main() {
     expect(edge(), CoolifyTokens.accentLight.withValues(alpha: 0.10));
   });
 
-  testWidgets('the cogwheel in the header opens the settings', (tester) async {
+  testWidgets('the cogwheel in the header opens the settings of the app', (
+    tester,
+  ) async {
     final shell = AppShellService.instance;
     addTearDown(() => shell.setActiveItem(AppSidebarItem.dashboard));
     await pumpDrawer(tester);
 
     // In line with the logo on the other side.
     final cogwheel = find.descendant(
-      of: find.byTooltip('Settings'),
+      of: find.byTooltip('App settings'),
       matching: find.byType(Icon),
     );
     expect(
@@ -99,7 +103,7 @@ void main() {
     await tester.tap(cogwheel);
     await tester.pumpAndSettle();
     expect(find.byType(AppSidebarDrawer), findsNothing);
-    expect(shell.activeItem, AppSidebarItem.settings);
+    expect(shell.activeItem, AppSidebarItem.appSettings);
   });
 
   group('nested level', () {
