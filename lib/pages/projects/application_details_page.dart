@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/resource_tags.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/application_action_menu_button.dart';
@@ -66,6 +67,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
       'Scheduled Tasks',
       if (build.isGit) 'Webhooks',
       if (!build.isCompose) 'Resource Limits',
+      'Tags',
       'Danger Zone',
     ];
   }
@@ -255,6 +257,10 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
               owner: (kind: OwnerKind.application, uuid: application.uuid),
               fromCompose: build.isCompose,
               hasPreviews: build.isGit,
+            );
+          case 'Tags':
+            return ResourceTagsSection(
+              owner: (kind: OwnerKind.application, uuid: application.uuid),
             );
           case 'Scheduled Tasks':
             return ScheduledTasksSection(

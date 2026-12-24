@@ -13,6 +13,8 @@ import '../projects/index.dart';
 import '../servers/index.dart';
 import '../notifications/index.dart';
 import '../settings/index.dart';
+import '../shared_variables/index.dart';
+import '../tags/index.dart';
 import 'coming_soon_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -65,12 +67,12 @@ class _HomePageState extends State<HomePage> {
     AppSidebarItem.sources ||
     AppSidebarItem.destinations ||
     AppSidebarItem.registries ||
-    AppSidebarItem.sharedVariables ||
-    AppSidebarItem.team ||
-    AppSidebarItem.tags => ComingSoonPage(
+    AppSidebarItem.team => ComingSoonPage(
       title: _active.label,
       icon: _active.icon,
     ),
+    AppSidebarItem.sharedVariables => const SharedVariablesPage(),
+    AppSidebarItem.tags => const TagsPage(),
     AppSidebarItem.settings => const SettingsPage(),
     AppSidebarItem.appSettings => AppSettingsPage(
       onThemeModeChanged: widget.onThemeModeChanged,

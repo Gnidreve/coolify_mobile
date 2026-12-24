@@ -53,6 +53,13 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 |---|---|
 | **Renaming.** `PATCH …/envs` finds the variable by its `key`, so the key cannot change. | The name is fixed after creation |
 | **Variables of a Compose file.** The web UI refuses to delete a variable the Compose file uses. The API deletes it. | Does not warn yet |
+| **Use of shared variables.** The web UI shows how many resources use a shared variable, and references to missing ones. | Missing; renaming and deleting warn in general terms |
+
+## Tags
+
+| Gap | In the app |
+|---|---|
+| **Resources of a tag.** Only `GET /applications` takes a `tag`. For services and databases, every one has to be asked for its tags. | One request per service. Databases are left out, as in the web UI |
 
 ## Scheduled tasks
 

@@ -27,6 +27,10 @@ import 'package:coolify_mobile/design/cool_toc.dart';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/backup_storages/backup_storage_page.dart';
 import 'package:coolify_mobile/pages/backup_storages/index.dart';
+import 'package:coolify_mobile/pages/shared_variables/index.dart';
+import 'package:coolify_mobile/pages/tags/index.dart';
+import 'package:coolify_mobile/pages/tags/tag_page.dart';
+import 'package:coolify_mobile/components/resource_tags.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/projects/environment_resources_page.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
@@ -463,6 +467,51 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    final shared = FakeCoolify({
+      'GET /team/envs': (_) => FakeCoolify.json([
+        {'id': 1, 'key': 'SENTRY_DSN', 'value': 'https://sentry.example.com/1', 'comment': 'Error reports'},
+        {'id': 2, 'key': 'SMTP_PASSWORD', 'is_shown_once': true},
+        {'id': 3, 'key': 'TZ', 'value': 'Europe/Berlin', 'is_literal': true},
+      ]),
+      'GET /tags': (_) => FakeCoolify.json([
+        for (final name in ['customer-a', 'production', 'staging']) {'uuid': name, 'name': name},
+      ]),
+      'GET /applications': (_) => FakeCoolify.json([
+        {'uuid': 'a1', 'name': 'web', 'status': 'running:healthy'},
+        {'uuid': 'a2', 'name': 'api', 'status': 'exited'},
+      ]),
+      'GET /resources': (_) => FakeCoolify.json([
+        {'uuid': 's1', 'name': 'plausible', 'type': 'service', 'status': 'running:healthy'},
+      ]),
+      'GET /services/*/tags': (_) => FakeCoolify.json([{'uuid': 'production', 'name': 'production'}]),
+    });
+    for (final (name, screen) in <(String, Widget Function())>[
+      ('shared_variables', () => page(const SharedVariablesPage())),
+      ('shared_team', () => const SharedVariablesEditorPage(title: 'Team variables', scope: VariableScope.team)),
+      ('tags', () => page(const TagsPage())),
+      ('tag', () => const TagPage(tag: ResourceTag({'uuid': 'production', 'name': 'production'}))),
+      ('resource_tags', () => page(const SingleChildScrollView(padding: EdgeInsets.all(16), child: ResourceTagsSection(owner: (kind: OwnerKind.service, uuid: 's1'))))),
+    ]) {
+      testWidgets('group $name $mode', (tester) async {
+        await _shoot(tester, '${name}_$mode', screen, dark: dark, coolify: shared);
+      });
+    }
+    testWidgets('group shared_dialog $mode', (tester) async {
+      await _shoot(
+        tester,
+        'shared_dialog_$mode',
+        () => const SharedVariablesEditorPage(title: 'Team variables', scope: VariableScope.team),
+        dark: dark,
+        coolify: shared,
+        then: () async {
+          await tester.tap(find.text('SENTRY_DSN'));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+  }
   testWidgets('storages dark', (tester) async {
     await _shoot(tester, 'storages_dark', () => page(const BackupStoragesPage()));
   });
@@ -631,7 +680,7 @@ void main() {
       await _shoot(
           tester,
           'env_${name}_dark',
-          () => const _SectionPage(title: 'Environment Variables', parentCrumbs: ['shop'], child: EnvironmentVariablesSection(owner: (kind: OwnerKind.application, uuid: 'env1'))),
+          () => _SectionPage(title: 'Environment Variables', parentCrumbs: const ['shop'], child: EnvironmentVariablesSection(owner: (kind: OwnerKind.application, uuid: 'env1'))),
           coolify: FakeCoolify({
             'GET /applications/env1/envs': (_) => FakeCoolify.json([
               {'uuid': 'e0', 'key': 'SERVICE_URL_WEB', 'value': 'https://shop.example.com'},

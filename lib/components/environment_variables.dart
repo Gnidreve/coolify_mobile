@@ -1,4 +1,4 @@
-/// The environment variables of an application, database or service.
+/// The environment variables of a resource, or shared by several.
 library;
 
 import 'package:flutter/material.dart';
@@ -13,16 +13,19 @@ import 'environment_variable_dialog.dart';
 import 'record_dialog.dart';
 import 'record_list.dart';
 
-/// Lists the variables of [owner]; each is edited in its own dialog and saved
+/// Lists the variables of [scope]; each is edited in its own dialog and saved
 /// from there.
 class EnvironmentVariablesSection extends StatefulWidget {
-  const EnvironmentVariablesSection({
+  EnvironmentVariablesSection({
     super.key,
-    required this.owner,
+    required ResourceOwner owner,
     this.credentials = const {},
-  });
+  }) : scope = VariableScope.resource(owner);
 
-  final ResourceOwner owner;
+  const EnvironmentVariablesSection.shared({super.key, required this.scope})
+    : credentials = const {};
+
+  final VariableScope scope;
 
   /// Names the resource cannot do without, such as the password of a Redis.
   final Set<String> credentials;
@@ -39,7 +42,12 @@ class _EnvironmentVariablesSectionState
   bool _preview = false;
   String _search = '';
 
-  bool get _isApplication => widget.owner.kind == OwnerKind.application;
+  VariableScope get _scope => widget.scope;
+
+  /// Coolify's API took the fields of shared variables later than the list.
+  bool get _canAdd =>
+      !_scope.isShared ||
+      CoolifyScope.of(context).server.takes('POST', _scope.path, 'key');
 
   @override
   void initState() {
@@ -51,7 +59,7 @@ class _EnvironmentVariablesSectionState
     if (_error != null) setState(() => _error = null);
     try {
       final api = await CoolifyScope.of(context).client();
-      final variables = await api.listEnvVariables(widget.owner);
+      final variables = await api.listEnvVariables(_scope);
       if (mounted) setState(() => _variables = variables);
     } catch (error) {
       if (mounted) setState(() => _error = apiErrorMessage(error));
@@ -62,7 +70,7 @@ class _EnvironmentVariablesSectionState
     final done = await showDialog<String>(
       context: context,
       builder: (_) => EnvironmentVariableDialog(
-        owner: widget.owner,
+        scope: _scope,
         variable: variable,
         preview: _preview,
         credential: widget.credentials.contains(variable?.key),
@@ -72,7 +80,11 @@ class _EnvironmentVariablesSectionState
     if (done == null || !mounted) return;
     AppToast.success(
       context,
-      '$done ${_isApplication ? 'Redeploy' : 'Restart'} to apply.',
+      '$done ${_scope.isShared
+          ? 'Redeploy the resources that use it'
+          : _scope.hasStages
+          ? 'Redeploy'
+          : 'Restart'} to apply.',
     );
     await _load();
   }
@@ -88,7 +100,7 @@ class _EnvironmentVariablesSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_isApplication) ...[
+        if (_scope.hasStages) ...[
           ShadTabs<bool>(
             value: _preview,
             onChanged: (value) => setState(() => _preview = value),
@@ -107,13 +119,17 @@ class _EnvironmentVariablesSectionState
           ),
           const SizedBox(height: 16),
         ],
+        if (!_canAdd) ...[
+          const HintText('Adding and changing them here needs Coolify 4.6.0.'),
+          const SizedBox(height: 12),
+        ],
         CoolCard(
-          title: 'Environment variables',
+          title: _scope.isShared ? 'Variables' : 'Environment variables',
           actions: [
             ShadButton.outline(
               key: const Key('env-add'),
               size: ShadButtonSize.sm,
-              enabled: _variables != null,
+              enabled: _variables != null && _canAdd,
               onPressed: _open,
               leading: const Icon(LucideIcons.plus, size: 14),
               child: const Text('Add variable'),
@@ -139,7 +155,9 @@ class _EnvironmentVariablesSectionState
     if (all.isEmpty) {
       return CoolEmptyState(
         icon: LucideIcons.variable,
-        title: 'No environment variables',
+        title: _scope.isShared
+            ? 'No shared variables'
+            : 'No environment variables',
         description: _preview
             ? 'Preview deployments have no variables of their own.'
             : 'Add the first one.',
@@ -182,7 +200,7 @@ class _EnvironmentVariablesSectionState
           for (final (i, variable) in variables.indexed)
             _VariableRow(
               variable: variable,
-              showStages: _isApplication,
+              scope: _scope,
               showDivider: i < variables.length - 1,
               onTap: () => _open(variable),
             ),
@@ -194,15 +212,14 @@ class _EnvironmentVariablesSectionState
 class _VariableRow extends StatelessWidget {
   const _VariableRow({
     required this.variable,
-    required this.showStages,
+    required this.scope,
     required this.showDivider,
     required this.onTap,
   });
 
   final EnvVariable variable;
 
-  /// Build time and runtime only exist for applications.
-  final bool showStages;
+  final VariableScope scope;
   final bool showDivider;
   final VoidCallback onTap;
 
@@ -210,11 +227,11 @@ class _VariableRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
     final traits = [
-      if (variable.isManaged)
+      if (scope.manages(variable.key))
         'Managed by Coolify'
       else ...[
-        if (showStages && variable.isBuildtime) 'Build time',
-        if (showStages && variable.isRuntime) 'Runtime',
+        if (scope.hasStages && variable.isBuildtime) 'Build time',
+        if (scope.hasStages && variable.isRuntime) 'Runtime',
         if (variable.isLiteral) 'Literal',
         if (variable.isMultiline) 'Multiline',
       ],

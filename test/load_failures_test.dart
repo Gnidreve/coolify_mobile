@@ -59,7 +59,7 @@ void main() {
     'storages of the team': () => const Scaffold(body: BackupStoragesPage()),
     'channel': () =>
         const NotificationChannelPage(channel: NotificationChannel.slack),
-    'variables': () => const Scaffold(
+    'variables': () => Scaffold(
       body: SingleChildScrollView(
         child: EnvironmentVariablesSection(owner: application),
       ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
+import '../core/services/app_toast.dart';
 import '../design/coolify_widgets.dart';
 import 'choice_field.dart';
 import 'record_dialog.dart';
@@ -13,14 +15,14 @@ final _keyPattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_.]*$');
 class EnvironmentVariableDialog extends StatefulWidget {
   const EnvironmentVariableDialog({
     super.key,
-    required this.owner,
+    required this.scope,
     this.variable,
     this.preview = false,
     this.credential = false,
     this.taken = const {},
   });
 
-  final ResourceOwner owner;
+  final VariableScope scope;
 
   /// Null to add one.
   final EnvVariable? variable;
@@ -41,6 +43,7 @@ class EnvironmentVariableDialog extends StatefulWidget {
 
 class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
     with RecordDialog {
+  VariableScope get _scope => widget.scope;
   late final EnvVariable? _old = widget.variable;
   late final _key = TextEditingController(text: _old?.key);
   late final _value = TextEditingController(text: _old?.value);
@@ -50,7 +53,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
   late final Map<String, bool> _options = {
     'is_multiline': _old?.isMultiline ?? false,
     'is_literal': _old?.isLiteral ?? false,
-    if (widget.owner.kind == OwnerKind.application) ...{
+    if (_scope.hasStages) ...{
       'is_buildtime': _old?.isBuildtime ?? true,
       'is_runtime': _old?.isRuntime ?? true,
     },
@@ -59,7 +62,10 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
 
   late bool _obscured = _old != null;
 
-  bool get _managed => _old?.isManaged ?? false;
+  bool get _managed => _old != null && _scope.manages(_old.key);
+
+  /// Coolify finds the variable of a resource by its name, which is fixed.
+  bool get _canName => _old == null || (_scope.isShared && !_managed);
 
   /// The value is there but the API does not tell it.
   bool get _hidden => _old != null && _old.value == null;
@@ -79,12 +85,6 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
     super.dispose();
   }
 
-  JsonMap _named(String key, JsonMap body) => {
-    'key': key,
-    if (widget.preview) 'is_preview': true,
-    ...body,
-  };
-
   Future<void> _save() async {
     final old = _old;
     final key = _key.text.trim();
@@ -92,10 +92,11 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
     final value = _value.text;
     final comment = _comment.text.trim();
 
-    final problem = old == null && !_keyPattern.hasMatch(key)
+    final renamed = _canName && key != old?.key;
+    final problem = renamed && !_keyPattern.hasMatch(key)
         ? 'The name may have letters, digits, _ and . and must not start '
               'with a digit.'
-        : old == null && widget.taken.contains(key)
+        : renamed && widget.taken.contains(key)
         ? '$key already exists.'
         : widget.credential && value.isEmpty && !_hidden
         ? '$key must not be empty.'
@@ -106,18 +107,21 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
     }
 
     if (old == null) {
-      final body = _named(key, {
+      final body = {
+        'key': key,
+        if (widget.preview) 'is_preview': true,
         'value': value,
         ..._options,
         if (comment.isNotEmpty) 'comment': comment,
-      });
+      };
       return submit(
-        (api) => api.createEnvVariable(widget.owner, body),
+        (api) => api.createEnvVariable(_scope, body),
         '$key added.',
       );
     }
 
     final changes = <String, Object?>{
+      if (renamed) 'key': key,
       if (_hidden ? value.isNotEmpty : value != old.value) 'value': value,
       for (final MapEntry(:key, :value) in _options.entries)
         if (value != _oldOptions[key]) key: value,
@@ -127,15 +131,15 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
       Navigator.of(context).pop();
       return;
     }
-    final body = _named(key, changes);
     return submit(
-      (api) => api.updateEnvVariable(widget.owner, body),
+      (api) => api.updateEnvVariable(_scope, old, changes),
       '$key saved.',
     );
   }
 
   Future<void> _lock() async {
-    final key = _old!.key;
+    final old = _old!;
+    final key = old.key;
     if (!await confirmDestructive(
       context,
       title: 'Lock $key?',
@@ -148,10 +152,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
     }
     if (!mounted) return;
     await submit(
-      (api) => api.updateEnvVariable(
-        widget.owner,
-        _named(key, {'is_shown_once': true}),
-      ),
+      (api) => api.updateEnvVariable(_scope, old, {'is_shown_once': true}),
       '$key locked.',
     );
   }
@@ -161,53 +162,71 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
     if (!await confirmDestructive(
       context,
       title: 'Delete ${old.key}?',
-      description: 'The variable will be permanently deleted.',
+      description: _scope.isShared
+          ? 'The variable will be permanently deleted. Resources that use '
+                '${_scope.reference(old.key)} no longer get a value from it.'
+          : 'The variable will be permanently deleted.',
       action: 'Delete variable',
     )) {
       return;
     }
     if (!mounted) return;
     await submit(
-      (api) => api.deleteEnvVariable(widget.owner, old.uuid),
+      (api) => api.deleteEnvVariable(_scope, old),
       '${old.key} deleted.',
     );
+  }
+
+  Future<void> _copyReference(String key) async {
+    final reference = _scope.reference(key);
+    await Clipboard.setData(ClipboardData(text: reference));
+    if (mounted) AppToast.success(context, '$reference copied.');
   }
 
   @override
   Widget build(BuildContext context) {
     final old = _old;
     final note = _managed
-        ? 'Coolify sets this variable from the domains. It cannot be changed '
-              'here.'
+        ? 'Coolify sets this variable ${_scope.isShared ? 'itself' : 'from the domains'}. '
+              'It cannot be changed here.'
         : (old?.isLocked ?? false)
         ? 'Locked: the value cannot be shown. Leave it empty to keep it.'
         : _hidden
         ? 'The API token may not read the value. Leave it empty to keep it.'
-        : old == null &&
-              widget.owner.kind == OwnerKind.application &&
-              !widget.preview
+        : old == null && _scope.hasStages && !widget.preview
         ? 'Coolify also adds a copy for preview deployments.'
         : null;
     return CoolMenuDialog(
-      title: old == null ? 'New Environment Variable' : old.key,
+      title: old != null
+          ? old.key
+          : _scope.isShared
+          ? 'New Shared Variable'
+          : 'New Environment Variable',
       maxWidth: 440,
-      trailing: old == null || _managed
+      trailing: old == null || (_managed && !_scope.isShared)
           ? null
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!old.isLocked)
+                if (_scope.isShared)
+                  RecordDialogIcon(
+                    icon: LucideIcons.copy,
+                    tooltip: 'Copy ${_scope.reference(old.key)}',
+                    onPressed: () => _copyReference(old.key),
+                  ),
+                if (!old.isLocked && !_managed)
                   RecordDialogIcon(
                     icon: LucideIcons.lock,
                     tooltip: 'Lock variable',
                     onPressed: busy ? null : _lock,
                   ),
-                RecordDialogIcon(
-                  icon: LucideIcons.trash2,
-                  tooltip: 'Delete variable',
-                  onPressed: busy ? null : _delete,
-                  destructive: true,
-                ),
+                if (!_managed)
+                  RecordDialogIcon(
+                    icon: LucideIcons.trash2,
+                    tooltip: 'Delete variable',
+                    onPressed: busy ? null : _delete,
+                    destructive: true,
+                  ),
               ],
             ),
       footer: footer(
@@ -220,7 +239,7 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (old == null) ...[
+              if (_canName) ...[
                 ShadInputFormField(
                   id: 'env_key',
                   controller: _key,
@@ -229,6 +248,13 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
                   autocorrect: false,
                   enableSuggestions: false,
                 ),
+                if (old != null) ...[
+                  const SizedBox(height: 8),
+                  HintText(
+                    'Resources use it as ${_scope.reference(old.key)}. '
+                    'Renaming does not change them.',
+                  ),
+                ],
                 const SizedBox(height: 12),
               ],
               _valueField(),

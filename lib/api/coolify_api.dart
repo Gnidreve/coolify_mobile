@@ -14,6 +14,7 @@ import 'notification_settings.dart';
 import 'resource_owner.dart';
 import 'scheduled_tasks.dart';
 import 'storages.dart';
+import 'tags.dart';
 
 export 'api_support.dart';
 export 'app_models.dart';
@@ -26,6 +27,7 @@ export 'notification_settings.dart';
 export 'resource_owner.dart';
 export 'scheduled_tasks.dart';
 export 'storages.dart';
+export 'tags.dart';
 
 const _requestTimeout = Duration(seconds: 15);
 
@@ -226,24 +228,107 @@ class CoolifyApi {
     'custom_nginx_configuration',
   };
 
-  /// The environment variables of [owner]; for an application also those of
+  /// The environment variables of [scope]; for an application also those of
   /// its preview deployments.
-  Future<List<EnvVariable>> listEnvVariables(ResourceOwner owner) async {
-    final response = await _owned(owner, 'GET', 'envs');
-    return decodeJsonList(response).map(EnvVariable.new).toList();
-  }
+  Future<List<EnvVariable>> listEnvVariables(VariableScope scope) async =>
+      decodeJsonList(
+        await _send('GET', scope.path),
+      ).map(EnvVariable.new).toList();
 
   // Sent by hand: the spec leaves out `comment`, `is_buildtime` and
   // `is_runtime`, so the generated requests cannot carry them.
-  Future<void> createEnvVariable(ResourceOwner owner, JsonMap body) async =>
-      decodeJsonObject(await _owned(owner, 'POST', 'envs', body));
+  Future<void> createEnvVariable(VariableScope scope, JsonMap body) async =>
+      decodeJsonObject(await _send('POST', scope.path, body));
 
-  /// Changes the variable named `key` in [body]; the name itself is fixed.
-  Future<void> updateEnvVariable(ResourceOwner owner, JsonMap body) async =>
-      decodeJsonObject(await _owned(owner, 'PATCH', 'envs', body));
+  /// Sends only [changes]. Coolify finds the variable of a resource by its
+  /// name, so only a shared one can get another `key`.
+  Future<void> updateEnvVariable(
+    VariableScope scope,
+    EnvVariable variable,
+    JsonMap changes,
+  ) async => decodeJsonObject(
+    scope.isShared
+        ? await _send('PATCH', '${scope.path}/${variable.id}', changes)
+        : await _send('PATCH', scope.path, {
+            'key': variable.key,
+            if (variable.isPreview) 'is_preview': true,
+            ...changes,
+          }),
+  );
 
-  Future<void> deleteEnvVariable(ResourceOwner owner, String uuid) async =>
-      decodeJsonObject(await _owned(owner, 'DELETE', 'envs/$uuid'));
+  Future<void> deleteEnvVariable(
+    VariableScope scope,
+    EnvVariable variable,
+  ) async => decodeJsonObject(
+    await _send(
+      'DELETE',
+      '${scope.path}/${scope.isShared ? variable.id : variable.uuid}',
+    ),
+  );
+
+  /// The tags of the team, by name.
+  Future<List<ResourceTag>> listTags() async =>
+      decodeJsonList(await _send('GET', '/tags')).map(ResourceTag.new).toList();
+
+  Future<void> createTag(String name) async =>
+      decodeJsonObject(await _send('POST', '/tags', {'name': name}));
+
+  Future<void> renameTag(String uuid, String name) async =>
+      decodeJsonObject(await _send('PATCH', '/tags/$uuid', {'name': name}));
+
+  /// Also takes it off every resource.
+  Future<void> deleteTag(String uuid) async =>
+      decodeJsonObject(await _send('DELETE', '/tags/$uuid'));
+
+  Future<List<ResourceTag>> listResourceTags(ResourceOwner owner) async =>
+      decodeJsonList(
+        await _owned(owner, 'GET', 'tags'),
+      ).map(ResourceTag.new).toList();
+
+  /// Creates the tags of [names] that the team does not have yet.
+  Future<void> addResourceTags(ResourceOwner owner, List<String> names) async =>
+      decodeJsonList(await _owned(owner, 'POST', 'tags', {'tag_names': names}));
+
+  /// The tag itself stays.
+  Future<void> removeResourceTag(ResourceOwner owner, String uuid) async =>
+      decodeJsonObject(await _owned(owner, 'DELETE', 'tags/$uuid'));
+
+  /// The applications and services with the tag. Coolify only filters
+  /// applications by tag, so every service is asked for its own.
+  Future<List<TaggedResource>> listTaggedResources(ResourceTag tag) async {
+    final applicationsCall = applications.listApplications(tag: tag.name);
+    final servicesCall = resources.listResources().then(
+      (all) => Future.wait([
+        for (final service in all ?? const <ListResources200ResponseInner>[])
+          if (service.type == 'service')
+            listResourceTags((
+              kind: OwnerKind.service,
+              uuid: service.uuid ?? '',
+            )).then(
+              (tags) =>
+                  tags.any((other) => other.uuid == tag.uuid) ? service : null,
+            ),
+      ]),
+    );
+    // Fails with the first error and keeps the other from going unhandled.
+    await Future.wait<Object?>([applicationsCall, servicesCall]);
+    return [
+      for (final application in await applicationsCall ?? const <Application>[])
+        (
+          kind: OwnerKind.application,
+          uuid: application.uuidOrEmpty,
+          name: application.displayName,
+          status: application.statusOrEmpty,
+        ),
+      for (final service in (await servicesCall).nonNulls)
+        (
+          kind: OwnerKind.service,
+          uuid: service.uuid ?? '',
+          name: service.name ?? 'Unnamed service',
+          status: service.status ?? '',
+        ),
+    ];
+  }
 
   /// The volumes of [owner], then its files and directories.
   Future<List<StorageMount>> listStorages(ResourceOwner owner) async {
@@ -404,30 +489,25 @@ class CoolifyApi {
     String method, [
     String path = '',
     JsonMap? body,
-  ]) => client.invokeAPI(
-    '/s3-storages$path',
-    method,
-    <QueryParam>[],
-    body,
-    <String, String>{},
-    <String, String>{},
-    body == null ? null : 'application/json',
-  );
+  ]) => _send(method, '/s3-storages$path', body);
 
   Future<http.Response> _owned(
     ResourceOwner owner,
     String method,
     String path, [
     JsonMap? body,
-  ]) => client.invokeAPI(
-    '/${owner.kind.path}/${owner.uuid}/$path',
-    method,
-    <QueryParam>[],
-    body,
-    <String, String>{},
-    <String, String>{},
-    body == null ? null : 'application/json',
-  );
+  ]) => _send(method, '/${owner.kind.path}/${owner.uuid}/$path', body);
+
+  Future<http.Response> _send(String method, String path, [JsonMap? body]) =>
+      client.invokeAPI(
+        path,
+        method,
+        <QueryParam>[],
+        body,
+        <String, String>{},
+        <String, String>{},
+        body == null ? null : 'application/json',
+      );
 
   /// `GET /notifications/<channel>`. The spec describes no response, so the
   /// settings come back as raw JSON. Secrets are not included.

@@ -4,6 +4,7 @@ import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/application_config_section_editor.dart';
 import 'package:coolify_mobile/components/backup_schedules.dart';
 import 'package:coolify_mobile/components/environment_variables.dart';
+import 'package:coolify_mobile/components/resource_tags.dart';
 import 'package:coolify_mobile/components/runtime_logs.dart';
 import 'package:coolify_mobile/components/scheduled_tasks.dart';
 import 'package:coolify_mobile/components/storages.dart';
@@ -108,6 +109,7 @@ void main() {
         ('Environment Variables', EnvironmentVariablesSection),
         ('Persistent Storage', StoragesSection),
         ('Scheduled Tasks', ScheduledTasksSection),
+        ('Tags', ResourceTagsSection),
         ('Danger Zone', ApplicationConfigDangerZonePage),
       ]) {
         await section(tester, '', name);

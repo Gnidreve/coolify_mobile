@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/resource_tags.dart';
 import '../../components/choice_field.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -50,6 +51,7 @@ class _ServicePageState extends State<ServicePage> {
     'Environment Variables',
     'Persistent Storage',
     'Scheduled Tasks',
+    'Tags',
     'Danger Zone',
   ];
 
@@ -313,6 +315,7 @@ class _ServicePageState extends State<ServicePage> {
           parentCrumbs: [...widget.parentCrumbs, service.name],
         ),
       ],
+      'Tags' => [ResourceTagsSection(owner: _owner)],
       'Danger Zone' => [
         ResourceDangerZone(
           kind: 'service',

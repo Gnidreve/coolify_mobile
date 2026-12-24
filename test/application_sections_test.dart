@@ -51,6 +51,7 @@ void main() {
         'Scheduled Tasks',
         'Webhooks',
         'Resource Limits',
+        'Tags',
         'Danger Zone',
       ]) {
         expect(

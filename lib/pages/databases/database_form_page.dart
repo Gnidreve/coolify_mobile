@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/resource_tags.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/backup_schedules.dart';
@@ -457,6 +458,13 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                               isRunning: _status.startsWith('running'),
                               parentCrumbs: [_name],
                             )
+                          else if (_section == _DatabaseSection.tags)
+                            ResourceTagsSection(
+                              owner: (
+                                kind: OwnerKind.database,
+                                uuid: widget.databaseUuid,
+                              ),
+                            )
                           else if (_section == _DatabaseSection.storage)
                             StoragesSection(
                               owner: (
@@ -565,6 +573,7 @@ enum _DatabaseSection {
   storage('Persistent Storage'),
   backups('Backups'),
   limits('Resource Limits'),
+  tags('Tags'),
   danger('Danger Zone');
 
   const _DatabaseSection(this.title);

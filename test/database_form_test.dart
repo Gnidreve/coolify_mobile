@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:coolify_mobile/components/resource_tags.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -151,6 +152,14 @@ void main() {
     await tester.pump();
 
     expect(coolify.sent('POST /databases/d1/start'), hasLength(1));
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('shows the tags of the database', (tester) async {
+    await pump(tester);
+    await openSection(tester, 'Tags');
+    await tester.pumpAndSettle();
+    expect(find.byType(ResourceTagsSection), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
   });
 
