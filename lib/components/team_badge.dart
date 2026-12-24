@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_shell_service.dart';
 import '../core/services/coolify_connection.dart';
+import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
 
 /// Names of the teams the user belongs to.
@@ -73,7 +74,12 @@ class _TeamBadgeState extends State<TeamBadge> {
       builder: (context, info, _) {
         final current = info.teamName;
         if (current == null || current.trim().isEmpty) {
-          return const SizedBox.shrink();
+          return info.isLoadingTeam
+              ? const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: CoolSkeleton(width: 96, height: 32),
+                )
+              : const SizedBox.shrink();
         }
 
         return Padding(

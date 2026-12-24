@@ -1,5 +1,6 @@
 import 'package:coolify_mobile/components/team_badge.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
+import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +62,11 @@ void main() {
 
     expect(find.text('TEAMS'), findsOneWidget);
     expect(find.text('Everding IT'), findsNWidgets(2));
+  });
+
+  testWidgets('keeps its place while the team loads', (tester) async {
+    await pump(tester, const InstanceInfo(isLoadingTeam: true));
+    expect(find.byType(CoolSkeleton), findsOneWidget);
   });
 
   testWidgets('renders nothing while the team is unknown', (tester) async {

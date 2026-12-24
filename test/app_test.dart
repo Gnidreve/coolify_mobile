@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coolify_mobile/app/app.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
@@ -185,6 +187,52 @@ void main() {
     });
   });
 
+  group('the splash screen', () {
+    /// Whether Android still shows it: it goes with the first frame.
+    bool shown(WidgetTester tester) => !tester.binding.sendFramesToEngine;
+
+    Future<Completer<void>> startSlowly(WidgetTester tester) async {
+      final answer = Completer<void>();
+      coolify.on('GET /version', (_) async {
+        await answer.future;
+        return http.Response('4.7.12', 200);
+      });
+      tester.binding.resetFirstFrameSent();
+      await start(tester);
+      return answer;
+    }
+
+    testWidgets('stays until the dashboard is there', (tester) async {
+      final answer = await startSlowly(tester);
+      expect(shown(tester), isTrue);
+
+      answer.complete();
+      await settleRequests(tester);
+      expect(shown(tester), isFalse);
+      expect(find.byType(DashboardPage), findsOneWidget);
+    });
+
+    testWidgets('gives way to a sign of life on a slow network', (
+      tester,
+    ) async {
+      final answer = await startSlowly(tester);
+      await tester.pump(const Duration(seconds: 4));
+      expect(shown(tester), isFalse);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      answer.complete();
+      await settleRequests(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+    });
+
+    testWidgets('gives way to the login', (tester) async {
+      tester.binding.resetFirstFrameSent();
+      await start(tester, saved: {});
+      expect(shown(tester), isFalse);
+      expect(find.byType(LoginPage), findsOneWidget);
+    });
+  });
+
   testWidgets('a newer release comes before everything else', (tester) async {
     PackageInfo.setMockInitialValues(
       appName: 'Coolify Mobile',
@@ -226,6 +274,16 @@ void main() {
       expect(find.byType(LoginPage), findsOneWidget);
       expect(await CredentialsService.instance.getBaseUrl(), isNull);
     });
+  });
+
+  testWidgets('the bar does without a team that does not load', (tester) async {
+    coolify.on('GET /team', (_) => http.Response('down', 503));
+    await start(tester);
+    await settleRequests(tester);
+    final info = AppShellService.instance.instanceInfoListenable.value;
+    expect(info.isLoadingTeam, isFalse);
+    expect('${info.server?.version}', '4.7.12');
+    expect(find.byType(DashboardPage), findsOneWidget);
   });
 
   testWidgets('every entry of the sidebar has a page', (tester) async {

@@ -154,14 +154,7 @@ class _SonnerShellState extends State<_SonnerShell>
   }
 }
 
-enum _GateState {
-  updateCheck,
-  updateRequired,
-  loading,
-  login,
-  healthError,
-  home,
-}
+enum _GateState { updateRequired, loading, login, healthError, home }
 
 /// Decides whether to show the login screen or the home screen.
 /// On first open with stored credentials a health check is performed.
@@ -176,7 +169,12 @@ class _RootGate extends StatefulWidget {
 }
 
 class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
-  _GateState _state = _GateState.updateCheck;
+  /// How long the splash screen may stay. Android takes an app that shows
+  /// nothing for 5 seconds for a hanging one.
+  static const _longestSplash = Duration(seconds: 4);
+
+  _GateState _state = _GateState.loading;
+  Timer? _splash;
   late final _updateService = widget.updates ?? UpdateService();
   AppUpdate? _update;
   String _currentVersion = '';
@@ -190,8 +188,19 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Android keeps the splash screen until the first frame, so it covers the
+    // checks and gives way to the first real page.
+    WidgetsBinding.instance.deferFirstFrame();
+    _splash = Timer(_longestSplash, _endSplash);
     _checkForUpdate();
     _listenForPush();
+  }
+
+  void _endSplash() {
+    if (_splash == null) return;
+    _splash!.cancel();
+    _splash = null;
+    WidgetsBinding.instance.allowFirstFrame();
   }
 
   /// The app can stay open for days, and the server be updated meanwhile.
@@ -206,6 +215,7 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _endSplash();
     WidgetsBinding.instance.removeObserver(this);
     for (final subscription in _pushSubscriptions) {
       subscription.cancel();
@@ -264,7 +274,6 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
     if (!mounted) return;
 
     if (update == null) {
-      setState(() => _state = _GateState.loading);
       _applyProbe(await instanceCheck);
       return;
     }
@@ -281,6 +290,7 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
       _currentVersion = currentVersion;
       _state = _GateState.updateRequired;
     });
+    _endSplash();
   }
 
   Future<void> _check() async {
@@ -321,6 +331,7 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
       }
       _state = result.state;
     });
+    _endSplash();
     _openTappedMessage();
   }
 
@@ -329,18 +340,6 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
     final theme = ShadTheme.of(context);
 
     return switch (_state) {
-      _GateState.updateCheck => const Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Checking for updates…'),
-            ],
-          ),
-        ),
-      ),
       _GateState.updateRequired => UpdateRequiredPage(
         update: _update!,
         currentVersion: _currentVersion,

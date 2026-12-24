@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo of the splash screen. Android 12 and newer show only the circle in
+     the middle of the icon, two thirds of its 288 dp. The scale is the largest
+     with every corner of the logo inside that circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="0.4"
+        android:scaleY="0.4"
+        android:translateX="66.2"
+        android:translateY="66.2">
+        <path
+            android:fillAlpha="0.3"
+            android:fillColor="#FFFFFF"
+            android:pathData="M104,40h256v64h-256zM40,104h64v192h-64zM104,296h256v64h-256z"/>
+        <path
+            android:fillAlpha="0.5"
+            android:fillColor="#FFFFFF"
+            android:pathData="M84,20h256v64h-256zM20,84h64v192h-64zM84,276h256v64h-256z"/>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M64,0h256v64h-256zM0,64h64v192h-64zM64,256h256v64h-256z"/>
+    </group>
+</vector>

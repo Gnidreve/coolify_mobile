@@ -103,10 +103,13 @@ extension AppSidebarItemX on AppSidebarItem {
 
 /// Facts about the connected instance shown in the sidebar.
 class InstanceInfo {
-  const InstanceInfo({this.server, this.teamName});
+  const InstanceInfo({this.server, this.teamName, this.isLoadingTeam = false});
 
   final CoolifyServer? server;
   final String? teamName;
+
+  /// Whether [teamName] is on its way.
+  final bool isLoadingTeam;
 }
 
 class AppShellService {
@@ -153,7 +156,12 @@ class AppShellService {
       return;
     }
 
-    showServer(api.server);
+    final known = _instanceInfo.value.teamName;
+    _instanceInfo.value = InstanceInfo(
+      server: api.server,
+      teamName: known,
+      isLoadingTeam: known == null,
+    );
     try {
       final team = await api.teams.getTokenTeam();
       _instanceInfo.value = InstanceInfo(
@@ -162,6 +170,7 @@ class AppShellService {
       );
     } catch (_) {
       // The sidebar does without the name.
+      showServer(api.server);
     }
   }
 }
