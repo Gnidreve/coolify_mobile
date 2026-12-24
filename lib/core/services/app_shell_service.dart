@@ -125,10 +125,6 @@ class AppShellService {
     const InstanceInfo(),
   );
 
-  /// Set by the home page so the sidebar can trigger app-level actions.
-  ValueChanged<ThemeMode>? onThemeModeChanged;
-  Future<void> Function()? onLogout;
-
   ValueListenable<AppSidebarItem> get activeItemListenable => _activeItem;
 
   ValueListenable<InstanceInfo> get instanceInfoListenable => _instanceInfo;

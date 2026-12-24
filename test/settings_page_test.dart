@@ -7,13 +7,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
-  testWidgets('has no connection settings, only appearance', (tester) async {
+  testWidgets('has no connection settings', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.init();
     await tester.pumpWidget(
       ShadApp(
         theme: buildLightTheme(),
-        home: Scaffold(body: SettingsPage(onThemeModeChanged: (_) {})),
+        home: Scaffold(
+          body: SettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {}),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -32,15 +34,26 @@ void main() {
     await tester.pumpWidget(
       ShadApp(
         theme: buildLightTheme(),
-        home: Scaffold(body: SettingsPage(onThemeModeChanged: chosen.add)),
+        home: Scaffold(
+          body: SettingsPage(
+            onThemeModeChanged: chosen.add,
+            onLogout: () async {},
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(ShadSelect<ThemeMode>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dark').last);
-    await tester.pumpAndSettle();
-    expect(chosen, [ThemeMode.dark]);
-    expect(PreferencesService.instance.getThemeMode(), ThemeMode.dark);
+    for (final (label, mode) in [
+      ('Light', ThemeMode.light),
+      ('Dark', ThemeMode.dark),
+      ('System', ThemeMode.system),
+    ]) {
+      await tester.tap(find.byType(ShadSelect<ThemeMode>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+      expect(chosen.last, mode);
+      expect(PreferencesService.instance.getThemeMode(), mode);
+    }
   });
 }

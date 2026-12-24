@@ -1,24 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api/coolify_api.dart';
 import '../core/services/app_shell_service.dart';
-import '../core/services/app_toast.dart';
-import '../core/services/credentials_service.dart';
-import '../core/services/preferences_service.dart';
 import '../pages/notifications/index.dart';
 import '../pages/notifications/notification_channel_ui.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_brand.dart';
 import 'unsaved_changes.dart';
-
-const _docsUrl = 'https://coolify.io/docs';
-const _releasesUrl = 'https://github.com/coollabsio/coolify/releases';
-const _feedbackUrl = 'https://github.com/gnidreve/coolify_mobile/issues';
-const _sponsorUrl = 'https://coolify.io/sponsorships';
 
 /// The navigation drawer. An item with children (Notifications) slides the
 /// first level out to the left and a second level in from the right.
@@ -60,7 +51,7 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
           children: [
             Padding(
               // With the room around its icon, the button ends 16 before the
-              // edge, like the brand and the user menu.
+              // edge, like the brand.
               padding: const EdgeInsets.fromLTRB(16, 4, 1, 0),
               child: Row(
                 children: [
@@ -113,8 +104,6 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
                 ),
               ),
             ),
-            Divider(height: 1, color: CoolifyTokens.of(context).divider),
-            const Padding(padding: EdgeInsets.all(12), child: _UserMenu()),
           ],
         ),
       ),
@@ -154,53 +143,51 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
   Widget _buildSecondLevel(ShadThemeData theme) {
     final section = _section ?? _lastSection;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: 44,
-          child: Row(
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
             children: [
-              IconButton(
-                tooltip: 'Back',
-                onPressed: () => setState(() => _section = null),
-                icon: const Icon(
-                  LucideIcons.chevronLeft,
-                  size: 18,
-                  color: CoolifyTokens.accentLight,
-                ),
-              ),
-              Expanded(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
                 child: Text(
                   section.label,
-                  textAlign: TextAlign.center,
                   style: theme.textTheme.p.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
                   ),
                 ),
               ),
-              // Balances the back button so the title stays centred.
-              const SizedBox(width: 48),
+              if (section == AppSidebarItem.notifications)
+                for (final channel in NotificationChannel.values)
+                  _MenuRow(
+                    icon: channel.icon,
+                    label: channel.label,
+                    onTap: () => _openChannel(context, channel),
+                  )
+              else
+                for (final item in AppSidebarItem.values)
+                  if (item.parent == section)
+                    _SidebarTile(
+                      item: item,
+                      isActive: item == AppShellService.instance.activeItem,
+                      onTap: () => _navigate(context, item),
+                    ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        if (section == AppSidebarItem.notifications)
-          for (final channel in NotificationChannel.values)
-            _MenuRow(
-              icon: channel.icon,
-              label: channel.label,
-              onTap: () => _openChannel(context, channel),
-            )
-        else
-          for (final item in AppSidebarItem.values)
-            if (item.parent == section)
-              _SidebarTile(
-                item: item,
-                isActive: item == AppShellService.instance.activeItem,
-                onTap: () => _navigate(context, item),
-              ),
+        // Within reach of the thumb.
+        Divider(height: 1, color: CoolifyTokens.of(context).divider),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: _MenuRow(
+            icon: LucideIcons.chevronLeft,
+            label: 'Back',
+            onTap: () => setState(() => _section = null),
+          ),
+        ),
       ],
     );
   }
@@ -340,292 +327,6 @@ class _MenuRow extends StatelessWidget {
                   ),
                 ),
               ),
-              ?trailing,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _UserMenu extends StatefulWidget {
-  const _UserMenu();
-
-  @override
-  State<_UserMenu> createState() => _UserMenuState();
-}
-
-class _UserMenuState extends State<_UserMenu> {
-  final _popover = ShadPopoverController();
-  bool _appearanceOpen = false;
-
-  @override
-  void dispose() {
-    _popover.dispose();
-    super.dispose();
-  }
-
-  Future<void> _open(String url) async {
-    _popover.hide();
-    final ok = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!ok && mounted) {
-      AppToast.error(context, 'Could not open $url');
-    }
-  }
-
-  Future<void> _openProfile() async {
-    final baseUrl = await CredentialsService.instance.getBaseUrl();
-    if (baseUrl == null || baseUrl.isEmpty) return;
-    await _open('$baseUrl/profile');
-  }
-
-  Future<void> _logout() async {
-    _popover.hide();
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: const Text('Log out?'),
-        description: const Text(
-          'The stored URL and API token are removed from this device.',
-        ),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    // The login page is the first one, below whatever is open.
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).popUntil((route) => route.isFirst);
-    await AppShellService.instance.onLogout?.call();
-  }
-
-  void _setTheme(ThemeMode mode) {
-    AppShellService.instance.onThemeModeChanged?.call(mode);
-    setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ShadTheme.of(context);
-    final mode = PreferencesService.instance.getThemeMode();
-
-    return ValueListenableBuilder<InstanceInfo>(
-      valueListenable: AppShellService.instance.instanceInfoListenable,
-      builder: (context, info, _) {
-        final name = info.teamName ?? 'Coolify';
-
-        return ShadPopover(
-          controller: _popover,
-          padding: EdgeInsets.zero,
-          popover: (context) => StatefulBuilder(
-            builder: (context, setPopoverState) => SizedBox(
-              width: 264,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(name, style: theme.textTheme.large),
-                          Text('Current team', style: theme.textTheme.muted),
-                        ],
-                      ),
-                    ),
-                    Divider(
-                      height: 9,
-                      color: CoolifyTokens.of(context).divider,
-                    ),
-                    _MenuOption(
-                      icon: LucideIcons.user,
-                      label: 'Profile',
-                      onTap: _openProfile,
-                    ),
-                    _MenuOption(
-                      icon: LucideIcons.settings,
-                      label: 'Appearance',
-                      onTap: () => setPopoverState(
-                        () => _appearanceOpen = !_appearanceOpen,
-                      ),
-                      trailing: Icon(
-                        _appearanceOpen
-                            ? LucideIcons.chevronUp
-                            : LucideIcons.chevronDown,
-                        size: 14,
-                        color: theme.colorScheme.mutedForeground,
-                      ),
-                    ),
-                    if (_appearanceOpen)
-                      for (final option in const [
-                        (ThemeMode.light, 'Light', LucideIcons.sun),
-                        (ThemeMode.dark, 'Dark', LucideIcons.moon),
-                        (ThemeMode.system, 'System', LucideIcons.monitor),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(left: 16),
-                          child: _MenuOption(
-                            icon: option.$3,
-                            label: option.$2,
-                            selected: mode == option.$1,
-                            onTap: () {
-                              _setTheme(option.$1);
-                              setPopoverState(() {});
-                            },
-                          ),
-                        ),
-                    Divider(
-                      height: 9,
-                      color: CoolifyTokens.of(context).divider,
-                    ),
-                    _MenuOption(
-                      icon: LucideIcons.sparkles,
-                      label: "What's New",
-                      onTap: () => _open(_releasesUrl),
-                    ),
-                    _MenuOption(
-                      icon: LucideIcons.fileText,
-                      label: 'Documentation',
-                      onTap: () => _open(_docsUrl),
-                    ),
-                    _MenuOption(
-                      icon: LucideIcons.lifeBuoy,
-                      label: 'Feedback',
-                      onTap: () => _open(_feedbackUrl),
-                    ),
-                    _MenuOption(
-                      icon: LucideIcons.heart,
-                      label: 'Sponsor us',
-                      color: const Color(0xFFEC4899),
-                      onTap: () => _open(_sponsorUrl),
-                    ),
-                    Divider(
-                      height: 9,
-                      color: CoolifyTokens.of(context).divider,
-                    ),
-                    _MenuOption(
-                      icon: LucideIcons.logOut,
-                      label: 'Log out',
-                      onTap: _logout,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          child: InkWell(
-            borderRadius: theme.radius,
-            onTap: () {
-              _appearanceOpen = false;
-              _popover.toggle();
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: theme.colorScheme.primary,
-                    child: Text(
-                      name.characters.first.toUpperCase(),
-                      style: theme.textTheme.small.copyWith(
-                        color: theme.colorScheme.primaryForeground,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.p.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    LucideIcons.chevronUp,
-                    size: 18,
-                    color: theme.colorScheme.mutedForeground,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// An option of a menu: icon and text, a hover fill, a check mark on the
-/// right for the selected one (DESIGN.md: menus mark with a check, not a fill).
-class _MenuOption extends StatelessWidget {
-  const _MenuOption({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-    this.color,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool selected;
-  final Color? color;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = CoolifyTokens.of(context);
-    final foreground = color ?? t.fg;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: CoolifyTokens.radiusOption,
-        onTap: onTap,
-        splashColor: Colors.transparent,
-        highlightColor: t.hover,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            children: [
-              Icon(icon, size: 16, color: color ?? t.fgDim),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(fontSize: 14, color: foreground),
-                ),
-              ),
-              if (selected)
-                const Icon(
-                  LucideIcons.check,
-                  size: 16,
-                  color: CoolifyTokens.accentLight,
-                ),
               ?trailing,
             ],
           ),

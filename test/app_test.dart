@@ -81,10 +81,8 @@ void main() {
     await settleRequests(tester);
   }
 
-  Future<void> openMenu(WidgetTester tester) async {
-    tester.state<ScaffoldState>(find.byType(Scaffold).first).openEndDrawer();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Root Team').last);
+  Future<void> openSettings(WidgetTester tester) async {
+    AppShellService.instance.setActiveItem(AppSidebarItem.settings);
     await tester.pumpAndSettle();
   }
 
@@ -329,28 +327,25 @@ void main() {
     expect((padding! as EdgeInsets).bottom, 16 + 48 + 20);
   });
 
-  group('the user menu', () {
-    testWidgets('changes the theme', (tester) async {
+  group('the settings', () {
+    testWidgets('change the theme', (tester) async {
       await start(tester);
-      await openMenu(tester);
-      await tester.tap(find.text('Appearance'));
+      await openSettings(tester);
+      await tester.tap(find.byType(ShadSelect<ThemeMode>));
       await tester.pumpAndSettle();
-      for (final (label, mode) in [
-        ('Light', ThemeMode.light),
-        ('Dark', ThemeMode.dark),
-        ('System', ThemeMode.system),
-      ]) {
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        expect(PreferencesService.instance.getThemeMode(), mode);
-        expect(tester.widget<ShadApp>(find.byType(ShadApp)).themeMode, mode);
-      }
+      await tester.tap(find.text('Dark').last);
+      await tester.pumpAndSettle();
+      expect(PreferencesService.instance.getThemeMode(), ThemeMode.dark);
+      expect(
+        tester.widget<ShadApp>(find.byType(ShadApp)).themeMode,
+        ThemeMode.dark,
+      );
     });
 
-    testWidgets('opens the pages on the web', (tester) async {
+    testWidgets('open the pages on the web', (tester) async {
       final browser = FakeBrowser.install();
       await start(tester);
-      await openMenu(tester);
+      await openSettings(tester);
       for (final label in [
         'Profile',
         "What's New",
@@ -358,10 +353,7 @@ void main() {
         'Feedback',
         'Sponsor us',
       ]) {
-        if (find.text(label).evaluate().isEmpty) {
-          await tester.tap(find.text('Root Team').last);
-          await tester.pumpAndSettle();
-        }
+        await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
       }
@@ -369,25 +361,22 @@ void main() {
       expect(browser.opened.first, 'https://coolify.test/profile');
 
       browser.works = false;
-      await tester.tap(find.text('Root Team').last);
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Documentation'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Could not open'), findsOneWidget);
       await dropToasts(tester);
     });
 
-    testWidgets('logs out only after asking', (tester) async {
+    testWidgets('log out only after asking', (tester) async {
       await start(tester);
-      await openMenu(tester);
+      await openSettings(tester);
+      await tester.ensureVisible(find.text('Log out'));
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(await CredentialsService.instance.hasCredentials(), isTrue);
 
-      await tester.tap(find.text('Root Team').last);
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ShadButton, 'Log out'));

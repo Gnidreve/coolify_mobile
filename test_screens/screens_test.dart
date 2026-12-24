@@ -481,7 +481,7 @@ void main() {
   });
   testWidgets('settings dark', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    await _shoot(tester, 'settings_dark', () => page(SettingsPage(onThemeModeChanged: (_) {})));
+    await _shoot(tester, 'settings_dark', () => page(SettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})));
   });
   testWidgets('login dark', (tester) async {
     dotenv.testLoad(fileInput: '');

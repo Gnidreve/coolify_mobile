@@ -65,8 +65,7 @@ class ApplicationBuild {
       publicRepository:
           raw['source_id'] == 0 &&
           '${raw['source_type']}'.endsWith('GithubApp'),
-      isStatic:
-          isStatic ?? (settings is Map && settings['is_static'] == true),
+      isStatic: isStatic ?? (settings is Map && settings['is_static'] == true),
     );
   }
 
@@ -156,10 +155,7 @@ class ApplicationBuild {
 }
 
 class ApplicationConfigFieldGroup {
-  const ApplicationConfigFieldGroup({
-    this.title,
-    required this.fields,
-  });
+  const ApplicationConfigFieldGroup({this.title, required this.fields});
 
   final String? title;
   final List<ApplicationConfigFieldDefinition> fields;

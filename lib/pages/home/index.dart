@@ -38,8 +38,6 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     final shell = AppShellService.instance;
     shell.activeItemListenable.addListener(_handleActiveItem);
-    shell.onThemeModeChanged = widget.onThemeModeChanged;
-    shell.onLogout = widget.onLogout;
     shell.loadInstanceInfo(CoolifyScope.of(context));
   }
 
@@ -47,8 +45,6 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     final shell = AppShellService.instance;
     shell.activeItemListenable.removeListener(_handleActiveItem);
-    shell.onThemeModeChanged = null;
-    shell.onLogout = null;
     super.dispose();
   }
 
@@ -76,6 +72,7 @@ class _HomePageState extends State<HomePage> {
     ),
     AppSidebarItem.settings => SettingsPage(
       onThemeModeChanged: widget.onThemeModeChanged,
+      onLogout: widget.onLogout,
     ),
   };
 

@@ -7,6 +7,7 @@ import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/app_sidebar_drawer.dart';
 import 'package:coolify_mobile/core/services/app_shell_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
+import 'package:coolify_mobile/design/coolify_tokens.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/theme.dart';
 
@@ -16,7 +17,7 @@ void main() {
     await PreferencesService.instance.init();
   });
 
-  Future<void> pumpDrawer(WidgetTester tester) async {
+  Future<void> pumpDrawer(WidgetTester tester, {bool dark = false}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -24,7 +25,7 @@ void main() {
 
     await tester.pumpWidget(
       ShadApp(
-        theme: buildLightTheme(),
+        theme: dark ? buildDarkTheme() : buildLightTheme(),
         home: Scaffold(
           key: scaffoldKey,
           endDrawer: const AppSidebarDrawer(),
@@ -71,19 +72,28 @@ void main() {
     expect(tester.getTopLeft(logo).dx, lessThan(tester.getTopLeft(title).dx));
   });
 
+  testWidgets('has a violet edge in the dark theme', (tester) async {
+    Color edge() =>
+        (tester.widget<Drawer>(find.byType(Drawer)).shape! as Border)
+            .left
+            .color;
+    await pumpDrawer(tester, dark: true);
+    expect(edge(), CoolifyTokens.accentLight.withValues(alpha: 0.10));
+  });
+
   testWidgets('the cogwheel in the header opens the settings', (tester) async {
     final shell = AppShellService.instance;
     addTearDown(() => shell.setActiveItem(AppSidebarItem.dashboard));
     await pumpDrawer(tester);
 
-    // In line with the arrow of the user menu.
+    // In line with the logo on the other side.
     final cogwheel = find.descendant(
       of: find.byTooltip('Settings'),
       matching: find.byType(Icon),
     );
     expect(
       tester.getTopRight(cogwheel).dx,
-      tester.getTopRight(find.byIcon(LucideIcons.chevronUp)).dx,
+      tester.getTopRight(find.byType(Drawer)).dx - 16,
     );
 
     await tester.tap(cogwheel);
@@ -106,7 +116,11 @@ void main() {
       for (final channel in NotificationChannel.values) {
         expect(find.text(channel.label), findsOneWidget);
       }
-      expect(find.byTooltip('Back'), findsOneWidget);
+      // Back is at the bottom, below everything else.
+      expect(
+        tester.getBottomLeft(find.text('Back')).dy,
+        greaterThan(tester.getSize(find.byType(Drawer)).height - 60),
+      );
 
       // the first level slid out to the left, off the drawer
       final drawerLeft = tester.getTopLeft(find.byType(Drawer)).dx;
@@ -122,7 +136,7 @@ void main() {
 
       await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
 
       final drawerLeft = tester.getTopLeft(find.byType(Drawer)).dx;
@@ -180,28 +194,5 @@ void main() {
         AppSidebarItem.notifications,
       ]);
     });
-  });
-
-  testWidgets('user menu opens with all entries', (tester) async {
-    await pumpDrawer(tester);
-
-    await tester.tap(find.text('Coolify').last);
-    await tester.pumpAndSettle();
-
-    for (final label in [
-      'Profile',
-      'Appearance',
-      "What's New",
-      'Documentation',
-      'Feedback',
-      'Sponsor us',
-      'Log out',
-    ]) {
-      expect(find.text(label), findsOneWidget);
-    }
-
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-    expect(find.text('Dark'), findsOneWidget);
   });
 }
