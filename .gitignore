@@ -70,3 +70,6 @@ tool/.cache/
 
 # Screens rendered for design review
 test_screens/goldens/
+
+# README video
+tool/promo/video/node_modules/

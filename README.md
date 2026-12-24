@@ -2,6 +2,8 @@
 
 A Flutter mobile app for managing your [Coolify](https://coolify.io) self-hosting instance on the go.
 
+![Coolify Mobile: deployments at a glance, live build logs, redeploying, adding resources, dark and light mode](.github/assets/coolify-mobile.webp)
+
 > **iOS and Android only.** Desktop and web builds are not supported.
 
 ---
@@ -102,10 +104,10 @@ flutter test
 flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$' && python3 tool/check_coverage.py --min 100
 ```
 
-To film the app for this README, against a made-up instance (needs ffmpeg, writes to `build/promo/`):
+To bring the video above up to date after a change to the design (see [tool/promo/video](tool/promo/video/README.md)):
 
 ```bash
-flutter test tool/promo/record.dart
+bash tool/promo/video/make.sh
 ```
 
 All 334 operations of the spec are available. Regenerate after updating the spec (needs Java 11+,

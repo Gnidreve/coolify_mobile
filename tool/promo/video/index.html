@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Coolify Mobile</title>
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Geist"; font-weight: 400; src: url("assets/fonts/Geist-Regular.ttf"); }
+      @font-face { font-family: "Geist"; font-weight: 700; src: url("assets/fonts/Geist-Bold.ttf"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0a0a0a; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: "Geist"; color: #fff; }
+      .fill { position: absolute; inset: 0; }
+      #bg { background: #0a0a0a; }
+      #bg-light { background: #fafafa; opacity: 0; }
+      /* #6B16ED, Spitze unter 25 %, siehe build-glow.py */
+      #glow {
+        position: absolute; left: 260px; top: -460px; width: 2000px; height: 2000px;
+        background: url("assets/glow.png");
+      }
+
+      /* Logo-Szenen */
+      .logo { position: absolute; left: 885px; top: 352px; width: 150px; height: 150px; }
+      .center { position: absolute; left: 0; width: 1920px; text-align: center; white-space: nowrap; }
+      .title { top: 540px; }
+      .tagline { top: 656px; }
+      h1, h2 { font-weight: 700; font-size: 84px; line-height: 1.06; letter-spacing: -0.03em; }
+      p { font-weight: 400; font-size: 36px; line-height: 1.3; color: #a1a1a1; }
+
+      /* Szenentexte: links ab 9 %, vertikal zentriert */
+      .copy { position: absolute; left: 173px; top: 0; width: 860px; height: 1080px; }
+      .copy > div { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+      .copy h2 { text-wrap: balance; }
+
+      /* Handy: Bildschirm 432x936 = exakt 40 % des Clips, Mitte bei 70 % */
+      #phone { position: absolute; left: 1116px; top: 60px; width: 456px; height: 960px; }
+      #phone-body {
+        position: absolute; inset: 0; border-radius: 41px; background: #111; border: 2px solid #2a2a2a;
+        box-shadow: 0 36px 110px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.25);
+      }
+      #screen-mask { position: absolute; left: 10px; top: 10px; width: 432px; height: 936px; border-radius: 29px; overflow: hidden; background: #0a0a0a; }
+      #screen { position: absolute; left: 0; top: 0; width: 432px; height: 936px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="24" data-fps="60" data-width="1920" data-height="1080">
+      <div id="bg" class="fill"></div>
+      <div id="bg-light" class="fill"></div>
+      <div id="glow" data-layout-ignore></div>
+
+      <!-- 1 + 7: Logo -->
+      <div id="brand-1" class="clip fill" data-start="0" data-duration="2.75" data-track-index="1">
+        <img id="logo-1" class="logo" src="assets/logo.svg" alt="" data-layout-allow-overflow />
+        <h1 id="title-1" class="center title">Coolify Mobile</h1>
+        <p id="tag-1" class="center tagline">Your self-hosted cloud, in your pocket.</p>
+      </div>
+
+      <!-- 2 bis 6: Texte -->
+      <div id="copy-2" class="clip copy" data-start="2" data-duration="3.1" data-track-index="2">
+        <div><h2>Every deployment at a glance</h2><p>Across all your projects.</p></div>
+      </div>
+      <div id="copy-3" class="clip copy" data-start="5.1" data-duration="6" data-track-index="2">
+        <div><h2>Watch it build, live</h2><p>Logs stream while you are on the go.</p></div>
+      </div>
+      <div id="copy-4" class="clip copy" data-start="11.1" data-duration="4.6" data-track-index="2">
+        <div><h2>Redeploy in two taps</h2><p>Restart and stop, too.</p></div>
+      </div>
+      <div id="copy-5" class="clip copy" data-start="15.7" data-duration="3.6" data-track-index="2">
+        <div><h2>Add apps and databases</h2><p>From Git or Docker.</p></div>
+      </div>
+      <div id="copy-6" class="clip copy" data-start="19.3" data-duration="2.6" data-track-index="2">
+        <div><h2 id="h-6">Dark. And light.</h2></div>
+      </div>
+
+      <div id="brand-7" class="clip fill" data-start="21.8" data-duration="2.2" data-track-index="1">
+        <img id="logo-7" class="logo" src="assets/logo.svg" alt="" data-layout-allow-overflow />
+        <h1 id="title-7" class="center title">Coolify Mobile</h1>
+        <p id="tag-7" class="center tagline">github.com/Gnidreve/coolify_mobile</p>
+      </div>
+
+      <!-- Das eine Handy: #phone faehrt ein/aus, #phone-zoom zoomt -->
+      <div id="phone" data-layout-allow-overflow>
+        <div id="phone-zoom" class="fill">
+          <div id="phone-body">
+            <div id="screen-mask">
+              <img id="screen" class="clip" alt="" data-start="2" data-duration="20.4" data-track-index="0" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Schein: periodisch ueber 24 s, Position und Geschwindigkeit am Loop identisch
+      tl.fromTo("#glow", { x: -240 }, { x: 240, duration: 12, ease: "sine.inOut" }, 0)
+        .to("#glow", { x: -240, duration: 12, ease: "sine.inOut" }, 12)
+        .fromTo("#glow", { y: 0 }, { y: 110, duration: 6, ease: "sine.out" }, 0)
+        .to("#glow", { y: -110, duration: 12, ease: "sine.inOut" }, 6)
+        .to("#glow", { y: 0, duration: 6, ease: "sine.in" }, 18);
+
+      const textIn = (sel, t) => tl.fromTo(sel, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, t);
+      const textOut = (sel, t) => tl.to(sel, { opacity: 0, y: -12, duration: 0.3, ease: "power2.in" }, t);
+
+      // Szene 1: Bild 1 zeigt nur Logo + Titel
+      textIn("#tag-1", 0.1);
+      textOut("#title-1", 1.8);
+      textOut("#tag-1", 1.75);
+      tl.fromTo("#logo-1", { x: 0, y: 0 }, { x: -1100, y: -560, duration: 0.7, ease: "power2.inOut" }, 1.95);
+
+      // Handy
+      tl.fromTo("#phone", { y: 1130 }, { y: 0, duration: 0.7, ease: "power3.out" }, 2.0);
+      tl.to("#phone", { y: 1130, duration: 0.5, ease: "power2.in" }, 21.8);
+
+      // Szenentexte: alt raus, dann neu rein, nie uebereinander
+      [[2, 2.4, 4.8], [3, 5.1, 10.8], [4, 11.1, 15.4], [5, 15.7, 19.0], [6, 19.3, 21.55]].forEach(([n, a, b]) => {
+        textIn(`#copy-${n} > div`, a);
+        textOut(`#copy-${n} > div`, b);
+      });
+
+      // Kamera am Handy; Drehpunkt = Mitte des Redeploy-Menues
+      const Z = "#phone-zoom";
+      tl.set(Z, { transformOrigin: "50% 52%" }, 0)
+        .fromTo(Z, { scale: 1 }, { scale: 1.015, duration: 4.4, ease: "sine.inOut" }, 2.7)
+        .to(Z, { scale: 1.15, duration: 1.0, ease: "power2.inOut" }, 7.2)
+        .to(Z, { scale: 1, duration: 1.0, ease: "power2.inOut" }, 9.5)
+        .to(Z, { scale: 1.12, duration: 0.6, ease: "power2.inOut" }, 12.7)
+        .to(Z, { scale: 1, duration: 0.7, ease: "power2.inOut" }, 14.05)
+        .to(Z, { scale: 1.015, duration: 3.5, ease: "sine.inOut" }, 15.6)
+        .to(Z, { scale: 1, duration: 2.4, ease: "sine.inOut" }, 19.2);
+
+      // Szene 6: App schaltet bei 1,667 s im Clip um = 19,567 s
+      const L = 19.567;
+      tl.fromTo("#bg-light", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, L)
+        .fromTo("#h-6", { color: "#ffffff" }, { color: "#0a0a0a", duration: 0.3, ease: "none" }, L)
+        .fromTo("#glow", { opacity: 1 }, { opacity: 0.4, duration: 0.3, ease: "none" }, L)
+        .to("#bg-light", { opacity: 0, duration: 0.3, ease: "none" }, 21.8)
+        .to("#glow", { opacity: 1, duration: 0.3, ease: "none" }, 21.8);
+
+      // Szene 7: Logo kommt den Weg zurueck, letztes Bild = Bild 1
+      tl.fromTo("#logo-7", { x: -1100, y: -560 }, { x: 0, y: 0, duration: 0.7, ease: "power3.out" }, 21.85);
+      textIn("#title-7", 22.2);
+      textIn("#tag-7", 22.28);
+      tl.to("#tag-7", { opacity: 0, duration: 0.28, ease: "power1.inOut" }, 23.7);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
