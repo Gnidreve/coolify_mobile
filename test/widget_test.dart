@@ -21,6 +21,9 @@ void main() {
 
   test('warning yellow is a status colour only', () {
     expect(CoolifyTokens.dark.warning, const Color(0xFFFCD452));
-    expect(buildDarkTheme().colorScheme.primary, isNot(CoolifyTokens.dark.warning));
+    expect(
+      buildDarkTheme().colorScheme.primary,
+      isNot(CoolifyTokens.dark.warning),
+    );
   });
 }

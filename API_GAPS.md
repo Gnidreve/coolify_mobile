@@ -91,6 +91,7 @@ The API can do this, but `openapi.json` does not say so. The generated client in
 |---|---|
 | `POST` and `PATCH …/envs` | `comment`; for applications also `is_buildtime` and `is_runtime` |
 | `PATCH /applications/{uuid}` | `custom_network_aliases`, `custom_nginx_configuration`, `static_image`, `health_check_type`, `health_check_command`, `is_http_basic_auth_enabled`, `http_basic_auth_username`, `http_basic_auth_password` |
+| `PATCH /servers/{uuid}` | `is_terminal_enabled` |
 | `POST …/storages` | `is_host_file` |
 | `PATCH …/envs` | That `value` may be left out |
 | `PATCH` of applications, databases and servers | Which fields may be `null`, such as `description` |

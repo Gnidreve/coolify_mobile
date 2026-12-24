@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 enum ResourceStatusKind { healthy, warning, error, unknown }
 
 ResourceStatusKind resourceStatusKind(String status) {
@@ -16,15 +14,6 @@ ResourceStatusKind resourceStatusKind(String status) {
   }
 
   return ResourceStatusKind.unknown;
-}
-
-Color resourceStatusColor(String status) {
-  return switch (resourceStatusKind(status)) {
-    ResourceStatusKind.healthy => const Color(0xFF22C55E),
-    ResourceStatusKind.warning => const Color(0xFFFACC15),
-    ResourceStatusKind.error => const Color(0xFFEF4444),
-    ResourceStatusKind.unknown => const Color(0xFF94A3B8),
-  };
 }
 
 /// Coolify reports `running:healthy`; like its web UI this shows only the

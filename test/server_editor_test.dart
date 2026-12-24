@@ -313,4 +313,140 @@ void main() {
       'instant_validate': true,
     });
   });
+
+  /// The page in full, and a place for toasts.
+  Future<void> pumpTall(WidgetTester tester) async {
+    coolify = newCoolify();
+    pickerGate = Completer<void>()..complete();
+    keyListCalls = 0;
+    await pumpRecord(tester, coolify, const ServerEditorPage(uuid: 's1'));
+    tester.view.physicalSize = const Size(1236, 12000);
+    await tester.pumpAndSettle();
+    await settleRequests(tester);
+  }
+
+  testWidgets('runs what the page offers for the server', (tester) async {
+    await pumpTall(tester);
+    for (final label in ['Run Docker Cleanup', 'Restart Proxy']) {
+      final before = coolify.writes.length;
+      await tester.tap(find.text(label));
+      await settleRequests(tester);
+      expect(coolify.writes, hasLength(before + 1));
+      expect(find.text('$label failed'), findsOneWidget);
+      await dropToasts(tester);
+    }
+  });
+
+  testWidgets('explains a field, takes choices and switches', (tester) async {
+    await pumpTall(tester);
+    await tester.tap(find.byIcon(LucideIcons.info).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ShadPopover), findsWidgets);
+    await tester.tapAt(const Offset(2, 300));
+    await tester.pumpAndSettle();
+    for (final (from, to) in [
+      ('Traefik', 'Caddy'),
+      ('Deployments and builds', 'Deployments only'),
+      ('Maximum (100%)', 'Low (25%)'),
+    ]) {
+      await tester.tap(find.text(from));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(to).last);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byType(ShadSwitch).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('draft-save')));
+    await settleRequests(tester);
+    await settleRequests(tester);
+    expect(patched(), {
+      'proxy_type': 'caddy',
+      'server_role': 'deployment',
+      'backup_compression_cpu_percentage': 25,
+      'is_terminal_enabled': false,
+    });
+    await dropToasts(tester);
+  });
+
+  testWidgets('deleting asks first and stays when it is refused', (
+    tester,
+  ) async {
+    await pumpTall(tester);
+    coolify.on(
+      'DELETE /servers/s1',
+      (_) => FakeCoolify.json({'message': 'Has resources.'}, 400),
+    );
+    for (final (answer, sent) in [('Cancel', 0), ('Delete', 1)]) {
+      await tester.tap(find.text('Delete server'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ShadButton, answer));
+      await settleRequests(tester);
+      expect(coolify.writes, hasLength(sent));
+    }
+    expect(find.text('Delete failed'), findsOneWidget);
+    expect(find.byType(ServerEditorPage), findsOneWidget);
+    await dropToasts(tester);
+  });
+
+  testWidgets('a new server needs a key', (tester) async {
+    coolify = newCoolify();
+    await pumpRecord(tester, coolify, const ServerEditorPage());
+    await tester.enterText(inputOf('name'), 'box');
+    await tester.enterText(inputOf('ip'), '203.0.113.7');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('draft-save')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Select a private key.'), findsOneWidget);
+    expect(coolify.writes, isEmpty);
+    await dropToasts(tester);
+  });
+
+  testWidgets('finds its key by UUID, a server without settings opens', (
+    tester,
+  ) async {
+    await pumpRecord(
+      tester,
+      FakeCoolify({
+        'GET /servers/s1': (_) => FakeCoolify.json({
+          'uuid': 's1',
+          'name': 'old',
+          'private_key_uuid': 'k9',
+        }),
+        'GET /security/keys': (_) => FakeCoolify.json([
+          {'id': 9, 'uuid': 'k9', 'name': 'nine'},
+        ]),
+      }),
+      const ServerEditorPage(uuid: 's1'),
+    );
+    await settleRequests(tester);
+    expect(find.text('nine'), findsOneWidget);
+  });
+
+  testWidgets('shows a skeleton until the name of the key is there', (
+    tester,
+  ) async {
+    final keys = Completer<void>();
+    await pumpRecord(
+      tester,
+      FakeCoolify({
+        'GET /servers/s1': (_) => FakeCoolify.json({
+          'uuid': 's1',
+          'name': 'old',
+          'private_key_uuid': 'k9',
+        }),
+        'GET /security/keys': (_) async {
+          await keys.future;
+          return FakeCoolify.json([
+            {'id': 9, 'uuid': 'k9', 'name': 'nine'},
+          ]);
+        },
+      }),
+      const ServerEditorPage(uuid: 's1'),
+    );
+    expect(find.byType(CoolSkeleton), findsWidgets);
+    keys.complete();
+    await settleRequests(tester);
+    expect(find.byType(CoolSkeleton), findsNothing);
+    expect(find.text('nine'), findsOneWidget);
+  });
 }

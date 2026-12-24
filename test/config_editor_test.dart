@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/application_config_section_editor.dart';
+import 'package:coolify_mobile/components/choice_field.dart';
 import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
 import 'package:coolify_mobile/pages/projects/application_config_schema.dart';
 import 'package:coolify_mobile/theme.dart';
@@ -619,5 +620,62 @@ void main() {
     expect(domainConflictsOf(ApiException(409, '{"message":"x"}')), isEmpty);
     expect(domainConflictsOf(ApiException(409, 'x')), isEmpty);
     expect(domainConflictsOf(ApiException(422, '{"conflicts":[{}]}')), isEmpty);
+  });
+
+  testWidgets('Compose gets its default file, a reset undoes everything', (
+    tester,
+  ) async {
+    await pumpEditor(tester, raw: {'build_pack': 'railpack'});
+    await pick(tester, 'Railpack', 'Docker Compose');
+    await tapSave(tester);
+    expect(jsonDecode(patches().single.body), {
+      'build_pack': 'dockercompose',
+      'docker_compose_location': '/docker-compose.yaml',
+    });
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpWidget(const SizedBox());
+
+    await pumpEditor(tester, raw: {'build_pack': 'railpack'});
+    await pick(tester, 'No redirect', 'Redirect to www');
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('No redirect'), findsOneWidget);
+  });
+
+  testWidgets('choices and switches of the other sections are sent', (
+    tester,
+  ) async {
+    final fields = [
+      for (final group in [
+        ...ApplicationConfigSchema.advancedGroups,
+        ...ApplicationConfigSchema.healthCheckGroups,
+      ])
+        ...group.fields,
+    ];
+    await pumpEditor(
+      tester,
+      fields: fields,
+      raw: {'build_pack': 'railpack', 'health_check_scheme': 'http'},
+    );
+    await pick(tester, 'HTTP', 'HTTPS');
+    final choices = find.byType(ChoiceField<bool>);
+    if (choices.evaluate().isNotEmpty) {
+      await tester.tap(
+        find.descendant(
+          of: choices.first,
+          matching: find.byType(ShadSelect<bool>),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ShadOption<bool>).last);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byType(ShadSwitch).first);
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+    final body = jsonDecode(patches().single.body) as Map;
+    expect(body['health_check_scheme'], 'https');
+    expect(body.values.whereType<bool>(), isNotEmpty);
+    await tester.pump(const Duration(seconds: 10));
   });
 }

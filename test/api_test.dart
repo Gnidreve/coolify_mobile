@@ -217,4 +217,29 @@ void main() {
       expect(apiErrorMessage(TimeoutException('x')), 'The request timed out.');
     });
   });
+
+  test('an answer that is no list, or a body that is none, is an error', () {
+    expect(
+      () => decodeJsonList(json({'message': 'maintenance'})),
+      throwsA(isA<ApiException>()),
+    );
+    expect(
+      () => requestFromMap<Object>(const {}, (_) => null, (_) => const {}),
+      throwsArgumentError,
+    );
+  });
+
+  test('values that are no text are shown as text', () {
+    expect(DatabaseResource.fromJson(const {'uuid': 5, 'name': 7}).name, '7');
+  });
+
+  testWidgets('a request without an answer ends', (tester) async {
+    final api = apiWith(MockClient((_) => Completer<http.Response>().future));
+    Object? error;
+    unawaited(
+      api.projects.listProjects().then((_) {}, onError: (e) => error = e),
+    );
+    await tester.pump(const Duration(seconds: 16));
+    expect(apiErrorMessage(error!), isNotEmpty);
+  });
 }

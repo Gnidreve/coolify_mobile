@@ -568,7 +568,8 @@ class _ResourceCreateWizardState extends State<ResourceCreateWizard> {
       title: 'No Gitea / Forgejo App',
       description: 'Connect a Gitea or Forgejo App in Coolify under Sources.',
     ),
-    _Step.databaseImage => const SizedBox.shrink(),
+    // Built into the app, so there are always some.
+    _Step.databaseImage => const SizedBox.shrink(), // coverage:ignore-line
   };
 }
 

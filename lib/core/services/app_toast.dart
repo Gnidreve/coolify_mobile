@@ -6,9 +6,7 @@ import '../../design/coolify_widgets.dart';
 
 enum AppToastType { info, success, error }
 
-class AppToast {
-  const AppToast._();
-
+abstract final class AppToast {
   static void info(
     BuildContext context,
     String message, {

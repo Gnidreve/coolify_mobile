@@ -319,4 +319,158 @@ void main() {
     );
     expect(find.text('No usable server'), findsOneWidget);
   });
+
+  testWidgets('a private repository asks for the server and a key', (
+    tester,
+  ) async {
+    await openWizard(
+      tester,
+      application: ApplicationCreateType.privateDeployKey,
+      servers: [
+        {...server('s1', 'localhost'), 'description': 'the box'},
+        server('s9', 'second'),
+      ],
+      destinations: [destination('d1', 'Coolify', 'coolify')],
+    );
+    coolify.on(
+      'GET /security/keys',
+      (_) => FakeCoolify.json([
+        {'uuid': 'k1', 'name': 'deploy', 'description': 'for git'},
+        {'uuid': 'k2', 'fingerprint': 'SHA256:bbb'},
+      ]),
+    );
+    expect(find.text('the box'), findsOneWidget);
+    await tester.tap(find.text('localhost'));
+    await settle(tester);
+    expect(find.text('for git'), findsOneWidget);
+    // A key without a name goes by its UUID.
+    await tester.tap(find.text('k2'));
+    await settle(tester);
+    final page = tester.widget<ApplicationCreatePage>(
+      find.byType(ApplicationCreatePage),
+    );
+    expect(page.placement.serverUuid, 's1');
+    expect(page.source.privateKeyUuid, 'k2');
+  });
+
+  testWidgets('Gitea asks for its app', (tester) async {
+    await openWizard(
+      tester,
+      application: ApplicationCreateType.privateGiteaApp,
+    );
+    coolify.on(
+      'GET /gitea-apps',
+      (_) => FakeCoolify.json([
+        {
+          'id': 3,
+          'uuid': 't1',
+          'name': 'My Gitea',
+          'html_url': 'https://git.test',
+        },
+      ]),
+    );
+    await tester.tap(find.text('Internal'));
+    await settle(tester);
+    await tester.tap(find.text('My Gitea'));
+    await settle(tester);
+    final page = tester.widget<ApplicationCreatePage>(
+      find.byType(ApplicationCreatePage),
+    );
+    expect(page.source.giteaAppUuid, 't1');
+  });
+
+  testWidgets('repositories can be searched', (tester) async {
+    await openWizard(
+      tester,
+      application: ApplicationCreateType.privateGithubApp,
+      destinations: [destination('d1', 'Coolify', 'coolify')],
+    );
+    coolify.on(
+      'GET /github-apps/7/repositories',
+      (_) => FakeCoolify.json({
+        'repositories': [
+          for (var i = 0; i < 12; i++)
+            {'full_name': 'acme/repo$i', 'default_branch': 'main'},
+        ],
+      }),
+    );
+    await tester.tap(find.text('Dormed GitHub'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText), 'REPO7');
+    await tester.pumpAndSettle();
+    expect(find.text('acme/repo7'), findsOneWidget);
+    expect(find.text('acme/repo1'), findsNothing);
+    await tester.enterText(find.byType(EditableText), 'nothing like it');
+    await tester.pumpAndSettle();
+    expect(find.byType(CoolEmptyState), findsOneWidget);
+  });
+
+  testWidgets('says what is missing at every step', (tester) async {
+    for (final (type, routes, tap) in [
+      (ApplicationCreateType.publicGit, {'GET /servers/s1/destinations'}, ''),
+      (ApplicationCreateType.privateGithubApp, {'GET /github-apps'}, ''),
+      (
+        ApplicationCreateType.privateGithubApp,
+        {'GET /github-apps/7/repositories'},
+        'Dormed GitHub',
+      ),
+      (ApplicationCreateType.privateDeployKey, {'GET /security/keys'}, ''),
+      (ApplicationCreateType.privateGiteaApp, {'GET /gitea-apps'}, ''),
+    ]) {
+      await openWizard(
+        tester,
+        application: type,
+        servers: [server('s1', 'localhost'), server('s9', 'second')],
+        destinations: [destination('d1', 'Coolify', 'coolify')],
+      );
+      for (final route in routes) {
+        coolify.on(route, (_) => FakeCoolify.json(<Object?>[]));
+      }
+      await tester.tap(find.text('localhost'));
+      await settle(tester);
+      if (tap.isNotEmpty) {
+        await tester.tap(find.text(tap));
+        await settle(tester);
+      }
+      expect(find.byType(CoolEmptyState), findsOneWidget, reason: '$routes');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a step that fails can be loaded again, or left', (tester) async {
+    await openWizard(
+      tester,
+      application: ApplicationCreateType.privateGithubApp,
+    );
+    final answer = FakeCoolify.json({'message': 'GitHub is down.'}, 500);
+    coolify.on('GET /github-apps', (_) => answer);
+    await tester.tap(find.text('Internal'));
+    await settle(tester);
+    expect(find.textContaining('GitHub is down.'), findsOneWidget);
+    // Back shows the step it came from.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Internal'), findsOneWidget);
+    await tester.tap(find.text('Internal'));
+    await settle(tester);
+    coolify.on('GET /github-apps', (_) => FakeCoolify.json(<Object?>[]));
+    await tester.tap(find.text('Retry'));
+    await settle(tester);
+    expect(find.textContaining('GitHub is down.'), findsNothing);
+  });
+
+  testWidgets('a first step that fails leaves the wizard on back', (
+    tester,
+  ) async {
+    await openWizard(tester, application: ApplicationCreateType.publicGit);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    coolify.on('GET /servers', (_) => FakeCoolify.json({'message': 'no'}, 500));
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+    expect(find.text('Retry'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(ResourceCreateWizard), findsNothing);
+  });
 }

@@ -165,9 +165,7 @@ class ApplicationConfigFieldGroup {
   final List<ApplicationConfigFieldDefinition> fields;
 }
 
-class ApplicationConfigSchema {
-  const ApplicationConfigSchema._();
-
+abstract final class ApplicationConfigSchema {
   static const List<ApplicationConfigFieldDefinition> getFieldDefinitions = [
     ApplicationConfigFieldDefinition('id', ApplicationConfigFieldType.integer),
     ApplicationConfigFieldDefinition(
@@ -783,22 +781,9 @@ class ApplicationConfigSchema {
         : _value(field, raw);
 
     if (field.key == 'docker_compose_domains') return jsonEncode(value);
-    if (value is List || value is Map) {
-      return const JsonEncoder.withIndent('  ').convert(value);
-    }
-
     final text = stringValue(value);
     // Unlike the Dockerfile, Coolify also stores and answers these encoded.
     if (field.key == 'custom_labels') return _decoded(text);
-    if (field.type == ApplicationConfigFieldType.jsonArray) {
-      if (text.isEmpty || text == 'string') {
-        return '[]';
-      }
-      if (text.trimLeft().startsWith('[')) {
-        return text;
-      }
-    }
-
     return text;
   }
 

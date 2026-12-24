@@ -84,13 +84,4 @@ class CoolifyConnection {
       // See above.
     }
   }
-
-  /// Forgets the shared client and the kept credentials.
-  void reset() {
-    if (_credentials == null) return;
-    _api = null;
-    _connecting = null;
-    _apiKey = null;
-    _credentials.resetCache();
-  }
 }

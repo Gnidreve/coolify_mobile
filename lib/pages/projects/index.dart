@@ -167,13 +167,12 @@ class ProjectsPageState extends State<ProjectsPage> {
 
   Future<void> _openProject(ProjectSummary summary) async {
     try {
-      var environments = summary.environments;
-      if (environments == null) {
-        final api = await CoolifyScope.of(context).client();
-        environments =
-            await api.projects.getEnvironments(summary.project.uuid ?? '') ??
-            const <Environment>[];
-      }
+      final environments =
+          summary.environments ??
+          await (await CoolifyScope.of(
+            context,
+          ).client()).projects.getEnvironments(summary.project.uuid ?? '') ??
+          const <Environment>[];
       if (!mounted) return;
 
       await Navigator.of(context).push(
@@ -548,11 +547,11 @@ class _ProjectCard extends StatelessWidget {
 class _ProjectEnvironmentsPage extends StatefulWidget {
   const _ProjectEnvironmentsPage({
     required this.project,
-    this.initialEnvironments,
+    required this.initialEnvironments,
   });
 
   final Project project;
-  final List<Environment>? initialEnvironments;
+  final List<Environment> initialEnvironments;
 
   @override
   State<_ProjectEnvironmentsPage> createState() =>
@@ -560,18 +559,10 @@ class _ProjectEnvironmentsPage extends StatefulWidget {
 }
 
 class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
-  late bool _loading = widget.initialEnvironments == null;
+  bool _loading = false;
   String? _error;
-  late List<Environment> _environments = widget.initialEnvironments ?? const [];
+  late List<Environment> _environments = widget.initialEnvironments;
   bool _creatingEnvironment = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialEnvironments == null) {
-      _load();
-    }
-  }
 
   Future<void> _load() async {
     setState(() {

@@ -65,8 +65,8 @@ jobs:
       # The tests check every request against each Coolify release the SDK knows.
       - run: python3 tool/update_api_versions.py --specs
 
-      - run: flutter test --coverage
-      - run: python3 tool/check_coverage.py --min 85
+      - run: flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$'
+      - run: python3 tool/check_coverage.py --min 100
 
       # The app then still works, but does not know what is new.
       - name: Look for a Coolify release the SDK does not know

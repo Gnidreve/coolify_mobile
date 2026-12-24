@@ -487,6 +487,8 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
               UpdateServerByUuidRequest.fromJson,
               (request) => request.toJson(),
               explicitNulls: true,
+              // Coolify takes it, but its spec does not say so.
+              unlisted: const {'is_terminal_enabled'},
             ),
           );
         } else {

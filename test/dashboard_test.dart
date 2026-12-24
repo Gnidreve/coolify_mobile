@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/theme.dart';
+import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'support/fake_coolify.dart';
+import 'support/record_testing.dart';
 
 Map<String, dynamic> deployment(
   String uuid,
@@ -282,5 +284,54 @@ void main() {
       await answers(tester);
       expect(find.text('No deployments yet'), findsOneWidget);
     });
+  });
+
+  testWidgets('a deployment opens and the list is loaded again', (
+    tester,
+  ) async {
+    final coolify = FakeCoolify({
+      'GET /applications': (_) => FakeCoolify.json([
+        {'uuid': 'a1', 'name': 'web'},
+      ]),
+      'GET /deployments/applications/a1': (_) => FakeCoolify.json({
+        'count': 2,
+        'deployments': [
+          {
+            'deployment_uuid': 'd2',
+            'status': 'finished',
+            'commit_message': 'no date',
+          },
+          deployment('d1', 'finished', now, 'fix css'),
+        ],
+      }),
+      'GET /deployments/d1': (_) =>
+          FakeCoolify.json({'deployment_uuid': 'd1', 'status': 'finished'}),
+    });
+    await pumpRecord(tester, coolify, const Scaffold(body: DashboardPage()));
+    // The one without a date comes last.
+    expect(
+      tester.getTopLeft(find.textContaining('fix css')).dy,
+      lessThan(tester.getTopLeft(find.textContaining('no date')).dy),
+    );
+    await tester.tap(find.textContaining('fix css'));
+    await tester.pumpAndSettle();
+    await settleRequests(tester);
+    expect(find.byType(ApplicationDeploymentDetailsPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await settleRequests(tester);
+    expect(coolify.sent('GET /applications'), hasLength(2));
+  });
+
+  testWidgets('says so when no application answers', (tester) async {
+    final coolify = FakeCoolify({
+      'GET /applications': (_) => FakeCoolify.json([
+        {'uuid': 'a1', 'name': 'web'},
+      ]),
+      'GET /deployments': (_) => FakeCoolify.json(<Object?>[]),
+    });
+    await pumpRecord(tester, coolify, const Scaffold(body: DashboardPage()));
+    expect(find.text('Retry'), findsOneWidget);
+    await dropToasts(tester);
   });
 }

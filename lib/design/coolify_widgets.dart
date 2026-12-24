@@ -243,14 +243,8 @@ class CoolStatus extends StatefulWidget {
   State<CoolStatus> createState() => _CoolStatusState();
 }
 
-class _CoolStatusState extends State<CoolStatus>
-    with SingleTickerProviderStateMixin {
+class _CoolStatusState extends State<CoolStatus> with TickerProviderStateMixin {
   AnimationController? _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void didChangeDependencies() {
@@ -698,7 +692,6 @@ class CoolLogView extends StatelessWidget {
     this.lines,
     this.actions = const [],
     this.emptyText = 'No logs available.',
-    this.maxHeight,
     this.startAtEnd = false,
     this.expand = false,
     this.selectable = true,
@@ -736,9 +729,6 @@ class CoolLogView extends StatelessWidget {
   final List<CoolLogLine>? lines;
   final List<Widget> actions;
   final String emptyText;
-
-  /// Scrolls inside when set; otherwise grows with its content.
-  final double? maxHeight;
 
   /// Opens scrolled to the newest line, as a terminal does.
   final bool startAtEnd;
@@ -814,11 +804,6 @@ class CoolLogView extends StatelessWidget {
       );
     } else if (expand) {
       body = SingleChildScrollView(reverse: startAtEnd, child: body);
-    } else if (maxHeight != null) {
-      body = ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight!),
-        child: SingleChildScrollView(reverse: startAtEnd, child: body),
-      );
     }
     final well = Container(
       width: double.infinity,

@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'support/fake_coolify.dart';
+import 'support/fake_device.dart';
 
 String _line(int i) =>
     '2026-12-20T10:${(i ~/ 60 % 60).toString().padLeft(2, '0')}'
@@ -153,6 +154,26 @@ void main() {
       final before = requests.length;
       await tester.pump(const Duration(minutes: 1));
       expect(requests.length, before);
+    });
+
+    testWidgets('copies the log as Coolify sent it', (tester) async {
+      final copied = fakeClipboard();
+      await show(tester, (request) => tail(request, 2));
+      await tester.tap(find.text('Runtime logs'));
+      await tester.pumpAndSettle();
+      await next(tester);
+      await tester.tap(find.byIcon(LucideIcons.copy));
+      await tester.pump();
+      expect(copied(), '${_line(1)}\n${_line(2)}');
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('says why a Compose application lists no services', (
+      tester,
+    ) async {
+      await show(tester, (request) => tail(request, 1), services: const []);
+      expect(find.textContaining('no readable'), findsOneWidget);
     });
 
     testWidgets('a single container needs no service name', (tester) async {

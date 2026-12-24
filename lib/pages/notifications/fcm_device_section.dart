@@ -36,7 +36,8 @@ class FcmDeviceSection extends StatefulWidget {
   /// Replaceable for tests.
   final FcmFilePicker pickFile;
 
-  static void _exitApp() => exit(0);
+  // Would end the tests as well.
+  static void _exitApp() => exit(0); // coverage:ignore-line
 
   static Future<String?> _pickJsonFile() async {
     // Any type: Android's picker greys out .json files for some file managers.

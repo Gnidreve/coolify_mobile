@@ -240,4 +240,14 @@ void main() {
     expect(draft.changeSet(creating: true).isValid, isTrue);
     expect(draft.changeSet(creating: true).body, isEmpty);
   });
+
+  test('flags come in every form, errors read as their message', () {
+    for (final (value, on) in [('1', true), ('TRUE', true), ('0', false)]) {
+      expect(draft(initial: {'is_public': value}).flag('is_public'), on);
+    }
+    expect(
+      '${const DraftError('name', 'Name must not be empty.')}',
+      'Name must not be empty.',
+    );
+  });
 }

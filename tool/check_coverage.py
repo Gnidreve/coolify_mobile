@@ -2,17 +2,20 @@
 """Fails when the tests cover fewer lines than wanted, like `--coverage --min`
 of Pest.
 
-    flutter test --coverage
-    python3 tool/check_coverage.py --min 80
+    flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$'
+    python3 tool/check_coverage.py --min 100
 
 Files that no test loads are missing from Flutter's report, which makes its
-number too good. Their code lines are unknown, so they are listed instead.
+number too good. Their lines are unknown, so any such file fails the check.
 """
 
 import argparse
 import pathlib
 import re
 import sys
+
+# The app and the SDK. The generated client in packages/coolify_api is not ours.
+SOURCES = ["lib", "packages/coolify_sdk/lib"]
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--min", type=float, default=0, help="percent of lines")
@@ -38,7 +41,8 @@ def covered(lines):
 
 
 total = sum(map(len, files.values()))
-percent = 100 * sum(map(covered, files.values())) / total
+hit = sum(map(covered, files.values()))
+percent = 100 * hit / total
 
 print("Most uncovered lines:")
 missing = lambda item: len(item[1]) - covered(item[1])
@@ -48,11 +52,12 @@ for name, lines in sorted(files.items(), key=missing, reverse=True)[: args.worst
 # A file without a function, constructor or getter body has nothing to run.
 unseen = [
     str(path)
-    for path in sorted(pathlib.Path("lib").rglob("*.dart"))
+    for source in SOURCES
+    for path in sorted(pathlib.Path(source).rglob("*.dart"))
     if str(path) not in files and re.search(r"\)\s*(async\s*)?(\{|=>)", path.read_text())
 ]
 if unseen:
-    print("Loaded by no test, not counted:", *unseen, sep="\n  ")
+    print("Loaded by no test:", *unseen, sep="\n  ")
 
-print(f"\nLine coverage: {percent:.1f} % of {total} lines, at least {args.min:g} % wanted")
-sys.exit(percent < args.min)
+print(f"\nLine coverage: {percent:.1f} % of {total} lines ({total - hit} missing), at least {args.min:g} % wanted")
+sys.exit(percent < args.min or bool(unseen))

@@ -199,4 +199,15 @@ void main() {
     expect(coolify.lastBody('PATCH /databases/d1'), {'name': 'orders'});
     await tester.pump(const Duration(seconds: 10));
   });
+
+  testWidgets('a database becomes public by choice', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Private'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Public through TCP proxy').last);
+    await tester.pumpAndSettle();
+    await tapSave(tester, 'Save changes');
+    expect(jsonDecode(coolify.writes.single.body), {'is_public': true});
+    await tester.pump(const Duration(seconds: 10));
+  });
 }

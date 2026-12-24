@@ -10,15 +10,7 @@ extension ApplicationX on Application {
   String get uuidOrEmpty => uuid ?? '';
   String get statusOrEmpty => status ?? '';
   String get fqdnOrEmpty => fqdn ?? '';
-  String get descriptionOrEmpty => description ?? '';
-  String get gitBranchOrEmpty => gitBranch ?? '';
   String get buildPackName => buildPack?.value ?? '';
-
-  /// Asset name for icon lookup in lib/assets/applications/.
-  String get iconAssetName => switch (buildPackName) {
-    'dockercompose' => 'docker_compose',
-    final other => other,
-  };
 }
 
 /// An application as shown in the config editor.
@@ -113,10 +105,6 @@ extension EnvironmentX on Environment {
 
 extension ServerX on Server {
   String get displayName => name ?? 'Unnamed server';
-}
-
-extension PrivateKeyX on PrivateKey {
-  String get displayName => name ?? 'Unnamed key';
 }
 
 extension DeploymentX on ApplicationDeploymentQueue {

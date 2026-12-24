@@ -1,11 +1,18 @@
+import 'package:coolify_mobile/components/coolify_scope.dart';
+import 'package:coolify_mobile/pages/backup_storages/backup_storage_page.dart';
+import 'package:coolify_mobile/core/services/coolify_connection.dart';
+import 'package:coolify_mobile/core/services/credentials_service.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/pages/backup_storages/index.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'support/fake_coolify.dart';
+import 'support/fake_device.dart';
 import 'support/record_testing.dart';
 
 void main() {
@@ -259,6 +266,129 @@ void main() {
     await settleRequests(tester);
     expect(coolify.sent('DELETE /s3-storages/b1'), hasLength(1));
     expect(find.text('No storage yet'), findsOneWidget);
+    await dropToasts(tester);
+  });
+
+  testWidgets('checks the connection on request, once it is saved', (
+    tester,
+  ) async {
+    await pump(tester, [s3]);
+    await open(tester, s3['name']! as String);
+    final validate = find.text('Validate connection');
+    await tester.enterText(inputOf('name'), 'Changed');
+    await tester.pump();
+    await tester.tap(validate);
+    await tester.pump();
+    expect(coolify.writes, isEmpty);
+    await dropToasts(tester);
+    await tester.tap(find.byKey(const Key('draft-reset')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(validate);
+    await settleRequests(tester);
+    await settleRequests(tester);
+    expect(find.text('Connection works.'), findsOneWidget);
+    await dropToasts(tester);
+
+    connectionProblem = 'Access denied';
+    await tester.tap(validate);
+    await settleRequests(tester);
+    await settleRequests(tester);
+    expect(find.text('Failed to test connection'), findsOneWidget);
+    await dropToasts(tester);
+
+    coolify.on(
+      'POST /s3-storages/*/validate',
+      (_) => FakeCoolify.json({'message': 'Coolify is down.'}, 500),
+    );
+    await tester.tap(validate);
+    await settleRequests(tester);
+    await settleRequests(tester);
+    expect(find.textContaining('Coolify is down.'), findsWidgets);
+    await dropToasts(tester);
+  });
+
+  testWidgets('stays when Coolify refuses to delete', (tester) async {
+    await pump(tester, [s3]);
+    await open(tester, s3['name']! as String);
+    coolify.on(
+      'DELETE /s3-storages/*',
+      (_) => FakeCoolify.json({'message': 'Still in use.'}, 409),
+    );
+    await tester.tap(find.text('Delete storage'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete storage').last);
+    await settleRequests(tester);
+    expect(find.text('Delete failed'), findsOneWidget);
+    expect(inputOf('bucket'), findsOneWidget);
+    await dropToasts(tester);
+  });
+
+  testWidgets('shows a typed secret and copies the public key', (tester) async {
+    final copied = fakeClipboard();
+    await pump(tester, [s3, sftp]);
+    await open(tester, s3['name']! as String);
+    bool hidden() => tester.widget<EditableText>(inputOf('secret')).obscureText;
+    expect(hidden(), isTrue);
+    await tester.tap(find.byIcon(LucideIcons.eye).first);
+    await tester.pumpAndSettle();
+    expect(hidden(), isFalse);
+    final toggle = find.byType(ShadSwitch).first;
+    final before = tester.widget<ShadSwitch>(toggle).value;
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ShadSwitch>(toggle).value, !before);
+    await tester.tap(find.byKey(const Key('draft-reset')));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await settleRequests(tester);
+
+    await open(tester, 'Box');
+    await tester.tap(find.byIcon(LucideIcons.copy));
+    await tester.pumpAndSettle();
+    expect(copied(), 'ssh-ed25519 A');
+    await dropToasts(tester);
+  });
+
+  testWidgets('the keys can be loaded again', (tester) async {
+    await pump(tester, [sftp]);
+    coolify.on('GET /security/keys', (_) => FakeCoolify.json({}, 500));
+    await open(tester, 'Box');
+    expect(
+      find.textContaining('Could not load the private keys'),
+      findsOneWidget,
+    );
+    coolify.on(
+      'GET /security/keys',
+      (_) => FakeCoolify.json([
+        {'id': 1, 'uuid': 'k1', 'name': 'box key', 'public_key': 'ssh A'},
+      ]),
+    );
+    await tester.tap(find.text('Retry'));
+    await settleRequests(tester);
+    expect(find.text('box key'), findsOneWidget);
+  });
+
+  testWidgets('says when there is no connection to check with', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    CredentialsService.instance.resetCache();
+    addTearDown(CredentialsService.instance.resetCache);
+    await tester.pumpWidget(
+      CoolifyScope(
+        connection: CoolifyConnection(),
+        child: ShadApp(
+          builder: (context, child) => ShadSonner(child: child!),
+          home: BackupStoragePage(storage: BackupStorage(s3)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Validate connection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Validate connection'));
+    await settleRequests(tester);
+    expect(find.textContaining('Missing Coolify credentials'), findsWidgets);
     await dropToasts(tester);
   });
 }

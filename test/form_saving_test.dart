@@ -266,4 +266,36 @@ void main() {
     expect(find.text('Offsite'), findsOneWidget);
     await dropToasts(tester);
   });
+
+  testWidgets('a key without a name goes by what else it has', (tester) async {
+    await pumpRecord(
+      tester,
+      FakeCoolify({
+        'GET /security/keys': (_) => FakeCoolify.json([
+          {'uuid': 'k1', 'fingerprint': 'SHA256:aaa'},
+          {'uuid': 'k2', 'public_key': 'ssh-ed25519 B\nmore'},
+          {'uuid': 'k3'},
+        ]),
+      }),
+      Scaffold(body: KeysTokensPage(key: UniqueKey())),
+    );
+    expect(find.text('SHA256:aaa'), findsWidgets);
+    expect(find.text('ssh-ed25519 B'), findsWidgets);
+    expect(find.text('Unnamed key'), findsOneWidget);
+    await tester.tap(find.text('New key'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivateKeyEditorPage), findsOneWidget);
+  });
+
+  testWidgets('a choice the app does not know shows the first', (tester) async {
+    await pumpRecord(
+      tester,
+      FakeCoolify({
+        'GET /notifications/email': (_) =>
+            FakeCoolify.json({'smtp_enabled': true, 'smtp_encryption': 'ssl'}),
+      }),
+      const NotificationChannelPage(channel: NotificationChannel.email),
+    );
+    expect(find.text('None'), findsOneWidget);
+  });
 }

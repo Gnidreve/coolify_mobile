@@ -5,10 +5,11 @@ import 'package:coolify_mobile/core/services/update_service.dart';
 import 'package:coolify_mobile/pages/update/update_required_page.dart';
 import 'package:ota_update/ota_update.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 http.Client versionJson(Object? body, {int status = 200}) =>
     MockClient((request) async {
@@ -87,13 +88,16 @@ void main() {
 class _FakeInstaller extends UpdateService {
   _FakeInstaller() : super(enabled: true);
 
-  final events = StreamController<OtaEvent>();
+  /// Those of the last attempt.
+  late StreamController<OtaEvent> events;
 
   @override
-  Stream<OtaEvent> install(AppUpdate update) => events.stream;
+  Stream<OtaEvent> install(AppUpdate update) =>
+      (events = StreamController()).stream;
 }
 
 AppUpdate get _update => AppUpdate.fromJson({
+  'notes': 'Fixes the login',
   'version': '1.0.0',
   'build': 20,
   'apk': 'coolify_mobile.apk',
@@ -147,5 +151,68 @@ void updatePageTests() {
     await _pumpPage(tester, onHandedToInstaller: () {});
     expect(find.text('v1.0.0  ·  new build'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('says what went wrong, and can be tried again', (tester) async {
+    final installer = await _pumpPage(tester, onHandedToInstaller: () {});
+    expect(find.text('Fixes the login'), findsOneWidget);
+    for (final (status, value, text) in [
+      (OtaStatus.PERMISSION_NOT_GRANTED_ERROR, null, 'Install unknown apps'),
+      (OtaStatus.CHECKSUM_ERROR, null, 'corrupted'),
+      (OtaStatus.CANCELED, null, 'canceled'),
+      (OtaStatus.DOWNLOAD_ERROR, 'No space left', 'No space left'),
+      (OtaStatus.INTERNAL_ERROR, null, 'The update failed.'),
+    ]) {
+      await tester.tap(find.byType(ShadButton).last);
+      await tester.pump();
+      installer.events.add(OtaEvent(status, value));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining(text), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    }
+    await tester.tap(find.byType(ShadButton).last);
+    await tester.pump();
+    installer.events.add(OtaEvent(OtaStatus.INSTALLATION_DONE, null));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Install update'), findsOneWidget);
+  });
+
+  testWidgets('hands the release to the installer of Android', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    // An event channel asks for its events with a method call.
+    const download = MethodChannel('sk.fourq.ota_update/stream');
+    const task = MethodChannel('coolify_mobile/task');
+    final calls = <MethodCall>[];
+    for (final channel in [download, task]) {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+
+    UpdateService(enabled: true).install(_update).listen((_) {});
+    await tester.pump();
+    expect(calls.single.method, 'listen');
+    expect(calls.single.arguments, containsPair('url', _update.apkUrl));
+    UpdateRequiredPage.removeAppTask();
+    await tester.pump();
+    expect(calls.last.method, 'removeTask');
+  });
+
+  test('compares with the build that is installed', () async {
+    PackageInfo.setMockInitialValues(
+      appName: 'Coolify Mobile',
+      packageName: 'p',
+      version: '1.0.0',
+      buildNumber: '20',
+      buildSignature: '',
+    );
+    Future<AppUpdate?> check(int build) => UpdateService(
+      enabled: true,
+      client: versionJson({'version': '1', 'build': build, 'apk': 'a.apk'}),
+    ).checkForUpdate();
+    expect(await check(20), isNull);
+    expect(await check(21), isNotNull);
   });
 }

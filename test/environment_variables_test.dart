@@ -294,4 +294,29 @@ void main() {
     expect(find.text('KEY_7'), findsOneWidget);
     expect(find.text('KEY_1'), findsNothing);
   });
+
+  testWidgets('search says when nothing fits, a missing value is marked', (
+    tester,
+  ) async {
+    await pump(tester, [
+      for (var i = 0; i < 9; i++) variable('KEY_$i'),
+      {...variable('NEEDED', value: ''), 'is_really_required': true},
+    ]);
+    expect(find.text('Required'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'other');
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing found'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the hidden value shows it', (tester) async {
+    await pump(tester, [variable('OLD', value: 'secret')]);
+    await open(tester, 'OLD');
+    expect(input('env_value'), findsNothing);
+    await tester.tap(input('env_obscured'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(input('env_value')).controller.text,
+      'secret',
+    );
+  });
 }

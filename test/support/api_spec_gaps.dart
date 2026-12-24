@@ -9,7 +9,10 @@ const apiSpecGaps = <String, Set<String>>{
     'description: must not be null',
   },
   'PATCH /databases/{uuid}': {'description: must not be null'},
-  'PATCH /servers/{uuid}': {'description: must not be null'},
+  'PATCH /servers/{uuid}': {
+    'description: must not be null',
+    'is_terminal_enabled: unknown field',
+  },
   'POST /applications/{uuid}/envs': {
     'is_buildtime: unknown field',
     'is_runtime: unknown field',
@@ -26,6 +29,7 @@ const apiSpecGaps = <String, Set<String>>{
     'pushover_enabled: unknown field',
     'pushover_user_key: unknown field',
   },
+  'PATCH /notifications/email': {'smtp_encryption: unknown field'},
 };
 
 /// Not in any Coolify release: Firebase notifications are still a fork.

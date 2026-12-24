@@ -213,12 +213,7 @@ class Draft {
       if (!creating && !isChanged(field.key)) continue;
 
       final value = _current[field.key]!;
-      if (field.type == DraftType.boolean) {
-        body[field.key] = value;
-        continue;
-      }
-
-      final text = (value as String).trim();
+      final text = '$value'.trim();
       if (text.isEmpty && field.type == DraftType.jsonList && !creating) {
         // Emptied while editing: the list is now empty.
         body[field.key] = const <Map<String, dynamic>>[];
@@ -277,7 +272,7 @@ class Draft {
           final list = _parseList(field, text, errors);
           if (list != null) body[field.key] = list;
         case DraftType.boolean:
-          break;
+          body[field.key] = value;
       }
     }
 

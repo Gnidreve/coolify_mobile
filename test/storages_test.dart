@@ -217,4 +217,49 @@ void main() {
     expect(coolify.writes.single.url.path, endsWith('/storages/v1'));
     expect(find.text('Delete the backups first.'), findsOneWidget);
   });
+
+  testWidgets('a file can bring its content, and needs a destination', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('storage-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('File mount'));
+    await tester.pumpAndSettle();
+    await tester.enterText(inputOf('storage_content'), 'a = 1');
+    await save(tester);
+    expect(find.textContaining('must not be empty.'), findsOneWidget);
+    await tester.enterText(inputOf('storage_mount_path'), '/app/x');
+    await save(tester);
+    expect(sent(), {
+      'type': 'file',
+      'mount_path': '/app/x',
+      'content': 'a = 1',
+    });
+    await dropToasts(tester);
+  });
+
+  testWidgets('says what deleting does to the data, and can be left', (
+    tester,
+  ) async {
+    for (final (row, hint) in [
+      (file, 'the file is deleted on the server'),
+      ({...file, 'is_host_file': true}, 'The file on the server stays'),
+      ({...file, 'is_directory': true}, 'with everything in it'),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, files: [row]);
+      await tester.tap(find.text('/etc/app.conf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete storage'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(hint), findsOneWidget);
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(row == file ? 'Cancel' : 'Close').last);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Delete storage'), findsNothing);
+      expect(coolify.writes, isEmpty);
+    }
+  });
 }

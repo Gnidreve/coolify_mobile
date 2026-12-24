@@ -141,6 +141,35 @@ void main() {
       });
     });
 
+    testWidgets('a secret can be shown, a choice is sent', (tester) async {
+      await pumpPage(tester);
+      bool hidden() => tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .obscureText;
+      expect(hidden(), isTrue);
+      await tester.tap(find.byIcon(LucideIcons.eye).first);
+      await tester.pumpAndSettle();
+      expect(hidden(), isFalse);
+      await tester.tap(find.byIcon(LucideIcons.eyeOff).first);
+      await tester.pumpAndSettle();
+      expect(hidden(), isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      tester.view.physicalSize = const Size(1200, 9000);
+      addTearDown(tester.view.reset);
+      await pumpPage(tester, channel: NotificationChannel.email);
+      await tester.tap(find.byType(ShadSelect<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ShadOption<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save changes'));
+      await settle(tester);
+      expect(
+        jsonDecode(coolify.writes.single.body),
+        contains('smtp_encryption'),
+      );
+    });
+
     testWidgets('a rejected save shows the server message', (tester) async {
       await pumpPage(tester, patchStatus: 422);
       await tester.enterText(find.byType(EditableText).first, 'bad');

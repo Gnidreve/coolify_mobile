@@ -4,6 +4,7 @@ import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/backup_schedules.dart';
 import 'package:coolify_mobile/core/utils/draft.dart';
 import 'package:coolify_mobile/core/utils/format_bytes.dart';
+import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -354,5 +355,128 @@ void main() {
     expect(draft.changeSet().isValid, isFalse);
     draft['size'] = '2';
     expect(draft.changeSet().body, {'size': 2});
+  });
+
+  testWidgets('says when a new schedule is refused', (tester) async {
+    schedules = [];
+    await pump(tester);
+    coolify.on(
+      'POST $path',
+      (_) => FakeCoolify.json({'message': 'Bad frequency.'}, 422),
+    );
+    await tapKey(tester, 'schedule-add');
+    await tester.tap(find.text('weekly'));
+    await tapKey(tester, 'record-save');
+    await settleRequests(tester);
+    expect(find.textContaining('Bad frequency.'), findsOneWidget);
+    expect(schedules, isEmpty);
+  });
+
+  testWidgets('says when storages do not load, or a backup is refused', (
+    tester,
+  ) async {
+    schedules = [
+      {
+        ...schedule,
+        'save_s3': true,
+        's3_storage_uuids': ['s1'],
+      },
+    ];
+    await pump(tester);
+    coolify
+      ..on('GET /s3-storages', (_) => FakeCoolify.json({}, 500))
+      ..on(
+        'PATCH $path/*',
+        (_) => FakeCoolify.json({'message': 'Not allowed.'}, 403),
+      );
+    await open(tester);
+    expect(find.text('Retry'), findsOneWidget);
+    coolify.on(
+      'GET /s3-storages',
+      (_) => FakeCoolify.json([
+        {'uuid': 's1', 'name': 'Hetzner', 'type': 's3', 'is_usable': true},
+      ]),
+    );
+    await tester.tap(find.text('Retry'));
+    await settleRequests(tester);
+    expect(find.text('Hetzner'), findsOneWidget);
+
+    await tester.tap(find.text('Keep local backup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete after S3 upload').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('draft-save')), findsOneWidget);
+    await tapKey(tester, 'draft-reset');
+    await tester.pumpAndSettle();
+    expect(find.text('Keep local backup'), findsOneWidget);
+
+    await tapKey(tester, 'backup-now');
+    await settleRequests(tester);
+    expect(find.textContaining('Not allowed.'), findsOneWidget);
+    await dropToasts(tester);
+  });
+
+  testWidgets('a dump of everything is named so, a long history opens', (
+    tester,
+  ) async {
+    schedules = [
+      {
+        ...schedule,
+        'dump_all': true,
+        'executions': [
+          for (var i = 0; i < 24; i++)
+            {
+              ...run('r$i', i == 0 ? 'running' : 'success', uploaded: true),
+              'database_name': '',
+              's3_storage_deleted': true,
+            },
+        ],
+      },
+    ];
+    await pump(tester);
+    await open(tester);
+    tester.view.physicalSize = const Size(1236, 12000);
+    await tester.pumpAndSettle();
+    final shown = find.text('All databases').evaluate().length;
+    expect(find.textContaining('S3 deleted'), findsWidgets);
+    await tester.tap(find.textContaining(RegExp(r'^Show \d+ more')));
+    await tester.pumpAndSettle();
+    expect(find.text('All databases').evaluate().length, greaterThan(shown));
+
+    // The first one still runs, and cannot be deleted yet.
+    await tester.tap(find.byType(CoolListRow).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(LucideIcons.x));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('execution-delete')), findsNothing);
+  });
+
+  testWidgets('MySQL can dump everything too', (tester) async {
+    schedules = [schedule];
+    await pump(tester, type: DatabaseServiceType.mysql);
+    await open(tester);
+    await tester.tap(find.text('Specific databases'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All databases').last);
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(coolify.lastBody('PATCH $path/*')['dump_all'], isTrue);
+    await dropToasts(tester);
+  });
+
+  testWidgets('a schedule deleted elsewhere keeps what is on the page', (
+    tester,
+  ) async {
+    await pump(tester, type: DatabaseServiceType.mariadb);
+    await open(tester);
+    expect(find.text('Specific databases'), findsOneWidget);
+    schedules = [];
+    await tapKey(tester, 'backup-now');
+    await settleRequests(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await settleRequests(tester);
+    expect(find.text('Specific databases'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 }

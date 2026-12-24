@@ -58,10 +58,9 @@ lib/
 ├── core/
 │   ├── services/
 │   │   ├── credentials_service.dart   # Secure storage for URL + API token
-│   │   └── preferences_service.dart   # SharedPreferences for theme, env seeding
+│   │   └── preferences_service.dart   # SharedPreferences for theme
 │   └── utils/
-│       ├── resource_status.dart
-│       └── url_resolver.dart
+│       └── resource_status.dart
 ├── pages/                       # One folder per route
 │   ├── databases/              # Dedicated pages per database type
 │   ├── login/
@@ -72,11 +71,9 @@ lib/
 │   ├── servers/
 │   ├── notifications/
 │   ├── keys_tokens/
-│   ├── terminal/
 │   ├── teams/
 │   └── settings/
 ├── main.dart
-├── settings.dart
 └── theme.dart                   # Central shadcn_ui theme config + Geist Sans
 ```
 
@@ -101,8 +98,8 @@ of the app against the spec of every known release:
 python3 tool/update_api_versions.py
 flutter test
 
-# With line coverage; CI fails below 85 %
-flutter test --coverage && python3 tool/check_coverage.py --min 85
+# With line coverage; CI fails below 100 %, see CONTRIBUTING.md
+flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$' && python3 tool/check_coverage.py --min 100
 ```
 
 All 334 operations of the spec are available. Regenerate after updating the spec (needs Java 11+,

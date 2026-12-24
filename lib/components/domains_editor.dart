@@ -83,7 +83,6 @@ class DomainsField extends StatelessWidget {
     this.enabled = true,
     this.dirty = false,
     this.emptyHint = 'Make this application available from a URL',
-    this.disabledHint,
   });
 
   /// Comma separated, as the API has it.
@@ -97,9 +96,6 @@ class DomainsField extends StatelessWidget {
   /// Changed but not saved yet.
   final bool dirty;
   final String emptyHint;
-
-  /// Shown in place of the summary when not [enabled].
-  final String? disabledHint;
 
   Future<void> _open(BuildContext context) async {
     final result = await showDomainsEditor(
@@ -116,9 +112,7 @@ class DomainsField extends StatelessWidget {
     final domains = parseDomains(value);
     final more = domains.length - 1;
     final title = domains.isEmpty ? 'No domain configured' : domains.first;
-    final subtitle = !enabled && disabledHint != null
-        ? disabledHint!
-        : domains.isEmpty
+    final subtitle = domains.isEmpty
         ? emptyHint
         : more > 0
         ? '+$more more ${more == 1 ? 'domain' : 'domains'}'

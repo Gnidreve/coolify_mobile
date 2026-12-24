@@ -24,4 +24,23 @@ void main() {
     expect(find.text('API Token'), findsNothing);
     expect(find.text('Test Connection'), findsNothing);
   });
+
+  testWidgets('keeps the chosen theme', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesService.instance.init();
+    final chosen = <ThemeMode>[];
+    await tester.pumpWidget(
+      ShadApp(
+        theme: buildLightTheme(),
+        home: Scaffold(body: SettingsPage(onThemeModeChanged: chosen.add)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ShadSelect<ThemeMode>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark').last);
+    await tester.pumpAndSettle();
+    expect(chosen, [ThemeMode.dark]);
+    expect(PreferencesService.instance.getThemeMode(), ThemeMode.dark);
+  });
 }

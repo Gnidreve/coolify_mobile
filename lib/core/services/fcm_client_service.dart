@@ -292,11 +292,14 @@ class FcmClientService {
     if (_listening) return;
     _listening = true;
     _platform.onTokenRefresh.listen(_onNewToken);
-    _platform.onMessage.listen(_foreground.add);
+    _platform.onMessage.listen(receive);
     _platform.onMessageOpened.listen(_open);
     final initial = await _platform.getInitialMessage();
     if (initial != null) _open(initial);
   }
+
+  @visibleForTesting
+  void receive(FcmMessage message) => _foreground.add(message);
 
   void _open(FcmMessage message) => openRequest.value = message;
 

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/scheduled_tasks.dart';
+import 'package:coolify_mobile/design/coolify_widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -211,5 +213,36 @@ void main() {
     expect(coolify.writes.single.method, 'DELETE');
     expect(find.byKey(const Key('draft-save')), findsNothing);
     await dropToasts(tester);
+  });
+
+  testWidgets('says when the runs do not load, or an action fails', (
+    tester,
+  ) async {
+    runs = [run('r1', 'success')];
+    await pump(tester);
+    coolify
+      ..on('GET $path/*/executions', (_) => FakeCoolify.json({}, 500))
+      ..on(
+        'POST $path/*/execute',
+        (_) => FakeCoolify.json({'message': 'Not running.'}, 400),
+      );
+    await open(tester);
+    expect(find.text('Retry'), findsOneWidget);
+    coolify.on('GET $path/*/executions', (_) => FakeCoolify.json(runs));
+    await tester.tap(find.text('Retry'));
+    await settleRequests(tester);
+    expect(find.text('Retry'), findsNothing);
+
+    await tester.tap(find.text('Execute now'));
+    await settleRequests(tester);
+    expect(find.textContaining('Not running.'), findsOneWidget);
+    await dropToasts(tester);
+
+    await tester.tap(find.byType(CoolListRow).last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('output of r1'), findsOneWidget);
+    await tester.tap(find.byIcon(LucideIcons.x));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('output of r1'), findsNothing);
   });
 }

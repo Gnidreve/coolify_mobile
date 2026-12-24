@@ -23,10 +23,13 @@ import '../theme.dart';
 import 'push_navigation.dart';
 
 class CoolifyApp extends StatefulWidget {
-  const CoolifyApp({super.key, required this.connection});
+  const CoolifyApp({super.key, required this.connection, this.updates});
 
   /// The instance the app talks to.
   final CoolifyConnection connection;
+
+  /// Where the app looks for its own updates. Replaceable for tests.
+  final UpdateService? updates;
 
   @override
   State<CoolifyApp> createState() => _CoolifyAppState();
@@ -80,7 +83,10 @@ class _CoolifyAppState extends State<CoolifyApp> {
                     systemNavigationBarContrastEnforced: false,
                     systemNavigationBarDividerColor: Colors.transparent,
                   ),
-                  child: _RootGate(onThemeModeChanged: _onThemeModeChanged),
+                  child: _RootGate(
+                    onThemeModeChanged: _onThemeModeChanged,
+                    updates: widget.updates,
+                  ),
                 ),
               );
             },
@@ -160,9 +166,10 @@ enum _GateState {
 /// Decides whether to show the login screen or the home screen.
 /// On first open with stored credentials a health check is performed.
 class _RootGate extends StatefulWidget {
-  const _RootGate({required this.onThemeModeChanged});
+  const _RootGate({required this.onThemeModeChanged, this.updates});
 
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final UpdateService? updates;
 
   @override
   State<_RootGate> createState() => _RootGateState();
@@ -170,7 +177,7 @@ class _RootGate extends StatefulWidget {
 
 class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
   _GateState _state = _GateState.updateCheck;
-  final _updateService = UpdateService();
+  late final _updateService = widget.updates ?? UpdateService();
   AppUpdate? _update;
   String _currentVersion = '';
   String _healthErrorTitle = 'Connection failed';

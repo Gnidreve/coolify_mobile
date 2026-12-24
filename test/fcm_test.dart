@@ -6,10 +6,19 @@ import 'package:coolify_mobile/app/push_navigation.dart';
 import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/push_target.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
+import 'package:coolify_mobile/components/unsaved_changes.dart';
+import 'package:file_picker/file_picker.dart';
+// The package offers no other way to stand in for the system's picker.
+// ignore: implementation_imports
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fake_device.dart';
+import 'support/record_testing.dart';
 
 const _package = FcmClientService.packageName;
 
@@ -54,8 +63,16 @@ class _FakePlatform implements FcmPlatform {
   FcmMessage? initial;
 
   @override
-  Future<void> initialize(FcmClientConfig config) async =>
-      calls.add('init ${config.projectId}');
+  Future<void> initialize(FcmClientConfig config) async {
+    calls.add('init ${config.projectId}');
+    await starting;
+  }
+
+  /// Holds or fails the start of Firebase.
+  Future<void>? starting;
+  Object? tokenError;
+  Object? deleteError;
+
   @override
   Future<bool> requestPermission() async {
     calls.add('permission');
@@ -65,9 +82,17 @@ class _FakePlatform implements FcmPlatform {
   @override
   Future<void> setAutoInit(bool enabled) async => calls.add('auto $enabled');
   @override
-  Future<String?> getToken() async => token;
+  Future<String?> getToken() async {
+    if (tokenError case final error?) throw error;
+    return token;
+  }
+
   @override
-  Future<void> deleteToken() async => calls.add('delete');
+  Future<void> deleteToken() async {
+    if (deleteError case final error?) throw error;
+    calls.add('delete');
+  }
+
   @override
   Stream<String> get onTokenRefresh => refresh.stream;
   @override
@@ -407,17 +432,23 @@ void main() {
     Future<FcmClientService> pump(
       WidgetTester tester, {
       FcmFilePicker? pick,
+      _FakePlatform? platform,
+      VoidCallback? onRestart,
     }) async {
       SharedPreferences.setMockInitialValues({});
-      final service = FcmClientService(platform: _FakePlatform());
+      tester.view.physicalSize = const Size(2400, 6000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final service = FcmClientService(platform: platform ?? _FakePlatform());
       await tester.runAsync(service.startup);
       await tester.pumpWidget(
         ShadApp(
+          builder: (context, child) => ShadSonner(child: child!),
           home: Scaffold(
             body: SingleChildScrollView(
               child: FcmDeviceSection(
                 service: service,
-                onRestart: () {},
+                onRestart: onRestart ?? () {},
                 pickFile: pick ?? () async => null,
               ),
             ),
@@ -520,5 +551,248 @@ void main() {
       expect(service.state.value.config, _config);
       expect(find.text('Edit'), findsOneWidget);
     });
+
+    testWidgets('typed values can be dropped again', (tester) async {
+      final service = await pump(tester);
+      await tester.tap(find.text('Enter the values by hand'));
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).first, 'p');
+      await tester.pump();
+      // Leaving the page would lose them.
+      final guard = tester.widget<UnsavedChanges>(find.byType(UnsavedChanges));
+      expect(guard.isDirty(), isTrue);
+      await tester.enterText(find.byType(EditableText).first, '');
+      expect(guard.isDirty(), isFalse);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(guard.isDirty(), isFalse);
+      expect(find.byType(EditableText), findsNothing);
+      expect(service.state.value.config, isNull);
+    });
+
+    testWidgets('a file that cannot be read says so', (tester) async {
+      await pump(tester, pick: () async => throw Exception('no access'));
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
+      expect(find.textContaining('no access'), findsOneWidget);
+    });
+
+    testWidgets('the token is copied, another project needs a restart', (
+      tester,
+    ) async {
+      final copied = fakeClipboard();
+      var restarts = 0;
+      final service = await pump(
+        tester,
+        pick: () async => _googleServices(),
+        onRestart: () => restarts++,
+      );
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('fcm-enabled')));
+      await settle(tester);
+      await tester.tap(find.text('Copy token'));
+      await settle(tester);
+      expect(copied(), 'token-1');
+      await dropToasts(tester);
+
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).first, 'other');
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      await settle(tester);
+      expect(service.state.value.restartRequired, isTrue);
+      await tester.tap(find.text('Close app'));
+      await tester.pumpAndSettle();
+      expect(restarts, 1);
+      await dropToasts(tester);
+    });
+
+    testWidgets('shows what Firebase complains about', (tester) async {
+      await pump(
+        tester,
+        pick: () async => _googleServices(),
+        platform: _FakePlatform()..allowed = false,
+      );
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('fcm-enabled')));
+      await settle(tester);
+      expect(find.textContaining('not allowed'), findsOneWidget);
+      await dropToasts(tester);
+    });
+
+    testWidgets('elsewhere than on Android there is nothing to set up', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await pump(tester);
+      expect(find.textContaining('only available on Android'), findsOneWidget);
+      await tester.pumpAndSettle();
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('the file comes from the picker of the system', (tester) async {
+      final before = FilePickerPlatform.instance;
+      final picker = _FakePicker();
+      FilePickerPlatform.instance = picker;
+      addTearDown(() => FilePickerPlatform.instance = before);
+      SharedPreferences.setMockInitialValues({});
+      final service = FcmClientService(platform: _FakePlatform());
+      await tester.pumpWidget(
+        ShadApp(
+          builder: (context, child) => ShadSonner(child: child!),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: FcmDeviceSection(service: service),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
+      expect(service.state.value.config, isNull);
+
+      picker.content = _googleServices();
+      await tester.tap(find.byKey(const Key('fcm-import')));
+      await settle(tester);
+      expect(service.state.value.config, _config);
+      await dropToasts(tester);
+    });
   });
+
+  group('trouble with Firebase', () {
+    Future<(FcmClientService, _FakePlatform)> start([
+      Map<String, Object> saved = const {},
+    ]) async {
+      SharedPreferences.setMockInitialValues(saved);
+      final platform = _FakePlatform();
+      return (FcmClientService(platform: platform), platform);
+    }
+
+    final configured = {'fcm.config': jsonEncode(_config.toJson())};
+
+    test('does not keep the app from starting', () async {
+      final (service, platform) = await start({
+        ...configured,
+        'fcm.tokenChangedAt': 1000,
+      });
+      platform.starting = Future<void>.error('broken')..ignore();
+      await service.startup();
+      expect(service.state.value.error, 'Firebase: broken');
+      expect(service.state.value.tokenChangedAt!.millisecondsSinceEpoch, 1000);
+    });
+
+    test('is shown when saving, as are wrong values', () async {
+      final (service, platform) = await start();
+      await service.saveConfig(
+        const FcmClientConfig(
+          projectId: '',
+          appId: '',
+          apiKey: '',
+          senderId: '',
+        ),
+      );
+      expect(service.state.value.error, isNotNull);
+      expect(service.state.value.config, isNull);
+      platform.starting = Future<void>.error('broken')..ignore();
+      await service.saveConfig(_config);
+      expect(service.state.value.error, 'Firebase: broken');
+      expect(service.state.value.busy, isFalse);
+    });
+
+    testWidgets('a start without an end is given up', (tester) async {
+      final (service, platform) = await start(configured);
+      platform.starting = Completer<void>().future;
+      unawaited(service.startup());
+      await tester.pump(const Duration(seconds: 9));
+      unawaited(service.enable());
+      await tester.pump(const Duration(seconds: 9));
+      expect(service.state.value.error, 'Firebase did not answer in time.');
+    });
+
+    test('any other error is shown as it is', () async {
+      final (service, platform) = await start(configured);
+      await service.startup();
+      platform.tokenError = 'SERVICE_NOT_AVAILABLE';
+      await service.enable();
+      expect(service.state.value.error, 'SERVICE_NOT_AVAILABLE');
+    });
+
+    test('a token that could not be deleted leaves it on', () async {
+      final (service, platform) = await start(configured);
+      await service.startup();
+      await service.enable();
+      platform.deleteError = 'offline';
+      await service.disable();
+      expect(service.state.value.error, 'offline');
+      expect(service.state.value.enabled, isTrue);
+    });
+
+    test('the first token that arrives is no change', () async {
+      final (service, platform) = await start({
+        ...configured,
+        'fcm.enabled': true,
+      });
+      await service.startup();
+      platform.refresh.add('first');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(service.state.value.token, 'first');
+      expect(service.state.value.tokenChangedAt, isNull);
+    });
+
+    test('an incomplete file names what is missing', () {
+      final file = jsonDecode(_googleServices()) as Map;
+      (file['project_info'] as Map).remove('project_number');
+      expect(
+        () => FcmClientConfig.fromGoogleServicesJson(
+          jsonEncode(file),
+          packageName: _package,
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('incomplete'),
+          ),
+        ),
+      );
+    });
+
+    test('equal configurations are one', () {
+      expect({_config, _config.trimmed()}, hasLength(1));
+    });
+  });
+}
+
+class _FakePicker extends FilePickerPlatform {
+  String? content;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+    bool cancelUploadOnWindowBlur = true,
+  }) async {
+    final text = content;
+    if (text == null) return null;
+    final bytes = Uint8List.fromList(utf8.encode(text));
+    return FilePickerResult([
+      PlatformFile(
+        name: 'google-services.json',
+        size: bytes.length,
+        bytes: bytes,
+      ),
+    ]);
+  }
 }

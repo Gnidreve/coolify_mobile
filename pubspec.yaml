@@ -38,6 +38,12 @@ dev_dependencies:
     sdk: flutter
   flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
+  # The plugins' own seams, to stand in for the device in tests.
+  firebase_core_platform_interface: any
+  firebase_messaging_platform_interface: any
+  flutter_secure_storage_platform_interface: any
+  plugin_platform_interface: any
+  url_launcher_platform_interface: any
 
 flutter:
   uses-material-design: true

@@ -74,4 +74,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No servers match your search.'), findsOneWidget);
   });
+
+  testWidgets('a card and "New server" open the editor, back reloads', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    for (final label in ['build-box', 'New server']) {
+      final before = coolify.sent('GET /servers').length;
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(ServerEditorPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+      expect(coolify.sent('GET /servers').length, before + 1);
+    }
+  });
 }

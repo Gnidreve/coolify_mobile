@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'support/fake_coolify.dart';
+import 'support/record_testing.dart';
 
 void main() {
   final coolify = FakeCoolify({
@@ -267,6 +268,60 @@ void main() {
       utf8.decode(base64Decode(body['docker_compose_raw'] as String)),
       'services: {}',
     );
+    await finish(tester);
+  });
+
+  testWidgets('a digest has to be one', (tester) async {
+    await pump(tester, ApplicationCreateType.dockerImage);
+    await tester.enterText(input('docker_registry_image_name'), 'nginx');
+    await tester.enterText(input('digest'), 'abc');
+    await tapCreate(tester);
+    expect(find.textContaining('64 hexadecimal'), findsOneWidget);
+    expect(coolify.writes, isEmpty);
+    await finish(tester);
+  });
+
+  testWidgets('the static build pack is served on port 80', (tester) async {
+    await pump(tester, ApplicationCreateType.publicGit);
+    await tester.enterText(input('git_repository'), 'https://github.com/a/b');
+    await tester.tap(find.text('Railpack').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Static').last);
+    await tester.pumpAndSettle();
+    await tapCreate(tester);
+    expect(sentBody()['build_pack'], 'static');
+    expect(sentBody()['ports_exposes'], '80');
+    await finish(tester);
+  });
+
+  testWidgets('takes a branch the repository has', (tester) async {
+    coolify.on(
+      'GET /github-apps/7/repositories/a/b/branches',
+      (_) => FakeCoolify.json({
+        'branches': [
+          {'name': 'develop'},
+          {'name': 'next'},
+        ],
+      }),
+    );
+    await pump(
+      tester,
+      ApplicationCreateType.privateGithubApp,
+      source: const ApplicationSource(
+        githubAppId: 7,
+        githubAppUuid: 'g1',
+        repository: 'a/b',
+        defaultBranch: 'gone',
+      ),
+    );
+    await settleRequests(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('develop'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('next').last);
+    await tester.pumpAndSettle();
+    await tapCreate(tester);
+    expect(sentBody()['git_branch'], 'next');
     await finish(tester);
   });
 }
