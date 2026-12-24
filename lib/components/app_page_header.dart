@@ -30,11 +30,23 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
+    // Android has a back button of its own. An iPhone has only the swipe, and
+    // that is off where leaving may have to ask, see [UnsavedChanges].
+    final hasBack =
+        Theme.of(context).platform == TargetPlatform.iOS &&
+        ModalRoute.of(context)?.isFirst == false;
 
     // Coolify's top bar: the canvas colour with only a faint chrome edge.
     return AppBar(
       automaticallyImplyLeading: false,
-      titleSpacing: 16,
+      leading: hasBack
+          ? IconButton(
+              tooltip: 'Back',
+              icon: Icon(LucideIcons.chevronLeft, size: 22, color: t.fgDim),
+              onPressed: () => Navigator.of(context).maybePop(),
+            )
+          : null,
+      titleSpacing: hasBack ? 0 : 16,
       backgroundColor: t.canvas,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,

@@ -403,6 +403,68 @@ void main() {
       expect(find.text('No resources match your search.'), findsOneWidget);
     });
 
+    testWidgets('coming back shows the new name and status', (tester) async {
+      var name = 'supabase-stack';
+      var fails = false;
+      var answer = Completer<void>()..complete();
+      final coolify = FakeCoolify({
+        ...defaultRoutes(),
+        'GET /resources': (_) async {
+          await answer.future;
+          if (fails) return http.Response('down', 500);
+          return FakeCoolify.json([
+            {
+              'uuid': 's1',
+              'name': name,
+              'type': 'service',
+              'status': 'running:healthy',
+              'environment_id': 7,
+            },
+          ]);
+        },
+        'GET /services/s1': (_) => FakeCoolify.json({
+          'uuid': 's1',
+          'name': name,
+          'applications': [],
+          'databases': [],
+        }),
+      });
+      await pumpPage(tester, coolify);
+      Future<void> openAndReturn() async {
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+        name = 'renamed';
+        answer = Completer<void>();
+        await tester.binding.handlePopRoute();
+        // Until the closed page has slid away.
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        expect(find.byType(ServicePage), findsNothing);
+      }
+
+      final before = name;
+      await openAndReturn();
+      // The list stays on screen while it loads.
+      expect(find.text(before), findsOneWidget);
+      answer.complete();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('renamed'), findsOneWidget);
+
+      fails = true;
+      await openAndReturn();
+      answer.complete();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('renamed'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+    });
+
     testWidgets('a service card opens the service', (tester) async {
       final coolify = FakeCoolify({
         ...defaultRoutes(),

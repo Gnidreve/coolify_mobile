@@ -202,7 +202,11 @@ class _ApplicationActionMenuButtonState
         message ?? 'Request sent.',
         title: action.label,
       );
-      await widget.onActionCompleted?.call();
+      try {
+        await widget.onActionCompleted?.call();
+      } catch (_) {
+        // The action itself has gone through; the page keeps what it shows.
+      }
     } catch (error) {
       if (!mounted) return;
       AppToast.error(context, apiErrorMessage(error), title: 'Action failed');

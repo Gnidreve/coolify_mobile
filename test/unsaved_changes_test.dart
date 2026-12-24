@@ -10,6 +10,7 @@ import 'package:coolify_mobile/pages/servers/index.dart';
 import 'package:coolify_mobile/pages/services/service_page.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:coolify_mobile/api/coolify_api.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -120,6 +121,28 @@ void main() {
     expect(find.byType(Drawer), findsNothing);
     expect(question, findsNothing);
     expect(find.text('shop'), findsOneWidget);
+  });
+
+  testWidgets('an iPhone has a way back that asks', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await open(tester, service);
+      await tester.enterText(input('name'), 'shop');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('Android has no button for what its own one does', (
+    tester,
+  ) async {
+    await open(tester, service);
+    expect(find.byTooltip('Back'), findsNothing);
   });
 
   testWidgets('the logo and the sidebar ask too', (tester) async {

@@ -65,9 +65,10 @@ class _ProjectEnvironmentResourcesPageState
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// [quiet] keeps the list on screen meanwhile, and also when it fails.
+  Future<void> _load({bool quiet = false}) async {
     setState(() {
-      _loading = true;
+      _loading = !quiet;
       _error = null;
     });
 
@@ -122,7 +123,7 @@ class _ProjectEnvironmentResourcesPageState
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = apiErrorMessage(error));
+      if (!quiet) setState(() => _error = apiErrorMessage(error));
       AppToast.error(
         context,
         apiErrorMessage(error),
@@ -139,8 +140,10 @@ class _ProjectEnvironmentResourcesPageState
     widget.environment.displayName,
   ];
 
+  // Every way back reloads the list: what was opened can have a new name or
+  // status, whether or not it was saved with its button.
   Future<void> _openService(ListResources200ResponseInner service) async {
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => ServicePage(
           serviceUuid: service.uuid ?? '',
@@ -149,11 +152,11 @@ class _ProjectEnvironmentResourcesPageState
         ),
       ),
     );
-    if (changed == true && mounted) _load();
+    if (mounted) _load(quiet: true);
   }
 
   Future<void> _openApplication(Application application) async {
-    final deleted = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ApplicationDetailsPage(
           applicationUuid: application.uuidOrEmpty,
@@ -162,7 +165,7 @@ class _ProjectEnvironmentResourcesPageState
         ),
       ),
     );
-    if (deleted == true && mounted) _load();
+    if (mounted) _load(quiet: true);
   }
 
   Future<void> _openCreateResource() async {
@@ -182,7 +185,7 @@ class _ProjectEnvironmentResourcesPageState
       projectName: widget.projectName,
       environment: widget.environment,
     );
-    if (mounted) _load();
+    if (mounted) _load(quiet: true);
   }
 
   Future<void> _openDatabase(DatabaseResource database) async {
@@ -196,7 +199,7 @@ class _ProjectEnvironmentResourcesPageState
       return;
     }
 
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DatabaseFormPage(
           serviceType: serviceType,
@@ -205,9 +208,7 @@ class _ProjectEnvironmentResourcesPageState
         ),
       ),
     );
-    if (changed == true) {
-      _load();
-    }
+    if (mounted) _load(quiet: true);
   }
 
   @override

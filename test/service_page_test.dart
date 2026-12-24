@@ -4,6 +4,7 @@ import 'package:coolify_mobile/pages/services/service_page.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'support/fake_coolify.dart';
@@ -149,6 +150,24 @@ void main() {
     await settle(tester);
 
     expect(coolify.writes.single.url.path, endsWith('/services/s1/stop'));
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('an action counts as done when only the status fails to load', (
+    tester,
+  ) async {
+    await pump(tester);
+    coolify.on('GET /services/s1', (_) => http.Response('down', 500));
+    await tester.tap(find.byTooltip('Open actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restart'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(coolify.writes, hasLength(1));
+    expect(find.text('queued'), findsOneWidget);
+    expect(find.text('Action failed'), findsNothing);
+    expect(find.text('stack'), findsWidgets);
     await tester.pump(const Duration(seconds: 10));
   });
 

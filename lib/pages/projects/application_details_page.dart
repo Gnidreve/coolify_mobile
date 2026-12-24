@@ -82,16 +82,11 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
     if (mounted) setState(leave ? change : () => _stayed++);
   }
 
-  /// Only what the instance reports, so what was typed stays. A failure keeps
-  /// what is there: the action itself has gone through.
+  /// Only what the instance reports, so what was typed stays.
   Future<void> _refresh() async {
-    try {
-      final api = await CoolifyScope.of(context).client();
-      final application = await api.getApplicationDetails(
-        widget.applicationUuid,
-      );
-      if (mounted) setState(() => _application = application);
-    } catch (_) {}
+    final api = await CoolifyScope.of(context).client();
+    final application = await api.getApplicationDetails(widget.applicationUuid);
+    if (mounted) setState(() => _application = application);
   }
 
   Future<void> _load() async {
