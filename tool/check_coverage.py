@@ -31,6 +31,27 @@ for line in pathlib.Path(args.file).read_text().splitlines():
         number, hits = line[3:].split(",")[:2]
         lines[number] = lines.get(number, 0) + int(hits)
 
+
+
+def const_constructors(name):
+    """Line numbers of the const constructors in a file.
+
+    They have no body, and `const Page()` is made by the compiler. Whether
+    Flutter then reports a hit differs from run to run.
+    """
+    text = pathlib.Path(name).read_text()
+    classes = "|".join(re.findall(r"\b(?:class|enum|extension type)\s+(?:const\s+)?(\w+)", text))
+    pattern = re.compile(rf"\s*const (?:{classes})(?:\.\w+)?\(") if classes else None
+    return {
+        str(number)
+        for number, line in enumerate(text.splitlines(), 1)
+        if pattern and pattern.match(line)
+    }
+
+
+for name, lines in files.items():
+    for number in const_constructors(name):
+        lines.pop(number, None)
 files = {name: lines for name, lines in files.items() if lines}
 if not files:
     sys.exit(f"{args.file} has no covered files.")
@@ -44,10 +65,14 @@ total = sum(map(len, files.values()))
 hit = sum(map(covered, files.values()))
 percent = 100 * hit / total
 
-print("Most uncovered lines:")
 missing = lambda item: len(item[1]) - covered(item[1])
-for name, lines in sorted(files.items(), key=missing, reverse=True)[: args.worst]:
-    print(f"  {missing((name, lines)):4}  {100 * covered(lines) / len(lines):5.1f} %  {name}")
+worst = sorted(filter(missing, files.items()), key=missing, reverse=True)
+if worst:
+    print("Most uncovered lines:")
+for name, lines in worst[: args.worst]:
+    numbers = [number for number, hits in lines.items() if not hits]
+    shown = ", ".join(numbers[:10]) + (", …" if len(numbers) > 10 else "")
+    print(f"  {len(numbers):4}  {100 * covered(lines) / len(lines):5.1f} %  {name}: {shown}")
 
 # A file without a function, constructor or getter body has nothing to run.
 unseen = [
