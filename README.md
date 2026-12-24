@@ -68,3 +68,7 @@ No. The app asks your Coolify for its version and adapts to it. What your versio
 ## Contributing
 
 Setup, architecture and releases are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[Apache 2.0](LICENSE). The bundled Geist font has its [own license](lib/assets/fonts/OFL.txt). Coolify's name and logo belong to the Coolify project.
