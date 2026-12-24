@@ -126,7 +126,7 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
       valueListenable: AppShellService.instance.activeItemListenable,
       builder: (context, active, _) {
         return ListView(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
           children: [
             for (final group in AppSidebarGroup.values) ...[
               if (group.label case final label?) _GroupLabel(label),
@@ -143,7 +143,7 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
                         })
                       : _navigate(context, item),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
             ],
           ],
         );
@@ -321,7 +321,8 @@ class _MenuRow extends StatelessWidget {
         splashColor: Colors.transparent,
         highlightColor: t.hover.withValues(alpha: 0.4),
         child: Container(
-          height: 46,
+          // The rows of Coolify's sidebar on a phone.
+          height: 38,
           padding: const EdgeInsets.only(left: 4, right: 10),
           child: Row(
             children: [
