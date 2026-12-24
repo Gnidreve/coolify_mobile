@@ -15,6 +15,8 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 
 OLDEST = (4, 4, 0)
@@ -41,13 +43,25 @@ def releases():
     return sorted((t for t in tags if sort_key(t) >= OLDEST), key=sort_key)
 
 
+def download(url, tries=5):
+    """GitHub is briefly overloaded now and then, which must not fail a build."""
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read()
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            if attempt == tries or getattr(error, 'code', 500) < 500:
+                raise
+            print(f'{url}: {error}, trying again', file=sys.stderr)
+            time.sleep(2 ** attempt)
+
+
 def spec_of(tag):
     file = CACHE / f'openapi-{tag}.json'
     if not file.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
         url = f'https://raw.githubusercontent.com/{REPO}/{tag}/openapi.json'
-        with urllib.request.urlopen(url, timeout=60) as response:
-            file.write_bytes(response.read())
+        file.write_bytes(download(url))
     return json.loads(file.read_text())
 
 

@@ -85,8 +85,12 @@ const endpointChanges = <String, (String?, String?)>{
 
 /// The same for the fields of a request body and for query parameters (`?name`).
 const fieldChanges = <String, Map<String, (String?, String?)>>{
-  'DELETE /applications/{}': {'?delete_backups': ('4.7.7', null)},
-  'DELETE /databases/{}': {'?delete_backups': ('4.7.7', null)},
+  'DELETE /applications/{}': {
+    '?delete_backups': ('4.7.7', null),
+  },
+  'DELETE /databases/{}': {
+    '?delete_backups': ('4.7.7', null),
+  },
   'DELETE /servers/{}': {
     '?remove_resources_from_server': ('4.7.7', null),
     '?remove_ssh_key': ('4.7.0', null),
@@ -107,7 +111,9 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
     '?since': ('4.7.13', null),
     '?until': ('4.7.13', null),
   },
-  'GET /hetzner/server-types': {'?location': ('4.5.1', null)},
+  'GET /hetzner/server-types': {
+    '?location': ('4.5.1', null),
+  },
   'GET /services/{}/applications/{}/logs': {
     '?since': ('4.7.13', null),
     '?until': ('4.7.13', null),
@@ -144,7 +150,9 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
     'server_uuid': (null, '4.5.0'),
     'traefik_certificate_resolver': ('4.5.0', null),
   },
-  'PATCH /applications/{}/scheduled-tasks/{}': {'use_shell': ('4.7.0', null)},
+  'PATCH /applications/{}/scheduled-tasks/{}': {
+    'use_shell': ('4.7.0', null),
+  },
   'PATCH /databases/{}': {
     'include_coolify_default_variables': ('4.5.1', null),
     'is_log_drain_enabled': ('4.5.1', null),
@@ -207,7 +215,9 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
     'proxy_error_page': ('4.5.1', null),
     'traefik_certificate_resolver': ('4.5.0', null),
   },
-  'PATCH /servers/{}/sentinel': {'traffic_ip_mode': ('4.4.2', null)},
+  'PATCH /servers/{}/sentinel': {
+    'traffic_ip_mode': ('4.4.2', null),
+  },
   'PATCH /services/{}': {
     'include_coolify_default_variables': ('4.5.1', null),
     'redact_all_env_values_in_logs': ('4.5.0', null),
@@ -217,9 +227,15 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
     'redirect': ('4.5.1', null),
     'traefik_certificate_resolver': ('4.5.0', null),
   },
-  'PATCH /services/{}/envs': {'is_preview': (null, '4.6.0')},
-  'PATCH /services/{}/scheduled-tasks/{}': {'use_shell': ('4.7.0', null)},
-  'PATCH /team': {'scan_images_on_new_servers': ('4.7.0', null)},
+  'PATCH /services/{}/envs': {
+    'is_preview': (null, '4.6.0'),
+  },
+  'PATCH /services/{}/scheduled-tasks/{}': {
+    'use_shell': ('4.7.0', null),
+  },
+  'PATCH /team': {
+    'scan_images_on_new_servers': ('4.7.0', null),
+  },
   'PATCH /team/envs/{}': {
     'comment': ('4.6.0', null),
     'is_literal': ('4.6.0', null),
@@ -313,12 +329,16 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
     'rolling_update_drain_seconds': ('4.5.1', null),
     'traefik_certificate_resolver': ('4.5.0', null),
   },
-  'POST /applications/{}/scheduled-tasks': {'use_shell': ('4.7.0', null)},
+  'POST /applications/{}/scheduled-tasks': {
+    'use_shell': ('4.7.0', null),
+  },
   'POST /databases/{}/backups': {
     'disable_local_backup': ('4.5.1', null),
     's3_storage_uuids': ('4.5.0', null),
   },
-  'POST /deploy': {'?cancel_previous': ('4.7.0', null)},
+  'POST /deploy': {
+    '?cancel_previous': ('4.7.0', null),
+  },
   'POST /projects/{}/environments/{}/envs': {
     'comment': ('4.6.0', null),
     'is_literal': ('4.6.0', null),
@@ -346,7 +366,9 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
     'capabilities': ('4.6.0', null),
     'proxied_dns': ('4.6.0', null),
   },
-  'POST /servers': {'ssh_host_key': ('4.7.0', null)},
+  'POST /servers': {
+    'ssh_host_key': ('4.7.0', null),
+  },
   'POST /servers/{}/envs': {
     'comment': ('4.6.0', null),
     'is_literal': ('4.6.0', null),
@@ -363,8 +385,12 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
     '?since': ('4.7.13', null),
     '?until': ('4.7.13', null),
   },
-  'POST /services/{}/envs': {'is_preview': (null, '4.6.0')},
-  'POST /services/{}/scheduled-tasks': {'use_shell': ('4.7.0', null)},
+  'POST /services/{}/envs': {
+    'is_preview': (null, '4.6.0'),
+  },
+  'POST /services/{}/scheduled-tasks': {
+    'use_shell': ('4.7.0', null),
+  },
   'PUT /applications/{}/storages/{}/backups': {
     'missing_backup_notification_days': ('4.4.2', null),
     's3_storage_uuids': ('4.5.0', null),
@@ -381,11 +407,15 @@ const fieldChanges = <String, Map<String, (String?, String?)>>{
 
 /// Fields that only some releases require.
 const requiredChanges = <String, Map<String, (String?, String?)>>{
-  'PATCH /security/keys/{}': {'private_key': (null, '4.5.0')},
+  'PATCH /security/keys/{}': {
+    'private_key': (null, '4.5.0'),
+  },
   'PATCH /servers/{}/image-scanning': {
     'is_image_scan_enabled': (null, '4.7.2'),
   },
-  'PATCH /team': {'is_build_server_fallback_enabled': (null, '4.7.0')},
+  'PATCH /team': {
+    'is_build_server_fallback_enabled': (null, '4.7.0'),
+  },
   'POST /applications/dockerfile': {
     'environment_name': (null, '4.5.1'),
     'environment_uuid': (null, '4.5.1'),
@@ -442,14 +472,20 @@ const requiredChanges = <String, Map<String, (String?, String?)>>{
     'environment_name': (null, '4.5.1'),
     'environment_uuid': (null, '4.5.1'),
   },
-  'POST /projects/{}/environments/{}/envs': {'key': ('4.6.0', null)},
-  'POST /projects/{}/envs': {'key': ('4.6.0', null)},
+  'POST /projects/{}/environments/{}/envs': {
+    'key': ('4.6.0', null),
+  },
+  'POST /projects/{}/envs': {
+    'key': ('4.6.0', null),
+  },
   'POST /s3-storages': {
     'bucket': (null, '4.7.0'),
     'region': (null, '4.7.0'),
     'secret': (null, '4.7.0'),
   },
-  'POST /servers/{}/envs': {'key': ('4.6.0', null)},
+  'POST /servers/{}/envs': {
+    'key': ('4.6.0', null),
+  },
   'POST /services': {
     'environment_name': (null, '4.5.1'),
     'environment_uuid': (null, '4.5.1'),
