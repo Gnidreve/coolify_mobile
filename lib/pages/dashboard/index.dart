@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -11,8 +13,11 @@ import '../../components/coolify_scope.dart';
 import '../../core/utils/relative_time.dart';
 import '../projects/application_deployment_details_page.dart';
 
-/// Number of deployments listed on the dashboard (matches the Coolify web UI).
-const _recentDeploymentCount = 5;
+/// How many deployments to load of each application.
+const _perApplication = 5;
+
+/// How many rows to expect before anything is loaded.
+const _skeletonCount = 5;
 
 class _RecentDeployment {
   const _RecentDeployment(this.applicationName, this.deployment);
@@ -48,6 +53,9 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   bool _loading = true;
+
+  /// Whether every application has answered once.
+  bool _complete = false;
   String? _error;
 
   /// By deployment UUID. While loading it grows with every response.
@@ -57,9 +65,7 @@ class _DashboardPageState extends State<DashboardPage> {
   int _load = 0;
 
   List<_RecentDeployment> get _recent =>
-      (_found.values.toList()..sort(_RecentDeployment.compare))
-          .take(_recentDeploymentCount)
-          .toList();
+      _found.values.toList()..sort(_RecentDeployment.compare);
 
   @override
   void initState() {
@@ -116,7 +122,7 @@ class _DashboardPageState extends State<DashboardPage> {
             try {
               final deployments = await api.listApplicationDeployments(
                 application.uuidOrEmpty,
-                take: _recentDeploymentCount,
+                take: _perApplication,
               );
               add([
                 for (final d in deployments)
@@ -133,7 +139,11 @@ class _DashboardPageState extends State<DashboardPage> {
       }
 
       await Future.wait([loadActive(), loadHistory()]);
-      if (isCurrent()) setState(() => _found = fresh);
+      if (!isCurrent()) return;
+      setState(() {
+        _found = fresh;
+        _complete = true;
+      });
     } catch (error) {
       if (!mounted || !isCurrent()) return;
       setState(() => _error = apiErrorMessage(error));
@@ -166,7 +176,11 @@ class _DashboardPageState extends State<DashboardPage> {
     if (_error != null && recent.isEmpty) {
       return ErrorStateView(message: _error!, onRetry: _refresh);
     }
-    final waiting = _loading ? _recentDeploymentCount - recent.length : 0;
+    // One stays until the last application has answered, as more may come. A
+    // reload has the old rows to show instead.
+    final waiting = _loading && (!_complete || recent.isEmpty)
+        ? max(1, _skeletonCount - recent.length)
+        : 0;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -177,7 +191,7 @@ class _DashboardPageState extends State<DashboardPage> {
           const NewerServerHint(),
           const CoolPageTitle(
             title: 'Deployments',
-            summary: 'Most recent deployments',
+            summary: 'Up to $_perApplication per application, newest first',
           ),
           const SizedBox(height: 16),
           if (recent.isEmpty && !_loading)

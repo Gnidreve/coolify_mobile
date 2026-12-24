@@ -84,7 +84,7 @@ void main() {
     }),
   });
 
-  testWidgets('shows the 5 newest deployments across apps with badges', (
+  testWidgets('shows every loaded deployment across apps with badges', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -100,24 +100,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Newest first: d4, d5, d1, d6, d2 — the two oldest are cut off.
+    // Running and queued ones, then the newest first.
     final order = [
       'add endpoint',
       'queued one',
       'fix css',
       'cancelled one',
       'bad config',
+      'oldest-a',
+      'oldest-b',
     ];
     final positions = [
       for (final m in order) tester.getTopLeft(find.text(m)).dy,
     ];
     expect(positions, [...positions]..sort());
-    expect(find.text('oldest-a'), findsNothing);
-    expect(find.text('oldest-b'), findsNothing);
 
     expect(find.text('In Progress'), findsOneWidget);
     expect(find.text('Queued'), findsOneWidget);
-    expect(find.text('Finished'), findsOneWidget);
+    expect(find.text('Finished'), findsNWidgets(3));
     expect(find.text('Failed'), findsOneWidget);
     expect(find.text('Cancelled By User'), findsOneWidget);
     expect(find.text('2 min ago'), findsOneWidget);
@@ -230,6 +230,31 @@ void main() {
           tester.getTopLeft(find.text('message $id')).dy,
       ];
       expect(positions, [...positions]..sort());
+    });
+
+    testWidgets('more than a screenful still waits for the last one', (
+      tester,
+    ) async {
+      coolify.on('GET /deployments/applications/a1', (_) {
+        return FakeCoolify.json({
+          'deployments': [
+            for (var i = 0; i < 5; i++)
+              active('m$i', 'finished', Duration(hours: i + 1)),
+          ],
+        });
+      });
+      applications.complete();
+      await show(tester, coolify);
+      await answers(tester);
+      await answers(tester);
+      expect(find.text('message m4', skipOffstage: false), findsOneWidget);
+      expect(find.byType(CoolSkeleton, skipOffstage: false), findsNWidgets(4));
+
+      a2.complete();
+      await answers(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(CoolSkeleton, skipOffstage: false), findsNothing);
+      expect(find.text('message h2', skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('a reload keeps the rows', (tester) async {
