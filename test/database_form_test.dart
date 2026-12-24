@@ -69,6 +69,7 @@ void main() {
   }
 
   Future<void> tapSave(WidgetTester tester, String label) async {
+    await tester.pump();
     await tester.ensureVisible(find.text(label));
     await tester.pumpAndSettle();
     await tester.tap(find.text(label));
@@ -83,7 +84,7 @@ void main() {
   ) async {
     await pump(tester);
     await tester.enterText(input('name'), 'orders');
-    await tapSave(tester, 'Save');
+    await tapSave(tester, 'Save changes');
 
     expect(coolify.writes, hasLength(1));
     expect(coolify.writes.single.method, 'PATCH');
@@ -95,7 +96,7 @@ void main() {
   testWidgets('emptying a field clears it', (tester) async {
     await pump(tester);
     await tester.enterText(input('description'), '');
-    await tapSave(tester, 'Save');
+    await tapSave(tester, 'Save changes');
 
     expect(jsonDecode(coolify.writes.single.body), {'description': null});
     await tester.pump(const Duration(seconds: 10));
@@ -107,7 +108,7 @@ void main() {
     await pump(tester);
     await tester.pumpAndSettle();
     await tester.enterText(input('public_port_timeout'), 'abc');
-    await tapSave(tester, 'Save');
+    await tapSave(tester, 'Save changes');
 
     expect(coolify.writes, isEmpty);
     expect(find.text('Proxy timeout must be a whole number.'), findsOne);
@@ -120,7 +121,7 @@ void main() {
     await tester.enterText(input('public_port'), '5433');
     await openSection(tester, 'Resource Limits');
     await tester.enterText(input('limits_memory_swappiness'), '10');
-    await tapSave(tester, 'Save');
+    await tapSave(tester, 'Save changes');
 
     expect(jsonDecode(coolify.writes.single.body), {
       'name': 'orders',
@@ -130,13 +131,9 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
-  testWidgets('saving without changes sends nothing', (tester) async {
+  testWidgets('there is nothing to save without changes', (tester) async {
     await pump(tester);
-    await tapSave(tester, 'Save');
-
-    expect(coolify.writes, isEmpty);
-    expect(find.text('Nothing to save.'), findsOne);
-    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('Save changes'), findsNothing);
   });
 
   testWidgets('a stopped database can be started from the menu', (
@@ -178,7 +175,7 @@ void main() {
   testWidgets('a configuration is sent base64 encoded', (tester) async {
     await pump(tester);
     await tester.enterText(input('postgres_conf'), 'max_connections = 50');
-    await tapSave(tester, 'Save');
+    await tapSave(tester, 'Save changes');
     final patch = jsonDecode(coolify.writes.single.body) as Map;
     expect(patch.keys, ['postgres_conf']);
     expect(decoded(patch['postgres_conf']), 'max_connections = 50');
@@ -190,10 +187,11 @@ void main() {
     await tester.enterText(input('name'), 'orders');
     await tester.tap(find.text('Logs'));
     await tester.pumpAndSettle();
-    expect(find.text('Save'), findsNothing);
+    expect(find.text('Save changes'), findsNothing);
     await tester.tap(find.text('Config'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );

@@ -6,7 +6,8 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/backup_schedules.dart';
 import '../../components/choice_field.dart';
-import '../../components/draft_controllers.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft_editor.dart';
 import '../../components/resource_action_menu_button.dart';
 import '../../components/resource_danger_zone.dart';
 import '../../components/runtime_logs.dart';
@@ -18,7 +19,6 @@ import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
 import '../../components/storages.dart';
 import '../../design/coolify_widgets.dart';
-import '../../components/unsaved_changes.dart';
 
 enum DatabaseServiceType {
   postgresql,
@@ -109,10 +109,8 @@ class DatabaseFormPage extends StatefulWidget {
 }
 
 class _DatabaseFormPageState extends State<DatabaseFormPage> {
-  late final Draft _draft;
-  late final DraftControllers _controllers;
+  late final DraftEditor _draft = DraftEditor(_fields);
   bool _loading = true;
-  bool _saving = false;
   String? _error;
   String _name = '';
   String _status = '';
@@ -259,14 +257,12 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   @override
   void initState() {
     super.initState();
-    _draft = Draft(_fields);
-    _controllers = DraftControllers(_draft);
     _load();
   }
 
   @override
   void dispose() {
-    _controllers.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
@@ -280,11 +276,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       final api = await CoolifyScope.of(context).client();
       final database = await api.getDatabase(widget.databaseUuid);
       if (!mounted) return;
-      _draft.load({
-        for (final field in _fields) field.key: database.rawJson[field.key],
-      });
-      _controllers.pull();
-      _showState(database);
+      _show(database);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = apiErrorMessage(error));
@@ -296,6 +288,13 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _show(DatabaseResource database) {
+    _draft.report({
+      for (final field in _fields) field.key: database.rawJson[field.key],
+    });
+    _showState(database);
   }
 
   void _showState(DatabaseResource database) => setState(() {
@@ -325,24 +324,11 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
     };
   }
 
-  Future<void> _save() async {
-    if (_saving) return;
-
-    final changes = _draft.changeSet();
-    if (!changes.isValid) {
-      AppToast.error(context, changes.message, title: 'Validation failed');
-      return;
-    }
-    if (changes.isEmpty) {
-      AppToast.info(context, 'Nothing to save.');
-      return;
-    }
-    final body = changes.body.cast<String, dynamic>();
-
-    setState(() => _saving = true);
-
-    try {
-      final api = await CoolifyScope.of(context).client();
+  Future<void> _save() => saveDraft(
+    context,
+    _draft,
+    done: 'Database updated.',
+    send: (api, body) async {
       await api.databases.updateDatabaseByUuid(
         widget.databaseUuid,
         requestFromMap(
@@ -352,23 +338,19 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
           explicitNulls: true,
         ),
       );
-
-      if (!mounted) return;
-      AppToast.success(context, 'Database updated.');
-      Navigator.of(context).pop(true);
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, apiErrorMessage(error), title: 'Save failed');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
+      return true;
+    },
+    reload: (api) async {
+      final database = await api.getDatabase(widget.databaseUuid);
+      if (mounted) _show(database);
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChanges(
-      isDirty: () => _draft.isDirty,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: AppPageHeader(
           actions: _name.isEmpty
@@ -507,22 +489,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                     if (_tab == 'Config' &&
                         (_section == _DatabaseSection.general ||
                             _section == _DatabaseSection.limits))
-                      CoolSaveBar(
-                        child: ShadButton(
-                          enabled: !_saving,
-                          onPressed: _saving ? null : _save,
-                          child: _saving
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text('Save'),
-                        ),
-                      ),
+                      DraftSaveBar(draft: _draft, onSave: _save),
                   ],
                 ),
         ),
@@ -556,7 +523,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
           label: field.label,
           value: _draft.flag(field.key),
           options: choices,
-          onChanged: (value) => setState(() => _draft[field.key] = value),
+          onChanged: (value) => _draft[field.key] = value,
         ),
       );
     }
@@ -568,7 +535,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
             Expanded(child: CoolFieldLabel(field.label)),
             ShadSwitch(
               value: _draft.flag(field.key),
-              onChanged: (value) => setState(() => _draft[field.key] = value),
+              onChanged: (value) => _draft[field.key] = value,
             ),
           ],
         ),
@@ -580,7 +547,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
       padding: const EdgeInsets.only(bottom: 12),
       child: ShadInputFormField(
         id: field.key,
-        controller: _controllers[field.key],
+        controller: _draft.controller(field.key),
         label: Text(field.label),
         keyboardType: field.type == DraftType.integer
             ? TextInputType.number

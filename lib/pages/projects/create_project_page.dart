@@ -4,10 +4,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
-import '../../core/services/app_toast.dart';
-import '../../components/coolify_scope.dart';
 import '../../design/coolify_widgets.dart';
-import '../../components/unsaved_changes.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft.dart';
+import '../../core/utils/draft_editor.dart';
 
 class CreateProjectPage extends StatefulWidget {
   const CreateProjectPage({super.key});
@@ -17,57 +17,42 @@ class CreateProjectPage extends StatefulWidget {
 }
 
 class _CreateProjectPageState extends State<CreateProjectPage> {
-  final _nameController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  bool _saving = false;
+  final _draft = DraftEditor(const [
+    DraftField('name', DraftType.text, blank: Blank.error, label: 'Name'),
+    DraftField('description', DraftType.text, label: 'Description'),
+  ]);
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      AppToast.error(context, 'Name is required.');
-      return;
-    }
-
-    if (_saving) return;
-    setState(() => _saving = true);
-
-    try {
-      final api = await CoolifyScope.of(context).client();
-      await api.projects.createProject(
-        CreateProjectRequest(
-          name: name,
-          description: _descriptionController.text.trim(),
-        ),
-      );
-      if (!mounted) return;
-      AppToast.success(context, 'Project created.');
-      Navigator.of(context).pop(true);
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(
-        context,
-        apiErrorMessage(error),
-        title: 'Could not create project',
-      );
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    final outcome = await saveDraft(
+      context,
+      _draft,
+      done: 'Project created.',
+      failed: 'Could not create project',
+      changes: () => _draft.changeSet(creating: true),
+      send: (api, body) async {
+        await api.projects.createProject(
+          CreateProjectRequest(
+            name: body['name'] as String,
+            description: body['description'] as String? ?? '',
+          ),
+        );
+        return true;
+      },
+    );
+    if (outcome.isSaved && mounted) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChanges(
-      isDirty: () =>
-          _nameController.text.trim().isNotEmpty ||
-          _descriptionController.text.trim().isNotEmpty,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: const AppPageHeader(),
         body: SafeArea(
@@ -90,14 +75,14 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
                         children: [
                           ShadInputFormField(
                             id: 'name',
-                            controller: _nameController,
+                            controller: _draft.controller('name'),
                             label: const Text('Name'),
                             keyboardType: TextInputType.text,
                           ),
                           const SizedBox(height: 12),
                           ShadInputFormField(
                             id: 'description',
-                            controller: _descriptionController,
+                            controller: _draft.controller('description'),
                             label: const Text('Description'),
                             keyboardType: TextInputType.multiline,
                             minLines: 3,
@@ -109,21 +94,10 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
                   ],
                 ),
               ),
-              CoolSaveBar(
-                child: ShadButton(
-                  enabled: !_saving,
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Create project'),
-                ),
+              DraftSaveBar(
+                draft: _draft,
+                onSave: _save,
+                create: 'Create project',
               ),
             ],
           ),

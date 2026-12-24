@@ -136,21 +136,58 @@ class Draft {
     }
   }
 
-  /// Sets a value the app picks by itself, which is not an edit.
-  void preset(String key, Object? value) {
-    this[key] = value;
-    _initial[key] = _current[key]!;
+  /// Takes what the instance reports now, without losing edits: a field the
+  /// user changed keeps its edit, any other shows the new value.
+  ///
+  /// [fields] replaces the fields, when which ones there are depends on the
+  /// instance. [sent] is what was edited when a save began: only what changed
+  /// after that is still an edit.
+  void report(
+    Map<String, Object?> values, {
+    Iterable<DraftField>? fields,
+    Map<String, Object>? sent,
+  }) {
+    if (fields != null) {
+      final next = {for (final field in fields) field.key: field};
+      _initial.removeWhere((key, _) => !next.containsKey(key));
+      _current.removeWhere((key, _) => !next.containsKey(key));
+      _fields
+        ..clear()
+        ..addAll(next);
+    }
+    for (final MapEntry(:key, value: field) in _fields.entries) {
+      final fresh = _normalize(field, values[key]);
+      final base = sent?[key] ?? _initial[key];
+      final edited = base != null && _compare(_current[key]!) != _compare(base);
+      _initial[key] = fresh;
+      if (!edited) _current[key] = fresh;
+    }
   }
 
-  /// After a save without an answer from the instance: what was edited is
-  /// now what the instance has.
-  void rebase() => _initial
+  /// Sets a value the app picks by itself, which is not an edit.
+  void preset(String key, Object? value) {
+    final normalized = _normalize(field(key), value);
+    _initial[key] = normalized;
+    _current[key] = normalized;
+  }
+
+  /// All values as edited now.
+  Map<String, Object> get values => Map.of(_current);
+
+  /// Drops the edits.
+  void reset() => _current
     ..clear()
-    ..addAll(_current);
+    ..addAll(_initial);
+
+  /// After a save without an answer from the instance: what was [sent] is now
+  /// what the instance has.
+  void rebase(Map<String, Object> sent) => _initial
+    ..clear()
+    ..addAll(sent);
 
   bool isChanged(String key) {
-    final field = this.field(key);
-    return _compare(field, _current[key]!) != _compare(field, _initial[key]!);
+    field(key);
+    return _compare(_current[key]!) != _compare(_initial[key]!);
   }
 
   Iterable<String> get changedKeys =>
@@ -287,7 +324,7 @@ class Draft {
   }
 
   /// What two values are compared by: text ignores surrounding blanks.
-  static Object _compare(DraftField field, Object value) =>
+  static Object _compare(Object value) =>
       value is String ? value.trim() : value;
 
   static ArgumentError _unknown(String key) =>

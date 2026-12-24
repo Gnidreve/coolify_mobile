@@ -7,7 +7,8 @@ import '../api/coolify_api.dart';
 import '../components/app_page_header.dart';
 import '../components/app_sidebar_drawer.dart';
 import '../components/coolify_scope.dart';
-import '../components/draft_controllers.dart';
+import '../components/draft_save.dart';
+import '../core/utils/draft_editor.dart';
 import '../components/frequency_field.dart';
 import '../components/record_dialog.dart';
 import '../components/record_list.dart';
@@ -17,7 +18,6 @@ import '../core/utils/relative_time.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import '../components/live_log.dart';
-import '../components/unsaved_changes.dart';
 
 /// Adds a scheduled task, or shows one with its settings and its runs.
 class ScheduledTaskPage extends StatefulWidget {
@@ -61,7 +61,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     'use_shell': true,
     'enabled': true,
   };
-  late final Draft _draft = Draft([
+  late final DraftEditor _draft = DraftEditor([
     const DraftField('name', DraftType.text, blank: Blank.error),
     DraftField(
       'command',
@@ -84,7 +84,6 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     if (_takesShell) const DraftField('use_shell', DraftType.boolean),
     const DraftField('enabled', DraftType.boolean),
   ], initial: _task?.raw ?? _defaults);
-  late final DraftControllers _controllers = DraftControllers(_draft);
   bool _busy = false;
 
   List<CronExecution>? _executions;
@@ -108,7 +107,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   @override
   void dispose() {
     _poll?.cancel();
-    _controllers.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
@@ -146,7 +145,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     Future<void> Function(CoolifyApi api) action,
     String failed,
   ) async {
-    if (_busy) return false;
+    if (_busy || _draft.saving) return false;
     setState(() => _busy = true);
     try {
       await action(await CoolifyScope.of(context).client());
@@ -163,33 +162,26 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
 
   Future<void> _save() async {
     final task = _task;
-    final changes = _draft.changeSet(creating: task == null);
-    if (!changes.isValid) {
-      AppToast.error(context, changes.message, title: 'Validation failed');
-      return;
-    }
-    if (changes.isEmpty) {
-      AppToast.info(context, 'Nothing to save.');
-      return;
-    }
-    final body = changes.body.cast<String, dynamic>();
     late CronTask saved;
-    final ok = await _do((api) async {
-      saved = task == null
-          ? await api.createCronTask(widget.owner, body)
-          : await api.updateCronTask(widget.owner, task.uuid, body);
-    }, 'Save failed');
-    if (!ok || !mounted) return;
-    AppToast.success(context, task == null ? 'Task added.' : 'Task saved.');
-    if (task == null) {
-      Navigator.of(context).pop();
-      return;
-    }
-    setState(() {
-      _task = saved;
-      _draft.load(saved.raw);
-      _controllers.pull();
-    });
+    final outcome = await saveDraft(
+      context,
+      _draft,
+      done: task == null ? 'Task added.' : 'Task saved.',
+      changes: () => _draft.changeSet(creating: task == null),
+      send: (api, body) async {
+        saved = task == null
+            ? await api.createCronTask(widget.owner, body)
+            : await api.updateCronTask(widget.owner, task.uuid, body);
+        return true;
+      },
+      reload: task == null
+          ? null
+          : (_) async {
+              if (mounted) setState(() => _task = saved);
+              _draft.report(saved.raw);
+            },
+    );
+    if (task == null && outcome.isSaved && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _execute() async {
@@ -231,9 +223,9 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   @override
   Widget build(BuildContext context) {
     final task = _task;
-    return UnsavedChanges(
-      isDirty: () => _draft.isDirty,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: AppPageHeader(),
         body: SafeArea(
@@ -260,7 +252,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: ShadButton.destructive(
-                            enabled: !_busy,
+                            enabled: !_busy && !_draft.saving,
                             onPressed: _delete,
                             child: const Text('Delete task'),
                           ),
@@ -270,13 +262,11 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
                   ],
                 ),
               ),
-              CoolSaveBar(
-                child: ShadButton(
-                  key: const Key('task-save'),
-                  enabled: !_busy,
-                  onPressed: _save,
-                  child: Text(task == null ? 'Add task' : 'Save'),
-                ),
+              DraftSaveBar(
+                draft: _draft,
+                onSave: _save,
+                create: task == null ? 'Add task' : null,
+                busy: _busy,
               ),
             ],
           ),
@@ -316,7 +306,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
           ),
           gap,
           FrequencyField(
-            controller: _controllers['frequency'],
+            controller: _draft.controller('frequency'),
             label: 'Schedule',
           ),
           if (widget.containers != null ||
@@ -349,7 +339,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     bool number = false,
   }) => ShadInputFormField(
     id: key,
-    controller: _controllers[key],
+    controller: _draft.controller(key),
     label: Text(label),
     placeholder: Text(placeholder),
     autocorrect: false,

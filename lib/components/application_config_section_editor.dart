@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
-import '../core/services/app_toast.dart';
 import 'build_pack.dart';
 import 'choice_field.dart';
 import 'coolify_scope.dart';
@@ -17,8 +16,8 @@ import '../design/coolify_widgets.dart';
 import '../pages/projects/application_config_schema.dart';
 import 'domain_conflict_dialog.dart';
 import 'domains_editor.dart';
-import 'draft_controllers.dart';
-import 'unsaved_changes.dart';
+import '../core/utils/draft_editor.dart';
+import 'draft_save.dart';
 
 class ApplicationConfigSectionEditor extends StatefulWidget {
   const ApplicationConfigSectionEditor({
@@ -27,12 +26,16 @@ class ApplicationConfigSectionEditor extends StatefulWidget {
     this.fields = const [],
     this.groups = const [],
     this.onUpdated,
+    this.above = const [],
   });
 
   final ApplicationDetails application;
   final List<ApplicationConfigFieldDefinition> fields;
   final List<ApplicationConfigFieldGroup> groups;
   final ValueChanged<ApplicationDetails>? onUpdated;
+
+  /// What scrolls along above the fields. The save bar stays below them all.
+  final List<Widget> above;
 
   List<ApplicationConfigFieldDefinition> get _effectiveFields =>
       groups.isNotEmpty ? groups.expand((g) => g.fields).toList() : fields;
@@ -47,9 +50,7 @@ class _ApplicationConfigSectionEditorState
   /// Without the settings the connected Coolify does not have yet.
   late final List<ApplicationConfigFieldDefinition> _fields;
   late ApplicationDetails _application;
-  late final Draft _draft;
-  late final DraftControllers _controllers;
-  bool _saving = false;
+  late final DraftEditor _draft;
 
   /// The port before a static site took it over, to give it back.
   String? _portBeforeStatic;
@@ -91,12 +92,11 @@ class _ApplicationConfigSectionEditorState
         if (server.takes('PATCH', '/applications/{}', field.key)) field,
     ];
     _application = widget.application;
-    _draft = Draft([
+    _draft = DraftEditor([
       for (final field in _fields)
         if (field.editable && !field.hidden) _draftField(field),
     ]);
-    _controllers = DraftControllers(_draft);
-    _seedFromApplication(_application);
+    _draft.load(_valuesOf(_application));
   }
 
   @override
@@ -105,44 +105,41 @@ class _ApplicationConfigSectionEditorState
     if (oldWidget.application.uuid != widget.application.uuid ||
         oldWidget.application.raw != widget.application.raw) {
       _application = widget.application;
-      if (oldWidget.application.uuid != widget.application.uuid ||
-          !_draft.isDirty) {
-        _seedFromApplication(_application);
-      }
+      _report(_application);
     }
   }
 
   @override
   void dispose() {
-    _controllers.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
-  /// What the instance reports becomes both baseline and edits.
-  void _seedFromApplication(ApplicationDetails application) {
-    final raw = application.raw;
+  Map<String, Object?> _valuesOf(ApplicationDetails application) => {
+    for (final field in _fields)
+      if (_draft.has(field.key))
+        field.key: field.type == ApplicationConfigFieldType.boolean
+            ? ApplicationConfigSchema.readBool(field, application.raw)
+            : ApplicationConfigSchema.readText(field, application.raw),
+  };
 
-    _portBeforeStatic = null;
-    _nginxBeforeSwitch = null;
-    _draft.load({
-      for (final field in _fields)
-        if (_draft.has(field.key))
-          field.key: field.type == ApplicationConfigFieldType.boolean
-              ? ApplicationConfigSchema.readBool(field, raw)
-              : ApplicationConfigSchema.readText(field, raw),
-    });
-    _controllers.pull();
+  void _report(ApplicationDetails application) {
+    _draft.report(_valuesOf(application));
+    if (!_draft.isDirty) _forgetSwitches();
   }
 
-  Future<void> _save() async {
-    if (_saving) return;
+  void _forgetSwitches() {
+    _portBeforeStatic = null;
+    _nginxBeforeSwitch = null;
+  }
 
+  /// What another build pack uses is not sent, but the site type is also
+  /// reset by a build pack that has none.
+  ChangeSet _changes() {
     final build = _build;
-    final changes = _draft.changeSet(
+    return _draft.changeSet(
       only: {
         for (final field in _draft.fields)
-          // What another build pack uses is not sent, but the site type is
-          // also reset by a build pack that has none.
           if (build.shows(field.key) ||
               field.key == 'is_static' ||
               field.key == 'is_spa' ||
@@ -150,40 +147,36 @@ class _ApplicationConfigSectionEditorState
             field.key,
       },
     );
-    if (!changes.isValid) {
-      AppToast.error(context, changes.message, title: 'Validation failed');
-      return;
-    }
-    if (changes.isEmpty) {
-      AppToast.info(context, 'Nothing to save.');
-      return;
-    }
+  }
 
-    final lost = build.lostOnSwitch(_application.raw);
-    if (lost != null && !await _confirmSwitch(build, lost)) return;
-    if (!mounted || _saving) return;
-
-    setState(() => _saving = true);
-    try {
-      final api = await CoolifyScope.of(context).client();
-      if (!mounted) return;
-      final updated = await sendWithDomainCheck(
-        context,
-        changes.body.cast<String, dynamic>(),
-        (body) => api.updateApplication(_application.uuid, body),
-      );
-
-      if (!mounted || updated == null) return;
-      setState(() => _application = updated);
-      _seedFromApplication(updated);
-      widget.onUpdated?.call(updated);
-      AppToast.success(context, 'Application updated.');
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, apiErrorMessage(error), title: 'Save failed');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+  Future<void> _save() async {
+    final outcome = await saveDraft(
+      context,
+      _draft,
+      done: 'Application updated.',
+      changes: _changes,
+      confirm: () async {
+        final build = _build;
+        final lost = build.lostOnSwitch(_application.raw);
+        return lost == null || await _confirmSwitch(build, lost);
+      },
+      send: (api, body) async {
+        if (!mounted) return false;
+        final sent = await sendWithDomainCheck(context, body, (body) async {
+          await api.updateApplication(_application.uuid, body);
+          return true;
+        });
+        return sent != null;
+      },
+      reload: (api) async {
+        final updated = await api.getApplicationDetails(_application.uuid);
+        if (!mounted) return;
+        setState(() => _application = updated);
+        _report(updated);
+        widget.onUpdated?.call(updated);
+      },
+    );
+    if (outcome.isSaved && !_draft.isDirty) _forgetSwitches();
   }
 
   Future<bool> _confirmSwitch(ApplicationBuild build, String lost) async {
@@ -286,7 +279,6 @@ class _ApplicationConfigSectionEditorState
     final before = _nginxBeforeSwitch;
     _nginxBeforeSwitch = before == null ? _draft.text(_nginx) : null;
     _draft[_nginx] = before ?? '';
-    _controllers.pull();
   }
 
   void _syncStaticPort() {
@@ -299,12 +291,27 @@ class _ApplicationConfigSectionEditorState
         _portBeforeStatic = null;
       }
     }
-    _controllers.pull();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      UnsavedChanges(isDirty: () => _draft.isDirty, child: _form(context));
+  Widget build(BuildContext context) => DraftForm(
+    draft: _draft,
+    builder: (context) => Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [...widget.above, _form(context)],
+          ),
+        ),
+        DraftSaveBar(
+          draft: _draft,
+          onSave: _save,
+          onReset: () => setState(_forgetSwitches),
+        ),
+      ],
+    ),
+  );
 
   Widget _form(BuildContext context) {
     final build = _build;
@@ -360,24 +367,10 @@ class _ApplicationConfigSectionEditorState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final card in cards) ...[card, const SizedBox(height: 16)],
-        Align(
-          alignment: Alignment.centerRight,
-          child: ShadButton(
-            enabled: !(_saving),
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Text('Save'),
-          ),
-        ),
+        for (final (i, card) in cards.indexed) ...[
+          if (i > 0) const SizedBox(height: 16),
+          card,
+        ],
       ],
     );
   }
@@ -478,10 +471,7 @@ class _ApplicationConfigSectionEditorState
       return DomainsField(
         value: _draft.text('domains'),
         dirty: _draft.isChanged('domains'),
-        onChanged: (value) => setState(() {
-          _draft['domains'] = value;
-          _controllers.pull();
-        }),
+        onChanged: (value) => _draft['domains'] = value,
       );
     }
 
@@ -491,7 +481,7 @@ class _ApplicationConfigSectionEditorState
         field.type == ApplicationConfigFieldType.jsonArray;
     return ShadInputFormField(
       id: field.key,
-      controller: _controllers[field.key],
+      controller: _draft.controller(field.key),
       label: Text(label),
       enabled:
           field.editable &&

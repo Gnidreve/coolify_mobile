@@ -70,7 +70,8 @@ void main() {
   }
 
   Future<void> save(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('task-save')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('draft-save')));
     await settleRequests(tester);
   }
 
@@ -100,7 +101,7 @@ void main() {
       'enabled': true,
     });
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('task-save')), findsNothing);
+    expect(find.byKey(const Key('draft-save')), findsNothing);
     expect(coolify.sent('GET $path'), hasLength(2));
     await dropToasts(tester);
   });
@@ -132,8 +133,7 @@ void main() {
     await save(tester);
     expect(sent(), {'enabled': false});
     expect(find.text('Task saved.'), findsOneWidget);
-    await save(tester);
-    expect(coolify.writes, hasLength(1));
+    expect(find.byKey(const Key('draft-save')), findsNothing);
     await dropToasts(tester);
   });
 
@@ -209,7 +209,7 @@ void main() {
     await settleRequests(tester);
     await tester.pumpAndSettle();
     expect(coolify.writes.single.method, 'DELETE');
-    expect(find.byKey(const Key('task-save')), findsNothing);
+    expect(find.byKey(const Key('draft-save')), findsNothing);
     await dropToasts(tester);
   });
 }

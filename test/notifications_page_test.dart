@@ -100,7 +100,7 @@ void main() {
       expect(find.text('Server unreachable'), findsOneWidget);
       expect(find.text('User key'), findsOneWidget);
       expect(find.text('API token'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Save changes'), findsNothing);
       // never anything destructive here
       expect(find.textContaining('Delete'), findsNothing);
     });
@@ -110,15 +110,13 @@ void main() {
     ) async {
       await pumpPage(tester);
 
-      // Save is disabled while nothing changed.
-      await tester.tap(find.text('Save'));
-      await tester.pump();
-      expect(coolify.writes, isEmpty);
+      expect(find.text('Save changes'), findsNothing);
 
       // The first switch is "Enabled".
       await tester.tap(find.byType(ShadSwitch).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.pump();
+      await tester.tap(find.text('Save changes'));
       await settle(tester);
 
       final patch = coolify.writes.single;
@@ -134,7 +132,8 @@ void main() {
 
       await tester.enterText(find.byType(EditableText).first, 'u-1234567890');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.pump();
+      await tester.tap(find.text('Save changes'));
       await settle(tester);
 
       expect(jsonDecode(coolify.writes.single.body), {
@@ -146,7 +145,8 @@ void main() {
       await pumpPage(tester, patchStatus: 422);
       await tester.enterText(find.byType(EditableText).first, 'bad');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.pump();
+      await tester.tap(find.text('Save changes'));
       await settle(tester);
 
       expect(find.textContaining('The key is invalid.'), findsWidgets);
@@ -199,9 +199,7 @@ void main() {
       expect(find.byType(ShadTabs), findsNothing);
     });
 
-    testWidgets('a channel opens its own page with a Save button', (
-      tester,
-    ) async {
+    testWidgets('a channel opens its own page', (tester) async {
       final coolify = FakeCoolify({
         'GET /notifications/*': (_) => FakeCoolify.json({
           'id': 1,
@@ -228,7 +226,7 @@ void main() {
         '/api/v1/notifications/discord',
       ]);
       expect(find.text('Deployment failure'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Save changes'), findsNothing);
     });
 
     testWidgets('Firebase has a device half and a server half', (tester) async {

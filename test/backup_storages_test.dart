@@ -96,7 +96,8 @@ void main() {
   }
 
   Future<void> save(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('storage-save')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('draft-save')));
     await settleRequests(tester);
     await settleRequests(tester);
   }

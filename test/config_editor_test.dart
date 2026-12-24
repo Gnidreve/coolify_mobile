@@ -39,22 +39,20 @@ void main() {
           theme: buildLightTheme(),
           builder: (context, child) => ShadSonner(child: child!),
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: ApplicationConfigSectionEditor(
-                application: ApplicationDetails({
-                  'uuid': 'a1',
-                  'name': 'web',
-                  'description': 'old',
-                  ...raw,
-                }),
-                groups: fields == null
-                    ? [
-                        ...ApplicationConfigSchema.generalGroups,
-                        ...ApplicationConfigSchema.domainsGroups,
-                      ]
-                    : const [],
-                fields: fields ?? const [],
-              ),
+            body: ApplicationConfigSectionEditor(
+              application: ApplicationDetails({
+                'uuid': 'a1',
+                'name': 'web',
+                'description': 'old',
+                ...raw,
+              }),
+              groups: fields == null
+                  ? [
+                      ...ApplicationConfigSchema.generalGroups,
+                      ...ApplicationConfigSchema.domainsGroups,
+                    ]
+                  : const [],
+              fields: fields ?? const [],
             ),
           ),
         ),
@@ -64,7 +62,8 @@ void main() {
   }
 
   Future<void> tapSave(WidgetTester tester) async {
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
@@ -95,13 +94,9 @@ void main() {
     expect(shown, isNot(contains('server_uuid')));
   });
 
-  testWidgets('saving without changes sends nothing', (tester) async {
+  testWidgets('there is nothing to save without changes', (tester) async {
     await pumpEditor(tester);
-    await tapSave(tester);
-
-    expect(patches(), isEmpty);
-    expect(find.text('Nothing to save.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('Save changes'), findsNothing);
   });
 
   testWidgets('saving sends only the fields that changed', (tester) async {
@@ -616,7 +611,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(patches(), hasLength(1));
       expect(find.text('Not saved'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Save changes'), findsOneWidget);
     });
   });
 

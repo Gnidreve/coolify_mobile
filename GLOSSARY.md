@@ -29,3 +29,7 @@ _Avoid_: form state, dirty values, pending changes
 **Change set**:
 What a **Draft** sends to the instance when it is saved: only what was edited, or for a new **Server** or **Resource** everything that was filled in.
 _Avoid_: payload, body, patch
+
+**Unread save**:
+A save the instance accepted, after which what it has now could not be read. It counts as saved: the **Draft** takes what was sent for what the instance has.
+_Avoid_: failed save, partial save

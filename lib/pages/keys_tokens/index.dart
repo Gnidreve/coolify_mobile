@@ -10,7 +10,9 @@ import '../../components/coolify_primary_button.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
-import '../../components/unsaved_changes.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft.dart';
+import '../../core/utils/draft_editor.dart';
 
 class KeysTokensPage extends StatefulWidget {
   const KeysTokensPage({super.key});
@@ -36,6 +38,11 @@ class KeysTokensPageState extends State<KeysTokensPage> {
       _error = null;
     });
 
+    await _reload();
+  }
+
+  /// Without the loading view, so the list stays where it is.
+  Future<void> _reload() async {
     try {
       final api = await CoolifyScope.of(context).client();
       final keys =
@@ -44,7 +51,7 @@ class KeysTokensPageState extends State<KeysTokensPage> {
       setState(() => _keys = keys);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = apiErrorMessage(error));
+      if (_loading) setState(() => _error = apiErrorMessage(error));
       AppToast.error(
         context,
         apiErrorMessage(error),
@@ -56,13 +63,10 @@ class KeysTokensPageState extends State<KeysTokensPage> {
   }
 
   Future<void> _openEditor({String? uuid}) async {
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => PrivateKeyEditorPage(uuid: uuid)),
     );
-
-    if (changed == true) {
-      _load();
-    }
+    if (mounted) await _reload();
   }
 
   void openAdd() => _openEditor();
@@ -161,49 +165,40 @@ class PrivateKeyEditorPage extends StatefulWidget {
 }
 
 class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
-  final _nameController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  final _privateKeyController = TextEditingController();
+  late final _draft = DraftEditor([
+    const DraftField('name', DraftType.text, blank: Blank.error, label: 'Name'),
+    const DraftField('description', DraftType.text, label: 'Description'),
+    // Coolify never sends it back.
+    const DraftField(
+      'private_key',
+      DraftType.text,
+      blank: Blank.omit,
+      label: 'Private key',
+    ),
+  ]);
 
   bool _loading = true;
-  bool _saving = false;
   String? _error;
-  Map<String, String> _initial = const {
-    'name': '',
-    'description': '',
-    'private_key': '',
-  };
 
-  String get _title {
-    if (!widget.isEditing) return 'Add Private Key';
-    final name = _initial['name']!;
-    return name.isEmpty ? 'Private Key' : name;
-  }
+  /// As saved, so the title does not follow the keyboard.
+  String _savedName = '';
 
-  bool get _isDirty =>
-      _nameController.text.trim() != _initial['name'] ||
-      _descriptionController.text.trim() != _initial['description'] ||
-      _privateKeyController.text.trim() != _initial['private_key'];
+  String get _title => !widget.isEditing
+      ? 'Add Private Key'
+      : _savedName.isEmpty
+      ? 'Private Key'
+      : _savedName;
 
   @override
   void initState() {
     super.initState();
-    _nameController.addListener(_onChanged);
-    _descriptionController.addListener(_onChanged);
-    _privateKeyController.addListener(_onChanged);
     _load();
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
-    _privateKeyController.dispose();
+    _draft.dispose();
     super.dispose();
-  }
-
-  void _onChanged() {
-    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -219,17 +214,7 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
 
     try {
       final api = await CoolifyScope.of(context).client();
-      final key = await api.privateKeys.getPrivateKeyByUuid(widget.uuid!);
-      final keyName = key?.name ?? '';
-      final keyDescription = key?.description ?? '';
-      _initial = {
-        'name': keyName,
-        'description': keyDescription,
-        'private_key': '',
-      };
-      _nameController.text = keyName;
-      _descriptionController.text = keyDescription;
-      // Private key is write-only — not pre-populated
+      await _fetch(api);
     } catch (error) {
       _error = apiErrorMessage(error);
       if (mounted) {
@@ -244,6 +229,13 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
     }
   }
 
+  Future<void> _fetch(CoolifyApi api) async {
+    final key = await api.privateKeys.getPrivateKeyByUuid(widget.uuid!);
+    if (!mounted) return;
+    setState(() => _savedName = key?.name ?? '');
+    _draft.report({'name': key?.name, 'description': key?.description});
+  }
+
   /// An older Coolify wants the key again with every change.
   bool get _needsKey =>
       !widget.isEditing ||
@@ -251,64 +243,59 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
         context,
       ).server.requires('PATCH', '/security/keys/{}', 'private_key');
 
+  ChangeSet _changes() {
+    final changes = _draft.changeSet(creating: !widget.isEditing);
+    return ChangeSet(changes.body, [
+      ...changes.errors,
+      if (changes.body.isNotEmpty &&
+          _needsKey &&
+          _draft.text('private_key').trim().isEmpty)
+        const DraftError('private_key', 'Private key must not be empty.'),
+    ]);
+  }
+
   Future<void> _save() async {
-    if (_saving || !_isDirty) return;
-
-    final name = _nameController.text.trim();
-    final description = _descriptionController.text.trim();
-    final privateKey = _privateKeyController.text.trim();
-
-    if (name.isEmpty || (_needsKey && privateKey.isEmpty)) {
-      AppToast.error(
-        context,
-        'Name and private key are required.',
-        title: 'Validation failed',
-      );
-      return;
-    }
-
-    setState(() => _saving = true);
-
-    try {
-      final api = await CoolifyScope.of(context).client();
-      if (widget.isEditing) {
-        await api.privateKeys.updatePrivateKey(
-          widget.uuid!,
-          UpdatePrivateKeyRequest(
-            name: name,
-            description: description,
-            privateKey: privateKey.isEmpty ? null : privateKey,
-          ),
-        );
-      } else {
-        await api.privateKeys.createPrivateKey(
-          CreatePrivateKeyRequest(
-            name: name,
-            description: description,
-            privateKey: privateKey,
-          ),
-        );
-      }
-
-      if (!mounted) return;
-      AppToast.success(
-        context,
-        widget.isEditing ? 'Private key updated.' : 'Private key created.',
-      );
-      Navigator.of(context).pop(true);
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, apiErrorMessage(error), title: 'Save failed');
-    } finally {
-      if (mounted) setState(() => _saving = false);
+    final outcome = await saveDraft(
+      context,
+      _draft,
+      done: widget.isEditing ? 'Private key updated.' : 'Private key created.',
+      changes: _changes,
+      send: (api, body) async {
+        final name = _draft.text('name').trim();
+        final description = _draft.text('description').trim();
+        final privateKey = body['private_key'] as String?;
+        if (widget.isEditing) {
+          await api.privateKeys.updatePrivateKey(
+            widget.uuid!,
+            UpdatePrivateKeyRequest(
+              name: name,
+              description: description,
+              privateKey: privateKey,
+            ),
+          );
+        } else {
+          await api.privateKeys.createPrivateKey(
+            CreatePrivateKeyRequest(
+              name: name,
+              description: description,
+              privateKey: privateKey!,
+            ),
+          );
+        }
+        return true;
+      },
+      reload: widget.isEditing ? _fetch : null,
+    );
+    if (!widget.isEditing && outcome.isSaved && mounted) {
+      Navigator.of(context).pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChanges(
-      isDirty: () => _isDirty,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: AppPageHeader(),
         body: SafeArea(
@@ -332,14 +319,14 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
                               children: [
                                 ShadInputFormField(
                                   id: 'name',
-                                  controller: _nameController,
+                                  controller: _draft.controller('name'),
                                   label: const Text('Name'),
                                   placeholder: const Text('Private key name'),
                                 ),
                                 const SizedBox(height: 12),
                                 ShadInputFormField(
                                   id: 'description',
-                                  controller: _descriptionController,
+                                  controller: _draft.controller('description'),
                                   label: const Text('Description'),
                                   placeholder: const Text('Short description'),
                                   keyboardType: TextInputType.multiline,
@@ -363,7 +350,9 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
                                 : null,
                             child: ShadInputFormField(
                               id: 'private_key',
-                              controller: _privateKeyController,
+                              controller: _draft.controller('private_key'),
+                              autocorrect: false,
+                              enableSuggestions: false,
                               placeholder: Text(
                                 !_needsKey
                                     ? 'Leave empty to keep unchanged'
@@ -380,21 +369,10 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
                         ],
                       ),
                     ),
-                    CoolSaveBar(
-                      child: ShadButton(
-                        enabled: _isDirty && !_saving,
-                        onPressed: (!_isDirty || _saving) ? null : _save,
-                        child: _saving
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Save'),
-                      ),
+                    DraftSaveBar(
+                      draft: _draft,
+                      onSave: _save,
+                      create: widget.isEditing ? null : 'Add key',
                     ),
                   ],
                 ),

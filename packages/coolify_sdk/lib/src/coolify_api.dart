@@ -209,10 +209,7 @@ class CoolifyApi {
   /// `PATCH /applications/{uuid}` from a UI-assembled map; rejects fields the
   /// API does not accept instead of silently dropping them. A `null` value
   /// clears the field.
-  Future<ApplicationDetails> updateApplication(
-    String uuid,
-    JsonMap body,
-  ) async {
+  Future<void> updateApplication(String uuid, JsonMap body) async {
     await applications.updateApplicationByUuid(
       uuid,
       requestFromMap(
@@ -223,7 +220,6 @@ class CoolifyApi {
         unlisted: _unlistedApplicationFields,
       ),
     );
-    return getApplicationDetails(uuid);
   }
 
   /// In Coolify's `update_by_uuid`, but not in the spec; see API_GAPS.md.

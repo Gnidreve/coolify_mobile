@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../components/draft_controllers.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft_editor.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
@@ -14,7 +15,6 @@ import '../../components/private_key_picker.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../components/state_views.dart';
-import '../../components/unsaved_changes.dart';
 
 class ServersPage extends StatefulWidget {
   const ServersPage({super.key});
@@ -61,6 +61,11 @@ class ServersPageState extends State<ServersPage> {
       _error = null;
     });
 
+    await _reload();
+  }
+
+  /// Without the loading view, so the list stays where it is.
+  Future<void> _reload() async {
     try {
       final api = await CoolifyScope.of(context).client();
       final servers = await api.servers.listServers() ?? const <Server>[];
@@ -68,7 +73,7 @@ class ServersPageState extends State<ServersPage> {
       setState(() => _servers = servers);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = apiErrorMessage(error));
+      if (_loading) setState(() => _error = apiErrorMessage(error));
       AppToast.error(
         context,
         apiErrorMessage(error),
@@ -80,21 +85,17 @@ class ServersPageState extends State<ServersPage> {
   }
 
   Future<void> _openServer(String uuid) async {
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => ServerEditorPage(uuid: uuid)),
     );
-    if (changed == true) {
-      _load();
-    }
+    if (mounted) await _reload();
   }
 
   Future<void> _openCreate() async {
-    final changed = await Navigator.of(
+    await Navigator.of(
       context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => const ServerEditorPage()));
-    if (changed == true) {
-      _load();
-    }
+    ).push<void>(MaterialPageRoute(builder: (_) => const ServerEditorPage()));
+    if (mounted) await _reload();
   }
 
   @override
@@ -244,7 +245,10 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     ])
       _draftField(key, DraftType.integer),
     _draftField('is_terminal_enabled', DraftType.boolean),
+    _draftField(_keyField, DraftType.text, Blank.omit),
   ];
+
+  static const _keyField = 'private_key_uuid';
 
   static DraftField _draftField(
     String key,
@@ -276,10 +280,11 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     'user',
     'proxy_type',
     'server_role',
+    _keyField,
   };
 
   /// A change to these validates the connection again.
-  static const _connectionKeys = {'ip', 'port', 'user'};
+  static const _connectionKeys = {'ip', 'port', 'user', _keyField};
 
   /// A new server starts with these; the rest is empty.
   static const _newServer = <String, Object?>{
@@ -290,7 +295,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     'is_terminal_enabled': true,
   };
 
-  late final Draft _draft = Draft(_fields, initial: _newServer);
+  late final DraftEditor _draft = DraftEditor(_fields, initial: _newServer);
 
   /// As saved, so the title does not follow the keyboard.
   String _savedName = '';
@@ -300,31 +305,29 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       : _savedName.isEmpty
       ? 'Server'
       : _savedName;
-  late final DraftControllers _controllers = DraftControllers(
-    _draft,
-    onChanged: _onChanged,
-  );
 
   bool _loading = true;
-  bool _saving = false;
   String? _error;
 
   /// The server names its key by numeric id; the key list maps it to a name.
-  int? _initialKeyId;
-  String? _initialKeyUuid;
-  PrivateKey? _selectedKey;
-  bool _loadingSelectedKey = false;
-  String? _busyAction;
+  int? _keyId;
 
-  bool get _keyChanged {
-    final key = _selectedKey;
-    if (key == null) return false;
-    if (_initialKeyId != null) return key.id != _initialKeyId;
-    return key.uuid != _initialKeyUuid;
+  /// The keys known by more than their UUID: the one in use and the last one
+  /// picked.
+  PrivateKey? _savedKey;
+  PrivateKey? _pickedKey;
+
+  PrivateKey? get _selectedKey {
+    final uuid = _draft.text(_keyField);
+    if (uuid.isEmpty) return null;
+    return [
+      _pickedKey,
+      _savedKey,
+    ].nonNulls.where((key) => key.uuid == uuid).firstOrNull;
   }
 
-  /// A new server can always be saved: the form checks it.
-  bool get _isDirty => !widget.isEditing || _keyChanged || _draft.isDirty;
+  bool _loadingSelectedKey = false;
+  String? _busyAction;
 
   @override
   void initState() {
@@ -334,12 +337,8 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
   @override
   void dispose() {
-    _controllers.dispose();
+    _draft.dispose();
     super.dispose();
-  }
-
-  void _onChanged() {
-    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -356,48 +355,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     try {
       final api = await CoolifyScope.of(context).client();
       final json = await api.getServerJson(widget.uuid!);
-      final settings = json['settings'] is Map
-          ? JsonMap.from(json['settings'] as Map)
-          : <String, dynamic>{};
-
-      String text(Object? value) => value == null ? '' : '$value';
-
-      final values = <String, Object?>{
-        for (final key in ['name', 'description', 'ip', 'port', 'user'])
-          key: json[key],
-        for (final key in _settingsKeys) key: settings[key],
-      };
-      // The API answers the proxy as `proxy.type` (e.g. TRAEFIK) and takes
-      // it back as lowercase `proxy_type`.
-      final proxy = json['proxy'];
-      final proxyType = text(
-        (proxy is Map ? proxy['type'] : null) ?? json['proxy_type'],
-      ).toLowerCase();
-      // `server_role` is new; older servers only say whether they build.
-      final role = text(settings['server_role']).isNotEmpty
-          ? text(settings['server_role'])
-          : settings['is_build_server'] == true
-          ? 'build'
-          : 'both';
-
-      _draft.load({
-        ...values,
-        'proxy_type': proxyType,
-        'server_role': role,
-        'backup_compression_cpu_percentage':
-            settings['backup_compression_cpu_percentage'],
-        'is_terminal_enabled': settings['is_terminal_enabled'] != false,
-      });
-      _controllers.pull();
-      _savedName = _draft.text('name');
-
-      _initialKeyId = json['private_key_id'] is int
-          ? json['private_key_id'] as int
-          : null;
-      _initialKeyUuid = json['private_key_uuid'] as String?;
-      if (_initialKeyId != null || _initialKeyUuid != null) {
-        _loadSelectedKey();
-      }
+      if (mounted) _report(json);
     } catch (error) {
       _error = apiErrorMessage(error);
       if (mounted) {
@@ -412,6 +370,54 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
     }
   }
 
+  void _report(JsonMap json) {
+    final settings = json['settings'] is Map
+        ? JsonMap.from(json['settings'] as Map)
+        : <String, dynamic>{};
+
+    String text(Object? value) => value == null ? '' : '$value';
+
+    final values = <String, Object?>{
+      for (final key in ['name', 'description', 'ip', 'port', 'user'])
+        key: json[key],
+      for (final key in _settingsKeys) key: settings[key],
+    };
+    // The API answers the proxy as `proxy.type` (e.g. TRAEFIK) and takes
+    // it back as lowercase `proxy_type`.
+    final proxy = json['proxy'];
+    final proxyType = text(
+      (proxy is Map ? proxy['type'] : null) ?? json['proxy_type'],
+    ).toLowerCase();
+    // `server_role` is new; older servers only say whether they build.
+    final role = text(settings['server_role']).isNotEmpty
+        ? text(settings['server_role'])
+        : settings['is_build_server'] == true
+        ? 'build'
+        : 'both';
+
+    _keyId = json['private_key_id'] is int
+        ? json['private_key_id'] as int
+        : null;
+    final keyUuid = json[_keyField] as String?;
+    _savedKey = [_pickedKey, _savedKey].nonNulls
+        .where((key) => _keyId != null ? key.id == _keyId : key.uuid == keyUuid)
+        .firstOrNull;
+
+    _draft.report({
+      ...values,
+      _keyField: keyUuid ?? _savedKey?.uuid,
+      'proxy_type': proxyType,
+      'server_role': role,
+      'backup_compression_cpu_percentage':
+          settings['backup_compression_cpu_percentage'],
+      'is_terminal_enabled': settings['is_terminal_enabled'] != false,
+    });
+    setState(() => _savedName = '${json['name'] ?? ''}');
+    if (_savedKey == null && (_keyId != null || keyUuid != null)) {
+      _loadSelectedKey();
+    }
+  }
+
   /// Finds the key in use in the key list, by id (or UUID if given).
   Future<void> _loadSelectedKey() async {
     setState(() => _loadingSelectedKey = true);
@@ -420,18 +426,15 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       final keys = await api.privateKeys.listPrivateKeys() ?? const [];
       final key = keys
           .where(
-            (key) => _initialKeyId != null
-                ? key.id == _initialKeyId
-                : key.uuid == _initialKeyUuid,
+            (key) => _keyId != null
+                ? key.id == _keyId
+                : key.uuid == _draft.text(_keyField),
           )
           .firstOrNull;
-      if (mounted && _selectedKey == null) {
-        setState(() {
-          _selectedKey = key;
-          // The current key is the baseline, not a change.
-          _initialKeyUuid = key?.uuid;
-        });
-      }
+      if (!mounted || key == null) return;
+      _savedKey = key;
+      // The current key is the baseline, not a change.
+      if (!_draft.isChanged(_keyField)) _draft.preset(_keyField, key.uuid);
     } catch (_) {
       // The card says the key could not be found.
     } finally {
@@ -442,86 +445,70 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   Future<void> _pickKey() async {
     final key = await showPrivateKeyPicker(
       context,
-      selectedUuid: _selectedKey?.uuid ?? _initialKeyUuid,
+      selectedUuid: _draft.text(_keyField),
     );
     if (key == null || !mounted) return;
-    setState(() {
-      _selectedKey = key;
-      _loadingSelectedKey = false;
-    });
+    _pickedKey = key;
+    _draft[_keyField] = key.uuid;
   }
 
-  /// The body for the API: only what changed, typed as the API wants it.
-  /// Returns null and shows a toast when a value is not valid.
-  Map<String, Object?>? _body() {
+  ChangeSet _changes() {
+    final creating = !widget.isEditing;
     final changes = _draft.changeSet(
-      creating: !widget.isEditing,
-      only: widget.isEditing ? null : _createKeys,
+      creating: creating,
+      only: creating ? _createKeys : null,
     );
-    if (!changes.isValid) {
-      AppToast.error(context, changes.message, title: 'Validation failed');
-      return null;
-    }
-    final body = {...changes.body};
-    final key = _selectedKey;
-    if (_keyChanged || (!widget.isEditing && key != null)) {
-      body['private_key_uuid'] = key!.uuid;
-    }
-    if (!widget.isEditing ||
-        body.keys.any(
-          (key) => _connectionKeys.contains(key) || key == 'private_key_uuid',
-        )) {
-      body['instant_validate'] = true;
-    }
-    return body;
+    return ChangeSet(
+      {
+        ...changes.body,
+        if (creating || changes.body.keys.any(_connectionKeys.contains))
+          'instant_validate': true,
+      },
+      [
+        ...changes.errors,
+        if (creating && _draft.text(_keyField).isEmpty)
+          const DraftError(_keyField, 'Select a private key.'),
+      ],
+    );
   }
 
   Future<void> _save() async {
-    if (_saving || !_isDirty) return;
-    if (!widget.isEditing && _selectedKey == null) {
-      AppToast.error(
-        context,
-        'Select a private key.',
-        title: 'Validation failed',
-      );
-      return;
-    }
-    final body = _body();
-    if (body == null) return;
-
-    setState(() => _saving = true);
-    try {
-      final api = await CoolifyScope.of(context).client();
-      if (widget.isEditing) {
-        await api.servers.updateServerByUuid(
-          widget.uuid!,
-          requestFromMap(
-            body,
-            UpdateServerByUuidRequest.fromJson,
-            (request) => request.toJson(),
-            explicitNulls: true,
-          ),
-        );
-      } else {
-        await api.servers.createServer(
-          requestFromMap(
-            body,
-            CreateServerRequest.fromJson,
-            (request) => request.toJson(),
-          ),
-        );
-      }
-      if (!mounted) return;
-      AppToast.success(
-        context,
-        widget.isEditing ? 'Server updated.' : 'Server created.',
-      );
-      Navigator.of(context).pop(true);
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, apiErrorMessage(error), title: 'Save failed');
-    } finally {
-      if (mounted) setState(() => _saving = false);
+    final outcome = await saveDraft(
+      context,
+      _draft,
+      done: widget.isEditing ? 'Server updated.' : 'Server created.',
+      changes: _changes,
+      send: (api, body) async {
+        if (widget.isEditing) {
+          await api.servers.updateServerByUuid(
+            widget.uuid!,
+            requestFromMap(
+              body,
+              UpdateServerByUuidRequest.fromJson,
+              (request) => request.toJson(),
+              explicitNulls: true,
+            ),
+          );
+        } else {
+          await api.servers.createServer(
+            requestFromMap(
+              body,
+              CreateServerRequest.fromJson,
+              (request) => request.toJson(),
+            ),
+          );
+        }
+        return true;
+      },
+      reload: !widget.isEditing
+          ? null
+          : (api) async {
+              final json = await api.getServerJson(widget.uuid!);
+              if (mounted) _report(json);
+            },
+    );
+    if (!widget.isEditing && outcome.isSaved && mounted) {
+      Navigator.of(context).pop();
     }
   }
 
@@ -619,7 +606,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       padding: const EdgeInsets.only(bottom: 12),
       child: ShadInputFormField(
         id: key,
-        controller: _controllers[key],
+        controller: _draft.controller(key),
         label: Text(label),
         placeholder: placeholder == null ? null : Text(placeholder),
         keyboardType: keyboardType,
@@ -714,8 +701,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
   Widget _privateKeyRow() {
     final t = CoolifyTokens.of(context);
     final key = _selectedKey;
-    final hasKey =
-        key != null || _initialKeyId != null || _initialKeyUuid != null;
+    final hasKey = _keyId != null || _draft.text(_keyField).isNotEmpty;
     final Widget details;
     if (!hasKey) {
       details = Text(
@@ -1019,9 +1005,9 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChanges(
-      isDirty: () => _keyChanged || _draft.isDirty,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: AppPageHeader(),
         body: SafeArea(
@@ -1038,21 +1024,10 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
                         sections: _sections(),
                       ),
                     ),
-                    CoolSaveBar(
-                      child: ShadButton(
-                        enabled: _isDirty && !_saving,
-                        onPressed: _isDirty && !_saving ? _save : null,
-                        child: _saving
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Save'),
-                      ),
+                    DraftSaveBar(
+                      draft: _draft,
+                      onSave: _save,
+                      create: widget.isEditing ? null : 'Create server',
                     ),
                   ],
                 ),

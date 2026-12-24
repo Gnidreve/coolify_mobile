@@ -10,7 +10,8 @@ import '../../components/backup_schedules.dart';
 import '../../components/chips_field.dart';
 import '../../components/choice_field.dart';
 import '../../components/coolify_scope.dart';
-import '../../components/draft_controllers.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft_editor.dart';
 import '../../components/frequency_field.dart';
 import '../../components/record_dialog.dart';
 import '../../components/record_list.dart';
@@ -21,7 +22,6 @@ import '../../core/utils/relative_time.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/live_log.dart';
 import 'database_form_page.dart';
-import '../../components/unsaved_changes.dart';
 
 /// One backup schedule: its settings and its runs.
 class BackupSchedulePage extends StatefulWidget {
@@ -70,7 +70,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
   /// An older Coolify uploads to one storage only, and does not tell which.
   late final bool _manyStorages = _takes('s3_storage_uuids');
   bool get _storageUnknown => !_manyStorages && _schedule.savesToS3;
-  late final Draft _draft = Draft([
+  late final DraftEditor _draft = DraftEditor([
     const DraftField(
       'frequency',
       DraftType.text,
@@ -103,11 +103,24 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
           blank: Blank.error,
           label: '$place: $label',
         ),
-  ], initial: _schedule.formValues);
-  late final DraftControllers _controllers = DraftControllers(_draft);
+    // The API takes a list; see [_changes].
+    const DraftField(_storagesKey, DraftType.text),
+  ], initial: _valuesOf(_schedule));
+
+  static const _storagesKey = 's3_storage_uuids';
+
+  static Map<String, Object?> _valuesOf(BackupSchedule schedule) => {
+    ...schedule.formValues,
+    _storagesKey: schedule.storageUuids.join(','),
+  };
 
   /// The chosen storages, the primary one first.
-  late List<String> _chosen = _schedule.storageUuids;
+  List<String> get _chosen => [
+    for (final uuid in _draft.text(_storagesKey).split(','))
+      if (uuid.isNotEmpty) uuid,
+  ];
+  set _chosen(List<String> uuids) => _draft[_storagesKey] = uuids.join(',');
+
   List<BackupStorage>? _storages;
   String? _storagesError;
 
@@ -139,7 +152,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
   @override
   void dispose() {
     _poll?.cancel();
-    _controllers.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
@@ -188,7 +201,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
     Future<void> Function(CoolifyApi api) action,
     String failed,
   ) async {
-    if (_busy) return false;
+    if (_busy || _draft.saving) return false;
     setState(() => _busy = true);
     try {
       await action(await CoolifyScope.of(context).client());
@@ -203,69 +216,51 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
     }
   }
 
-  bool get _storagesChanged {
-    final before = _schedule.storageUuids;
-    return before.length != _chosen.length || !before.every(_chosen.contains);
-  }
-
-  /// The changed settings, or null when something is wrong with them.
-  Map<String, dynamic>? _changes() {
+  ChangeSet _changes() {
     final changes = _draft.changeSet();
     final saveS3 = _draft.flag('save_s3');
-    final problems = [
-      for (final error in changes.errors) error.message,
-      if (saveS3 && _chosen.isEmpty && !_storageUnknown)
-        'Select an S3 storage.',
-    ];
-    if (problems.isNotEmpty) {
-      AppToast.error(context, problems.join('\n'), title: 'Validation failed');
-      return null;
-    }
-    return {
-      ...changes.body,
-      // Turning S3 on needs the storages in the same request.
-      if (_storagesChanged || (saveS3 && _draft.isChanged('save_s3')))
-        if (_manyStorages)
-          's3_storage_uuids': _chosen
-        else if (_chosen.isNotEmpty) ...{
-          // It asks for both together.
-          'save_s3': saveS3,
-          's3_storage_uuid': _chosen.first,
-        },
-    };
+    return ChangeSet(
+      {
+        ...changes.body..remove(_storagesKey),
+        // Turning S3 on needs the storages in the same request.
+        if (_draft.isChanged(_storagesKey) ||
+            (saveS3 && _draft.isChanged('save_s3')))
+          if (_manyStorages)
+            _storagesKey: _chosen
+          else if (_chosen.isNotEmpty) ...{
+            // It asks for both together.
+            'save_s3': saveS3,
+            's3_storage_uuid': _chosen.first,
+          },
+      },
+      [
+        ...changes.errors,
+        if (saveS3 && _chosen.isEmpty && !_storageUnknown)
+          const DraftError(_storagesKey, 'Select an S3 storage.'),
+      ],
+    );
   }
 
-  Future<void> _save() async {
-    final body = _changes();
-    if (body == null) return;
-    if (body.isEmpty) {
-      AppToast.info(context, 'Nothing to save.');
-      return;
-    }
-    if (!await _do(
-      (api) =>
-          api.updateBackupSchedule(widget.databaseUuid, _schedule.uuid, body),
-      'Save failed',
-    )) {
-      return;
-    }
-    if (!mounted) return;
-    AppToast.success(context, 'Backup schedule saved.');
+  Future<void> _save() => saveDraft(
+    context,
+    _draft,
+    done: 'Backup schedule saved.',
+    changes: _changes,
+    send: (api, body) async {
+      await api.updateBackupSchedule(widget.databaseUuid, _schedule.uuid, body);
+      return true;
+    },
     // The answer has no values, and Coolify may have changed some.
-    if (!await _do((api) async {
+    reload: (api) async {
       final schedule = await _fetch(api);
+      _draft.report(_valuesOf(schedule));
       if (!mounted) return;
       setState(() {
         _schedule = schedule;
-        _draft.load(schedule.formValues);
-        _controllers.pull();
-        _chosen = schedule.storageUuids;
         _loads++;
       });
-    }, 'Could not reload the schedule')) {
-      return;
-    }
-  }
+    },
+  );
 
   Future<void> _backupNow() async {
     if (!await _do(
@@ -379,9 +374,9 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
   }
 
   @override
-  Widget build(BuildContext context) => UnsavedChanges(
-    isDirty: () => _storagesChanged || _draft.isDirty,
-    child: Scaffold(
+  Widget build(BuildContext context) => DraftForm(
+    draft: _draft,
+    builder: (context) => Scaffold(
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(),
       body: SafeArea(
@@ -408,7 +403,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
                       alignment: Alignment.centerLeft,
                       child: ShadButton.destructive(
                         key: const Key('schedule-delete'),
-                        enabled: !_busy,
+                        enabled: !_busy && !_draft.saving,
                         onPressed: _delete,
                         child: const Text('Delete schedule'),
                       ),
@@ -417,13 +412,11 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
                 ],
               ),
             ),
-            CoolSaveBar(
-              child: ShadButton(
-                key: const Key('schedule-save'),
-                enabled: !_busy,
-                onPressed: _save,
-                child: const Text('Save'),
-              ),
+            DraftSaveBar(
+              draft: _draft,
+              onSave: _save,
+              onReset: () => setState(() => _loads++),
+              busy: _busy,
             ),
           ],
         ),
@@ -442,7 +435,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
         const SizedBox(height: 14),
         ..._databases(),
         _gap,
-        FrequencyField(controller: _controllers['frequency']),
+        FrequencyField(controller: _draft.controller('frequency')),
         _gap,
         _number('timeout', 'Timeout (seconds)'),
         _gap,
@@ -463,7 +456,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
       return [
         ShadInputFormField(
           id: 'databases_to_backup',
-          controller: _controllers['databases_to_backup'],
+          controller: _draft.controller('databases_to_backup'),
           label: const Text('Databases to include'),
           autocorrect: false,
           enableSuggestions: false,
@@ -574,14 +567,12 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
               child: ShadCheckbox(
                 key: Key('storage-${storage.uuid}'),
                 value: _chosen.contains(storage.uuid),
-                onChanged: (value) => setState(() {
-                  _chosen = [
-                    if (_manyStorages)
-                      for (final uuid in _chosen)
-                        if (uuid != storage.uuid) uuid,
-                    if (value) storage.uuid,
-                  ];
-                }),
+                onChanged: (value) => _chosen = [
+                  if (_manyStorages)
+                    for (final uuid in _chosen)
+                      if (uuid != storage.uuid) uuid,
+                  if (value) storage.uuid,
+                ],
                 label: Text(
                   storage.isUsable
                       ? storage.name
@@ -626,7 +617,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
 
   Widget _number(String key, String label) => ShadInputFormField(
     id: key,
-    controller: _controllers[key],
+    controller: _draft.controller(key),
     label: Text(label),
     keyboardType: TextInputType.numberWithOptions(
       decimal: _draft.field(key).type == DraftType.decimal,
@@ -664,7 +655,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
       ShadButton.outline(
         key: const Key('backup-now'),
         size: ShadButtonSize.sm,
-        enabled: !_busy && widget.isRunning,
+        enabled: !_busy && !_draft.saving && widget.isRunning,
         onPressed: _backupNow,
         leading: const Icon(LucideIcons.play, size: 14),
         child: const Text('Back up now'),

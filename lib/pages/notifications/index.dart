@@ -8,12 +8,14 @@ import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import '../../core/services/app_shell_service.dart';
-import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../core/services/fcm_client_service.dart';
 import 'fcm_device_section.dart';
 import 'notification_channel_ui.dart';
-import '../../components/unsaved_changes.dart';
+import '../../components/choice_field.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft.dart';
+import '../../core/utils/draft_editor.dart';
 
 /// The notification channels of the team. Each opens its own page; nothing is
 /// created or deleted, the channels always exist.
@@ -93,36 +95,28 @@ class _FcmChannelBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A plain column, so the server form below loads at once and keeps its
-    // state, a lazy list would only build it once scrolled to.
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CoolPageTitle(title: NotificationChannel.fcm.label),
-          const SizedBox(height: 24),
-          const CoolPageTitle.section(
-            title: 'This device',
-            summary:
-                'Receive Coolify\'s messages here. Set this up first, the '
-                'token below goes into the server settings.',
-          ),
-          const SizedBox(height: 16),
-          FcmDeviceSection(service: FcmClientService.instance),
-          const SizedBox(height: 28),
-          const CoolPageTitle.section(
-            title: 'Coolify server',
-            summary:
-                'What the server sends and where. Needs a Coolify version '
-                'with Firebase support.',
-          ),
-          const NotificationChannelEditor(
-            channel: NotificationChannel.fcm,
-            embedded: true,
-          ),
-        ],
-      ),
+    return NotificationChannelEditor(
+      channel: NotificationChannel.fcm,
+      above: [
+        CoolPageTitle(title: NotificationChannel.fcm.label),
+        const SizedBox(height: 24),
+        const CoolPageTitle.section(
+          title: 'This device',
+          summary:
+              'Receive Coolify\'s messages here. Set this up first, the '
+              'token below goes into the server settings.',
+        ),
+        const SizedBox(height: 16),
+        FcmDeviceSection(service: FcmClientService.instance),
+        const SizedBox(height: 28),
+        const CoolPageTitle.section(
+          title: 'Coolify server',
+          summary:
+              'What the server sends and where. Needs a Coolify version '
+              'with Firebase support.',
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }
@@ -133,13 +127,14 @@ class NotificationChannelEditor extends StatefulWidget {
   const NotificationChannelEditor({
     super.key,
     required this.channel,
-    this.embedded = false,
+    this.above = const [],
   });
 
   final NotificationChannel channel;
 
-  /// Inside another scroll view: no scrolling of its own.
-  final bool embedded;
+  /// What scrolls along above the form and is there before it has loaded.
+  /// Without it the name of the channel is.
+  final List<Widget> above;
 
   @override
   State<NotificationChannelEditor> createState() =>
@@ -148,11 +143,9 @@ class NotificationChannelEditor extends StatefulWidget {
 
 class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
   bool _loading = true;
-  bool _saving = false;
   String? _error;
   JsonMap _original = const {};
-  final JsonMap _changes = {};
-  final Map<String, TextEditingController> _controllers = {};
+  final _draft = DraftEditor(const []);
   final Set<String> _revealed = {};
 
   ChannelForm get _form => channelForm(widget.channel);
@@ -165,9 +158,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
 
   @override
   void dispose() {
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
+    _draft.dispose();
     super.dispose();
   }
 
@@ -179,23 +170,7 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
 
     try {
       final api = await CoolifyScope.of(context).client();
-      final settings = await api.getNotificationSettings(widget.channel);
-      if (!mounted) return;
-      for (final controller in _controllers.values) {
-        controller.dispose();
-      }
-      _controllers.clear();
-      _changes.clear();
-      for (final field in _form.fields) {
-        // Present keys are prefilled, hidden ones (secrets) start empty.
-        final value = settings[field.key];
-        _controllers[field.key] = TextEditingController(
-          text: field.kind == NotificationFieldKind.secret || value == null
-              ? ''
-              : '$value',
-        );
-      }
-      setState(() => _original = settings);
+      await _fetch(api);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = apiErrorMessage(error));
@@ -204,186 +179,143 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
     }
   }
 
-  bool _flag(String key) {
-    final value = _changes.containsKey(key) ? _changes[key] : _original[key];
-    return value == true;
+  Future<void> _fetch(CoolifyApi api) async {
+    final settings = await api.getNotificationSettings(widget.channel);
+    if (!mounted) return;
+    setState(() => _original = settings);
+    _draft.report(
+      fields: [
+        for (final toggle in [
+          ..._masterToggles,
+          ...eventToggles(widget.channel, settings),
+        ])
+          DraftField(toggle.key, DraftType.boolean, label: toggle.label),
+        for (final field in _form.fields)
+          DraftField(
+            field.key,
+            field.kind == NotificationFieldKind.number
+                ? DraftType.integer
+                : DraftType.text,
+            // A value the API does not return can only be set: empty keeps it.
+            blank: _isHidden(field) ? Blank.omit : Blank.toNull,
+            label: field.label,
+          ),
+      ],
+      {
+        ...settings,
+        for (final field in _form.fields)
+          if (field.kind == NotificationFieldKind.secret)
+            field.key: null
+          else if (field.kind == NotificationFieldKind.choice)
+            field.key: settings[field.key] ?? field.options.keys.first,
+      },
+    );
   }
 
-  void _setFlag(String key, bool value) {
-    setState(() {
-      if (_original[key] == value) {
-        _changes.remove(key);
-      } else {
-        _changes[key] = value;
-      }
-    });
-  }
+  bool _isHidden(NotificationField field) =>
+      field.kind == NotificationFieldKind.secret ||
+      !_original.containsKey(field.key);
 
-  /// Records what a text field now says compared to what the API returned.
-  void _textChanged(NotificationField field, String text) {
-    final trimmed = text.trim();
-    final isNumber = field.kind == NotificationFieldKind.number;
-    // A value the API does not return can only be set, an empty field keeps it.
-    final writeOnly =
-        field.kind == NotificationFieldKind.secret ||
-        !_original.containsKey(field.key);
+  List<NotificationToggle> get _masterToggles => [
+    if (_original.containsKey(widget.channel.enabledKey))
+      NotificationToggle(widget.channel.enabledKey, 'Enabled'),
+    ..._form.toggles.where((toggle) => _original.containsKey(toggle.key)),
+  ];
 
-    Object? value;
-    bool changed;
-    if (writeOnly) {
-      value = isNumber ? int.tryParse(trimmed) : trimmed;
-      changed = trimmed.isNotEmpty && value != null;
-    } else {
-      value = trimmed.isEmpty
-          ? null
-          : isNumber
-          ? int.tryParse(trimmed)
-          : trimmed;
-      // A number that does not parse is not sent.
-      final invalid = isNumber && trimmed.isNotEmpty && value == null;
-      changed = !invalid && value != _original[field.key];
-    }
-
-    setState(() {
-      if (changed) {
-        _changes[field.key] = value;
-      } else {
-        _changes.remove(field.key);
-      }
-    });
-  }
-
-  Future<void> _save() async {
-    if (_changes.isEmpty || _saving) return;
-    setState(() => _saving = true);
-    try {
-      final api = await CoolifyScope.of(context).client();
-      await api.updateNotificationSettings(widget.channel, Map.of(_changes));
-      if (!mounted) return;
-      AppToast.success(context, '${widget.channel.label} settings saved.');
-      await _load();
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(
-        context,
-        apiErrorMessage(error),
-        title: 'Could not save ${widget.channel.label} settings',
-      );
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => UnsavedChanges(
-    isDirty: () => _changes.isNotEmpty,
-    child: _editor(context),
+  Future<void> _save() => saveDraft(
+    context,
+    _draft,
+    done: '${widget.channel.label} settings saved.',
+    failed: 'Could not save ${widget.channel.label} settings',
+    send: (api, body) async {
+      await api.updateNotificationSettings(widget.channel, body);
+      return true;
+    },
+    reload: _fetch,
   );
 
+  @override
+  Widget build(BuildContext context) =>
+      DraftForm(draft: _draft, builder: _editor);
+
   Widget _editor(BuildContext context) {
+    final above = widget.above;
+    final alone = above.isEmpty;
+    final Widget content;
     if (_loading) {
-      return widget.embedded
-          ? const SizedBox(height: 160, child: LoadingStateView())
-          : LoadingStateView(title: widget.channel.label);
-    }
-    if (_error != null) {
+      if (alone) return LoadingStateView(title: widget.channel.label);
+      content = const SizedBox(height: 160, child: LoadingStateView());
+    } else if (_error case final error?) {
       final view = ErrorStateView(
-        title: widget.embedded ? null : widget.channel.label,
-        message: _error!,
+        title: alone ? widget.channel.label : null,
+        message: error,
         onRetry: _load,
       );
-      return widget.embedded ? SizedBox(height: 220, child: view) : view;
+      if (alone) return view;
+      content = SizedBox(height: 220, child: view);
+    } else {
+      content = _cards();
     }
-
-    final channel = widget.channel;
-    final events = eventToggles(channel, _original);
-    final masterToggles = <NotificationToggle>[
-      if (_original.containsKey(channel.enabledKey))
-        NotificationToggle(channel.enabledKey, 'Enabled'),
-      ..._form.toggles.where((toggle) => _original.containsKey(toggle.key)),
-    ];
-
-    final save = ShadButton(
-      enabled: !(_changes.isEmpty || _saving),
-      onPressed: _changes.isEmpty || _saving ? null : _save,
-      child: Text(_saving ? 'Saving...' : 'Save'),
-    );
-
-    final list = ListView(
-      shrinkWrap: widget.embedded,
-      physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
-      padding: widget.embedded
-          ? const EdgeInsets.only(top: 8)
-          : const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    return Column(
       children: [
-        if (!widget.embedded) ...[
-          CoolPageTitle(title: channel.label),
-          const SizedBox(height: 20),
-        ],
-        if (masterToggles.isNotEmpty) ...[
-          CoolCard(
-            title: 'General',
-            wellPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 6,
-            ),
-            child: Column(
-              children: [for (final t in masterToggles) _toggleRow(t)],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (_form.fields.isNotEmpty) ...[
-          CoolCard(
-            title: 'Connection',
-            description:
-                'Coolify does not send secrets back. Leave a field empty to '
-                'keep its current value.',
+        Expanded(
+          // Not a lazy list: what is above must not lose its state.
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (i, field) in _form.fields.indexed) ...[
-                  if (i > 0) const SizedBox(height: 12),
-                  _fieldRow(field),
+                if (alone) ...[
+                  CoolPageTitle(title: widget.channel.label),
+                  const SizedBox(height: 20),
                 ],
+                ...above,
+                content,
               ],
             ),
           ),
-          const SizedBox(height: 16),
-        ],
-        if (events.isNotEmpty) ...[
-          CoolCard(
-            title: 'Notification events',
-            wellPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 6,
-            ),
-            child: Column(
-              children: [for (final event in events) _toggleRow(event)],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (widget.embedded)
-          Align(alignment: Alignment.centerRight, child: save),
+        ),
+        DraftSaveBar(draft: _draft, onSave: _save),
       ],
     );
-    if (widget.embedded) return list;
+  }
 
-    // On its own page the button stays in reach at the bottom.
-    final t = CoolifyTokens.of(context);
-    return Column(
-      children: [
-        Expanded(child: list),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          decoration: BoxDecoration(
-            color: t.canvas,
-            border: Border(top: BorderSide(color: t.chromeBorder)),
+  Widget _cards() {
+    final toggles = _masterToggles;
+    final events = eventToggles(widget.channel, _original);
+    Widget toggleCard(String title, List<NotificationToggle> toggles) =>
+        CoolCard(
+          title: title,
+          wellPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Column(children: [for (final t in toggles) _toggleRow(t)]),
+        );
+    final cards = [
+      if (toggles.isNotEmpty) toggleCard('General', toggles),
+      if (_form.fields.isNotEmpty)
+        CoolCard(
+          title: 'Connection',
+          description:
+              'Coolify does not send secrets back. Leave a field empty to '
+              'keep its current value.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, field) in _form.fields.indexed) ...[
+                if (i > 0) const SizedBox(height: 12),
+                _fieldRow(field),
+              ],
+            ],
           ),
-          child: Align(alignment: Alignment.centerRight, child: save),
         ),
+      if (events.isNotEmpty) toggleCard('Notification events', events),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, card) in cards.indexed) ...[
+          if (i > 0) const SizedBox(height: 16),
+          card,
+        ],
       ],
     );
   }
@@ -395,8 +327,8 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
         children: [
           Expanded(child: CoolFieldLabel(toggle.label)),
           ShadSwitch(
-            value: _flag(toggle.key),
-            onChanged: _saving ? null : (value) => _setFlag(toggle.key, value),
+            value: _draft.flag(toggle.key),
+            onChanged: (value) => _draft[toggle.key] = value,
           ),
         ],
       ),
@@ -404,67 +336,34 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
   }
 
   Widget _fieldRow(NotificationField field) {
-    final controller = _controllers[field.key]!;
-    final hidden = !_original.containsKey(field.key);
-
     if (field.kind == NotificationFieldKind.choice) {
-      final first = field.options.keys.first;
-      final current = _changes.containsKey(field.key)
-          ? _changes[field.key]
-          : _original[field.key];
-      final value = field.options.containsKey('$current') ? '$current' : first;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CoolFieldLabel(field.label),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: ShadSelect<String>(
-              initialValue: value,
-              onChanged: _saving
-                  ? null
-                  : (selected) {
-                      if (selected == null) return;
-                      setState(() {
-                        final original = _original[field.key];
-                        final unchanged = original == null
-                            ? selected == first
-                            : original == selected;
-                        if (unchanged) {
-                          _changes.remove(field.key);
-                        } else {
-                          _changes[field.key] = selected;
-                        }
-                      });
-                    },
-              options: [
-                for (final option in field.options.entries)
-                  ShadOption(value: option.key, child: Text(option.value)),
-              ],
-              selectedOptionBuilder: (context, selected) =>
-                  Text(field.options[selected] ?? selected),
-            ),
-          ),
+      final value = _draft.text(field.key);
+      return ChoiceField<String>(
+        label: field.label,
+        value: field.options.containsKey(value)
+            ? value
+            : field.options.keys.first,
+        options: [
+          for (final option in field.options.entries)
+            (option.key, option.value),
         ],
+        onChanged: (value) => _draft[field.key] = value,
       );
     }
 
     final secret = field.kind == NotificationFieldKind.secret;
     return ShadInputFormField(
       id: field.key,
-      controller: controller,
-      enabled: !_saving,
+      controller: _draft.controller(field.key),
       label: Text(field.label),
       placeholder: Text(
-        secret || hidden ? 'Not shown by Coolify' : field.label,
+        _isHidden(field) ? 'Not shown by Coolify' : field.label,
       ),
       obscureText: secret && !_revealed.contains(field.key),
       keyboardType: field.kind == NotificationFieldKind.number
           ? TextInputType.number
           : TextInputType.text,
       autocorrect: false,
-      onChanged: (text) => _textChanged(field, text),
       trailing: secret
           ? ShadButton.ghost(
               size: ShadButtonSize.sm,

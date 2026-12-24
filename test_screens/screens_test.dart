@@ -626,9 +626,7 @@ void main() {
           tester,
           'config_${pack}_dark',
           () => Scaffold(
-            body: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: ApplicationConfigSectionEditor(
+            body: ApplicationConfigSectionEditor(
                 groups: ApplicationConfigSchema.generalGroups,
                 application: ApplicationDetails({
                   'uuid': 'a1',
@@ -640,7 +638,6 @@ void main() {
                   ...extra,
                 }),
               ),
-            ),
           ),
           height: 1900,
         );
@@ -781,27 +778,45 @@ void main() {
       );
   });
 
+  for (final (brightness, width) in [('dark', 412), ('light', 412), ('narrow', 320)]) {
+    testWidgets('unsaved bar $brightness', (tester) async {
+      await _shoot(
+        tester,
+        'save_bar_$brightness',
+        () => Scaffold(
+          body: ApplicationConfigSectionEditor(
+            groups: ApplicationConfigSchema.generalGroups,
+            application: ApplicationDetails({'uuid': 'a1', 'name': 'shop', 'build_pack': 'railpack', 'ports_exposes': '3000', 'base_directory': '/'}),
+          ),
+        ),
+        width: width.toDouble(),
+        dark: brightness != 'light',
+        then: () async {
+          await tester.enterText(find.byType(EditableText).first, 'shop-v2');
+          await tester.pump();
+        },
+      );
+    });
+  }
+
   testWidgets('config switch warning dark', (tester) async {
     await _shoot(
         tester,
         'config_switch_warning_dark',
         () => Scaffold(
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: ApplicationConfigSectionEditor(
+          body: ApplicationConfigSectionEditor(
                 groups: ApplicationConfigSchema.generalGroups,
               application: ApplicationDetails({'uuid': 'a1', 'name': 'shop', 'build_pack': 'dockercompose', 'docker_compose_raw': 'services:\n  web:\n    build: .\n'}),
             ),
-          ),
         ),
         then: () async {
           await tester.tap(find.text('Docker Compose'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Railpack').last);
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Save'));
+          await tester.ensureVisible(find.text('Save changes'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Save'));
+          await tester.tap(find.text('Save changes'));
         },
       );
   });

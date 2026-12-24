@@ -296,7 +296,7 @@ void main() {
       );
       await tester.tap(find.text('Logs'));
       await tester.pumpAndSettle();
-      expect(find.text('Save'), findsNothing);
+      expect(find.text('Save changes'), findsNothing);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(find.text('Logs · 1 lines'), findsOneWidget);

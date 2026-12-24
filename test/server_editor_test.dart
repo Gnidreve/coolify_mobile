@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'support/fake_coolify.dart';
+import 'support/record_testing.dart';
 
 void main() {
   late FakeCoolify coolify;
@@ -117,10 +118,7 @@ void main() {
 
     expect(find.text('localhost key'), findsOneWidget);
     // Nothing changed yet.
-    final save = tester.widget<ShadButton>(
-      find.ancestor(of: find.text('Save'), matching: find.byType(ShadButton)),
-    );
-    expect(save.enabled, isFalse);
+    expect(find.text('Save changes'), findsNothing);
 
     await tester.ensureVisible(find.text('Change'));
     await tester.pumpAndSettle();
@@ -141,7 +139,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PrivateKeyPicker), findsNothing);
 
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await settle(tester);
     // Only the change, plus a fresh validation for the new key.
     expect(patched(), {'private_key_uuid': 'k2', 'instant_validate': true});
@@ -159,7 +158,8 @@ void main() {
       '30',
     );
     await tester.pump();
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await settle(tester);
     expect(patched(), {'connection_timeout': 30});
   });
@@ -181,7 +181,8 @@ void main() {
   ) async {
     await pumpPage(tester);
     await typeInto(tester, 'description', '');
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await settle(tester);
     expect(patched(), {'description': null});
   });
@@ -192,7 +193,8 @@ void main() {
     await pumpPage(tester);
     await typeInto(tester, 'connection_timeout', 'soon');
     await typeInto(tester, 'name', '');
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await settle(tester);
     expect(patched(), isNull);
     expect(
@@ -253,6 +255,9 @@ void main() {
     await settle(tester);
     expect(coolify.sent('* /servers/s1/validate'), hasLength(1));
 
+    await dropToasts(tester);
+    await tester.ensureVisible(find.text('Delete server'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete server'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ShadButton, 'Delete'));
@@ -294,7 +299,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('hetzner deploy'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Create server'));
     await settle(tester);
     expect(patched(), {
       'name': 'hetzner-1',

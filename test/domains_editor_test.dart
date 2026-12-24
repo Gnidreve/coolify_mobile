@@ -83,16 +83,14 @@ void main() {
           theme: buildLightTheme(),
           builder: (context, child) => ShadSonner(child: child!),
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: ApplicationConfigSectionEditor(
-                application: ApplicationDetails({
-                  'uuid': 'a1',
-                  'name': 'web',
-                  'build_pack': buildPack,
-                  'fqdn': 'https://app.example.com,https://www.example.com',
-                }),
-                groups: ApplicationConfigSchema.domainsGroups,
-              ),
+            body: ApplicationConfigSectionEditor(
+              application: ApplicationDetails({
+                'uuid': 'a1',
+                'name': 'web',
+                'build_pack': buildPack,
+                'fqdn': 'https://app.example.com,https://www.example.com',
+              }),
+              groups: ApplicationConfigSchema.domainsGroups,
             ),
           ),
         ),
@@ -102,9 +100,11 @@ void main() {
   }
 
   Future<void> tapSave(WidgetTester tester) async {
-    await tester.ensureVisible(find.text('Save'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save changes'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
@@ -195,8 +195,6 @@ void main() {
 
     expect(find.text('https://app.example.com'), findsOneWidget);
     expect(find.text('Not saved'), findsNothing);
-    await tapSave(tester);
-    expect(patches(), isEmpty);
-    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('Save changes'), findsNothing);
   });
 }

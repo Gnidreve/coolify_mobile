@@ -5,8 +5,8 @@ import '../../api/coolify_api.dart';
 import '../../components/build_pack.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
-import '../../components/draft_controllers.dart';
-import '../../core/services/app_toast.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft_editor.dart';
 import '../../components/coolify_scope.dart';
 import '../../core/utils/creation_input.dart';
 import '../../core/utils/draft.dart';
@@ -14,7 +14,6 @@ import '../../design/coolify_widgets.dart';
 import 'created_resource.dart';
 import 'resource_create_selection.dart';
 import 'resource_placement_card.dart';
-import '../../components/unsaved_changes.dart';
 
 enum ApplicationCreateType {
   publicGit,
@@ -88,9 +87,7 @@ class ApplicationCreatePage extends StatefulWidget {
 }
 
 class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
-  late final Draft _draft;
-  late final DraftControllers _controllers;
-  bool _saving = false;
+  late final DraftEditor _draft;
 
   /// Branches of the GitHub repository; null until loaded or if loading
   /// failed, then the branch is a text field.
@@ -168,7 +165,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
   @override
   void initState() {
     super.initState();
-    _draft = Draft(
+    _draft = DraftEditor(
       _fields,
       initial: {
         'git_branch': widget.source.defaultBranch ?? 'main',
@@ -179,7 +176,6 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
         'base_directory': '/',
       },
     );
-    _controllers = DraftControllers(_draft);
 
     if (widget.type == ApplicationCreateType.privateGithubApp) _loadBranches();
   }
@@ -213,14 +209,12 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     } else if (!_draft.flag('is_static')) {
       _draft['ports_exposes'] = '3000';
     }
-    _controllers.pull();
   });
 
   void _setStatic(bool value) => setState(() {
     _draft['is_static'] = value;
     _draft['ports_exposes'] = value ? '80' : '3000';
     _draft['publish_directory'] = value ? '/dist' : '';
-    _controllers.pull();
   });
 
   /// Splits what was pasted into one field over the fields it belongs to.
@@ -245,7 +239,6 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
         _draft['base_directory'] = directory;
       }
     }
-    setState(_controllers.pull);
   }
 
   /// Fixed values from the wizard that every create request carries.
@@ -308,7 +301,6 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
         _branches = names;
         if (!names.contains(_draft.text('git_branch'))) {
           _draft.preset('git_branch', names.first);
-          _controllers.pull();
         }
       });
     } catch (_) {
@@ -318,15 +310,15 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
   @override
   void dispose() {
-    _controllers.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
-  /// The request, or null after telling the user what is wrong.
+  /// What to create.
   ///
   /// Fields that were not asked for are left out, so Coolify uses its own
   /// defaults for them.
-  Map<String, dynamic>? _body() {
+  ChangeSet _changes() {
     final changes = _draft.changeSet(
       creating: true,
       only: _isGit ? _gitKeys : null,
@@ -373,103 +365,103 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       }
     }
 
-    if (errors.isEmpty) return body;
-    AppToast.error(context, errors.join('\n'), title: 'Validation failed');
-    return null;
+    return ChangeSet(body, [
+      for (final message in errors) DraftError('', message),
+    ]);
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_draft.saving) return;
     _splitPasted();
-    final body = _body();
-    if (body == null) return;
+    String? uuid;
+    final outcome = await saveDraft(
+      context,
+      _draft,
+      done: '${widget.type.title} created.',
+      failed: 'Create failed',
+      changes: _changes,
+      send: (api, body) async {
+        uuid = await _create(api, body);
+        return true;
+      },
+    );
+    if (!outcome.isSaved || !mounted) return;
+    Navigator.of(context).pop(
+      widget.type == ApplicationCreateType.dockerCompose
+          ? CreatedService(uuid ?? '')
+          : CreatedApplication(uuid ?? ''),
+    );
+  }
 
-    setState(() => _saving = true);
-
-    try {
-      final api = await CoolifyScope.of(context).client();
-      final applications = api.applications;
-      final uuid = switch (widget.type) {
-        ApplicationCreateType.privateGithubApp =>
-          (await applications.createPrivateGithubAppApplication(
-            requestFromMap(
-              body,
-              CreatePrivateGithubAppApplicationRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ))?.uuid,
-        ApplicationCreateType.privateGiteaApp =>
-          (await applications.createPrivateGiteaAppApplication(
-            requestFromMap(
-              body,
-              CreatePrivateGiteaAppApplicationRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ))?.uuid,
-        ApplicationCreateType.privateDeployKey =>
-          (await applications.createPrivateDeployKeyApplication(
-            requestFromMap(
-              body,
-              CreatePrivateDeployKeyApplicationRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ))?.uuid,
-        ApplicationCreateType.publicGit =>
-          (await applications.createPublicApplication(
-            requestFromMap(
-              body,
-              CreatePublicApplicationRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ))?.uuid,
-        ApplicationCreateType.dockerfile =>
-          (await applications.createDockerfileApplication(
-            requestFromMap(
-              body,
-              CreateDockerfileApplicationRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ))?.uuid,
-        ApplicationCreateType.dockerImage =>
-          (await applications.createDockerimageApplication(
-            requestFromMap(
-              body,
-              CreateDockerimageApplicationRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ))?.uuid,
-        // Coolify no longer has a Docker Compose application endpoint;
-        // compose stacks are services created from a base64 compose file.
-        ApplicationCreateType.dockerCompose =>
-          (await api.services.createService(
-            requestFromMap(
-              body,
-              CreateServiceRequest.fromJson,
-              (request) => request.toJson(),
-            ),
-          ))?.uuid,
-      };
-
-      if (!mounted) return;
-      AppToast.success(context, '${widget.type.title} created.');
-      Navigator.of(context).pop(
-        widget.type == ApplicationCreateType.dockerCompose
-            ? CreatedService(uuid ?? '')
-            : CreatedApplication(uuid ?? ''),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, apiErrorMessage(error), title: 'Create failed');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+  /// The UUID of what was created.
+  Future<String?> _create(CoolifyApi api, JsonMap body) async {
+    final applications = api.applications;
+    return switch (widget.type) {
+      ApplicationCreateType.privateGithubApp =>
+        (await applications.createPrivateGithubAppApplication(
+          requestFromMap(
+            body,
+            CreatePrivateGithubAppApplicationRequest.fromJson,
+            (request) => request.toJson(),
+          ),
+        ))?.uuid,
+      ApplicationCreateType.privateGiteaApp =>
+        (await applications.createPrivateGiteaAppApplication(
+          requestFromMap(
+            body,
+            CreatePrivateGiteaAppApplicationRequest.fromJson,
+            (request) => request.toJson(),
+          ),
+        ))?.uuid,
+      ApplicationCreateType.privateDeployKey =>
+        (await applications.createPrivateDeployKeyApplication(
+          requestFromMap(
+            body,
+            CreatePrivateDeployKeyApplicationRequest.fromJson,
+            (request) => request.toJson(),
+          ),
+        ))?.uuid,
+      ApplicationCreateType.publicGit =>
+        (await applications.createPublicApplication(
+          requestFromMap(
+            body,
+            CreatePublicApplicationRequest.fromJson,
+            (request) => request.toJson(),
+          ),
+        ))?.uuid,
+      ApplicationCreateType.dockerfile =>
+        (await applications.createDockerfileApplication(
+          requestFromMap(
+            body,
+            CreateDockerfileApplicationRequest.fromJson,
+            (request) => request.toJson(),
+          ),
+        ))?.uuid,
+      ApplicationCreateType.dockerImage =>
+        (await applications.createDockerimageApplication(
+          requestFromMap(
+            body,
+            CreateDockerimageApplicationRequest.fromJson,
+            (request) => request.toJson(),
+          ),
+        ))?.uuid,
+      // Coolify no longer has a Docker Compose application endpoint;
+      // compose stacks are services created from a base64 compose file.
+      ApplicationCreateType.dockerCompose => (await api.services.createService(
+        requestFromMap(
+          body,
+          CreateServiceRequest.fromJson,
+          (request) => request.toJson(),
+        ),
+      ))?.uuid,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChanges(
-      isDirty: () => _draft.isDirty,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: AppPageHeader(),
         body: SafeArea(
@@ -505,22 +497,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
                   ],
                 ),
               ),
-              CoolSaveBar(
-                child: ShadButton(
-                  enabled: !_saving,
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Create'),
-                ),
-              ),
+              DraftSaveBar(draft: _draft, onSave: _save, create: 'Create'),
             ],
           ),
         ),
@@ -574,7 +551,6 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
             if (value == null) return;
             setState(() {
               _draft[key] = value;
-              _controllers.pull();
             });
           },
           options: [
@@ -591,7 +567,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
     final description = _description(key);
     final input = ShadInputFormField(
       id: key,
-      controller: _controllers[key],
+      controller: _draft.controller(key),
       label: Text(field.label),
       description: description == null ? null : Text(description),
       placeholder: placeholder == null ? null : Text(placeholder),

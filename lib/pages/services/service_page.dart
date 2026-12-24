@@ -9,18 +9,17 @@ import '../../components/coolify_scope.dart';
 import '../../components/environment_variables.dart';
 import '../../components/domain_conflict_dialog.dart';
 import '../../components/domains_editor.dart';
-import '../../components/draft_controllers.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft_editor.dart';
 import '../../components/resource_action_menu_button.dart';
 import '../../components/resource_danger_zone.dart';
 import '../../components/runtime_logs.dart';
 import '../../components/scheduled_tasks.dart';
 import '../../components/state_views.dart';
 import '../../components/storages.dart';
-import '../../core/services/app_toast.dart';
 import '../../core/utils/coolify_labels.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
-import '../../components/unsaved_changes.dart';
 
 /// A compose stack: its configuration, the logs of its containers, and
 /// deploying, stopping and deleting it.
@@ -58,10 +57,8 @@ class _ServicePageState extends State<ServicePage> {
   String _section = _sections.first;
 
   ServiceDetails? _service;
-  Draft? _draft;
-  DraftControllers? _controllers;
+  final _draft = DraftEditor(const []);
   bool _loading = true;
-  bool _saving = false;
   String? _error;
 
   @override
@@ -72,7 +69,7 @@ class _ServicePageState extends State<ServicePage> {
 
   @override
   void dispose() {
-    _controllers?.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
@@ -97,9 +94,8 @@ class _ServicePageState extends State<ServicePage> {
   /// The containers come from the compose file, so the fields for their
   /// domains are only known once the service is loaded.
   void _show(ServiceDetails service) {
-    _controllers?.dispose();
-    final draft = Draft(
-      [
+    _draft.report(
+      fields: [
         const DraftField('name', DraftType.text, blank: Blank.error),
         const DraftField('description', DraftType.text),
         const DraftField('connect_to_docker_network', DraftType.boolean),
@@ -112,7 +108,7 @@ class _ServicePageState extends State<ServicePage> {
         for (final container in service.applications)
           DraftField('$_domainsPrefix${container.name}', DraftType.text),
       ],
-      initial: {
+      {
         'name': service.name,
         'description': service.raw['description'],
         'connect_to_docker_network': service.raw['connect_to_docker_network'],
@@ -121,11 +117,7 @@ class _ServicePageState extends State<ServicePage> {
           '$_domainsPrefix${container.name}': container.domains,
       },
     );
-    setState(() {
-      _service = service;
-      _draft = draft;
-      _controllers = DraftControllers(draft);
-    });
+    setState(() => _service = service);
   }
 
   /// Only the status, so what was typed stays.
@@ -135,34 +127,13 @@ class _ServicePageState extends State<ServicePage> {
     if (mounted) setState(() => _service = service);
   }
 
-  Future<void> _save() async {
-    final draft = _draft;
-    if (_saving || draft == null) return;
-    final changes = draft.changeSet();
-    if (!changes.isValid) {
-      AppToast.error(context, changes.message, title: 'Validation failed');
-      return;
-    }
-    if (changes.isEmpty) {
-      AppToast.info(context, 'Nothing to save.');
-      return;
-    }
-    final urls = [
-      for (final MapEntry(:key, :value) in changes.body.entries)
-        if (key.startsWith(_domainsPrefix))
-          // An empty URL removes the domains of the container.
-          {'name': key.substring(_domainsPrefix.length), 'url': value ?? ''},
-    ];
-    final body = <String, dynamic>{
-      for (final MapEntry(:key, :value) in changes.body.entries)
-        if (!key.startsWith(_domainsPrefix)) key: value,
-      if (urls.isNotEmpty) 'urls': urls,
-    };
-
-    setState(() => _saving = true);
-    try {
-      final api = await CoolifyScope.of(context).client();
-      if (!mounted) return;
+  Future<void> _save() => saveDraft(
+    context,
+    _draft,
+    done: 'Service saved. Deploy or restart to apply.',
+    changes: _changes,
+    send: (api, body) async {
+      if (!mounted) return false;
       final sent = await sendWithDomainCheck(context, body, (body) async {
         await api.services.updateServiceByUuid(
           widget.serviceUuid,
@@ -175,16 +146,28 @@ class _ServicePageState extends State<ServicePage> {
         );
         return true;
       });
-      if (!mounted || sent == null) return;
-      AppToast.success(context, 'Service saved. Deploy or restart to apply.');
+      return sent != null;
+    },
+    reload: (api) async {
       final service = await api.getServiceDetails(widget.serviceUuid);
       if (mounted) _show(service);
-    } catch (error) {
-      if (!mounted) return;
-      AppToast.error(context, apiErrorMessage(error), title: 'Save failed');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    },
+  );
+
+  /// The API takes the domains of all containers as one list.
+  ChangeSet _changes() {
+    final changes = _draft.changeSet();
+    final urls = [
+      for (final MapEntry(:key, :value) in changes.body.entries)
+        if (key.startsWith(_domainsPrefix))
+          // An empty URL removes the domains of the container.
+          {'name': key.substring(_domainsPrefix.length), 'url': value ?? ''},
+    ];
+    return ChangeSet({
+      for (final MapEntry(:key, :value) in changes.body.entries)
+        if (!key.startsWith(_domainsPrefix)) key: value,
+      if (urls.isNotEmpty) 'urls': urls,
+    }, changes.errors);
   }
 
   Future<String?> _run(CoolifyApi api, ResourceAction action) async {
@@ -205,9 +188,9 @@ class _ServicePageState extends State<ServicePage> {
   @override
   Widget build(BuildContext context) {
     final service = _service;
-    return UnsavedChanges(
-      isDirty: () => _draft?.isDirty ?? false,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: AppPageHeader(
           actions: service == null
@@ -234,17 +217,13 @@ class _ServicePageState extends State<ServicePage> {
                   message: _error!,
                   onRetry: _load,
                 )
-              : _content(service!, _draft!, _controllers!),
+              : _content(service!),
         ),
       ),
     );
   }
 
-  Widget _content(
-    ServiceDetails service,
-    Draft draft,
-    DraftControllers controllers,
-  ) {
+  Widget _content(ServiceDetails service) {
     final config = _tab == 'Config';
     return Column(
       children: [
@@ -289,7 +268,7 @@ class _ServicePageState extends State<ServicePage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ..._sectionOf(service, draft, controllers),
+                ..._sectionOf(service),
               ] else
                 RuntimeLogsSection(
                   owner: _owner,
@@ -302,13 +281,7 @@ class _ServicePageState extends State<ServicePage> {
         ),
         // One form in two sections; the others save on their own.
         if (config && (_section == 'General' || _section == 'Domains'))
-          CoolSaveBar(
-            child: ShadButton(
-              enabled: !_saving,
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Saving...' : 'Save'),
-            ),
-          ),
+          DraftSaveBar(draft: _draft, onSave: _save),
       ],
     );
   }
@@ -321,14 +294,10 @@ class _ServicePageState extends State<ServicePage> {
     ...service.databases,
   ];
 
-  List<Widget> _sectionOf(
-    ServiceDetails service,
-    Draft draft,
-    DraftControllers controllers,
-  ) {
+  List<Widget> _sectionOf(ServiceDetails service) {
     final containers = _containersOf(service);
     return switch (_section) {
-      'Domains' => [_domains(service, draft)],
+      'Domains' => [_domains(service)],
       'Environment Variables' => [EnvironmentVariablesSection(owner: _owner)],
       'Persistent Storage' => [
         StoragesSection(
@@ -360,15 +329,11 @@ class _ServicePageState extends State<ServicePage> {
           onDeleted: () => Navigator.of(context).pop(true),
         ),
       ],
-      _ => _general(service, draft, controllers),
+      _ => _general(service),
     };
   }
 
-  List<Widget> _general(
-    ServiceDetails service,
-    Draft draft,
-    DraftControllers controllers,
-  ) => [
+  List<Widget> _general(ServiceDetails service) => [
     CoolCard(
       title: 'Service details',
       child: Column(
@@ -376,22 +341,21 @@ class _ServicePageState extends State<ServicePage> {
         children: [
           ShadInputFormField(
             id: 'name',
-            controller: controllers['name'],
+            controller: _draft.controller('name'),
             label: const Text('Service name'),
           ),
           const SizedBox(height: 12),
           ShadInputFormField(
             id: 'description',
-            controller: controllers['description'],
+            controller: _draft.controller('description'),
             label: const Text('Description'),
           ),
           const SizedBox(height: 12),
           ChoiceField<bool>(
             label: labelFor('connect_to_docker_network'),
-            value: draft.flag('connect_to_docker_network'),
+            value: _draft.flag('connect_to_docker_network'),
             options: coolifyChoices['connect_to_docker_network']!,
-            onChanged: (value) =>
-                setState(() => draft['connect_to_docker_network'] = value),
+            onChanged: (value) => _draft['connect_to_docker_network'] = value,
           ),
         ],
       ),
@@ -414,7 +378,7 @@ class _ServicePageState extends State<ServicePage> {
             )
           : ShadInputFormField(
               id: 'docker_compose_raw',
-              controller: controllers['docker_compose_raw'],
+              controller: _draft.controller('docker_compose_raw'),
               keyboardType: TextInputType.multiline,
               minLines: 8,
               maxLines: 20,
@@ -422,7 +386,7 @@ class _ServicePageState extends State<ServicePage> {
     ),
   ];
 
-  Widget _domains(ServiceDetails service, Draft draft) => CoolCard(
+  Widget _domains(ServiceDetails service) => CoolCard(
     title: 'Domains',
     child: _spaced([
       for (final container in service.applications)
@@ -432,12 +396,11 @@ class _ServicePageState extends State<ServicePage> {
             _containerTitle(container),
             const SizedBox(height: 12),
             DomainsField(
-              value: draft.text('$_domainsPrefix${container.name}'),
-              dirty: draft.isChanged('$_domainsPrefix${container.name}'),
+              value: _draft.text('$_domainsPrefix${container.name}'),
+              dirty: _draft.isChanged('$_domainsPrefix${container.name}'),
               emptyHint: 'Make this container available from a URL',
-              onChanged: (value) => setState(
-                () => draft['$_domainsPrefix${container.name}'] = value,
-              ),
+              onChanged: (value) =>
+                  _draft['$_domainsPrefix${container.name}'] = value,
             ),
           ],
         ),

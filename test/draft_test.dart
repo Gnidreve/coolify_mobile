@@ -116,10 +116,14 @@ void main() {
       expect(d.changeSet().isValid, isFalse);
     });
 
-    test('rebase makes the edited values the new baseline', () {
+    test('rebase makes what was sent the new baseline', () {
       final d = draft(initial: {'name': 'web'});
       d['name'] = 'api';
-      d.rebase();
+      final sent = d.values;
+      d['name'] = 'typed later';
+      d.rebase(sent);
+      expect(d.isDirty, isTrue);
+      d['name'] = 'api';
       expect(d.isDirty, isFalse);
       d['name'] = 'web';
       expect(d.changeSet().body, {'name': 'web'});

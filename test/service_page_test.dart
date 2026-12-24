@@ -79,7 +79,8 @@ void main() {
 
     await tester.enterText(input('name'), 'shop');
     await tester.enterText(input('docker_compose_raw'), 'services: {a: {}}');
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await settle(tester);
 
     final body = coolify.lastBody('PATCH /services/s1');
@@ -102,7 +103,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await settle(tester);
 
     expect(coolify.lastBody('PATCH /services/s1'), {
@@ -118,15 +120,16 @@ void main() {
     await tester.enterText(input('name'), 'shop');
     await openSection(tester, 'Danger Zone');
     // Nothing of this form to save here.
-    expect(find.text('Save'), findsNothing);
+    expect(find.text('Save changes'), findsNothing);
     await tester.tap(find.text('Logs'));
     await tester.pumpAndSettle();
-    expect(find.text('Save'), findsNothing);
+    expect(find.text('Save changes'), findsNothing);
     expect(find.text('Open'), findsNWidgets(2));
     await tester.tap(find.text('Config'));
     await tester.pumpAndSettle();
     await openSection(tester, 'Domains');
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await settle(tester);
     expect(coolify.lastBody('PATCH /services/s1'), {'name': 'shop'});
     await tester.pump(const Duration(seconds: 10));
@@ -195,7 +198,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );

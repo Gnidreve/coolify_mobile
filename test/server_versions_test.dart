@@ -83,7 +83,8 @@ void main() {
       );
       await tester.enterText(inputOf('name'), 'bigger box');
       await tester.pump();
-      await tap(tester, find.text('Save'));
+      await tester.pump();
+      await tap(tester, find.text('Save changes'));
       expect(sent(server), {'name': 'bigger box'});
       await dropToasts(tester);
     });
@@ -95,15 +96,13 @@ void main() {
         tester,
         coolify(version),
         Scaffold(
-          body: SingleChildScrollView(
-            child: ApplicationConfigSectionEditor(
-              application: ApplicationDetails({
-                'uuid': 'a1',
-                'name': 'web',
-                'build_pack': 'dockerfile',
-              }),
-              groups: ApplicationConfigSchema.generalGroups,
-            ),
+          body: ApplicationConfigSectionEditor(
+            application: ApplicationDetails({
+              'uuid': 'a1',
+              'name': 'web',
+              'build_pack': 'dockerfile',
+            }),
+            groups: ApplicationConfigSchema.generalGroups,
           ),
         ),
       );
@@ -126,7 +125,8 @@ void main() {
     await tester.enterText(inputOf('name'), 'Cleanup');
     await tester.enterText(inputOf('command'), 'true');
     await tester.enterText(inputOf('frequency'), 'daily');
-    await tap(tester, find.byKey(const Key('task-save')));
+    await tester.pump();
+    await tap(tester, find.byKey(const Key('draft-save')));
     expect(sent(server), isNot(contains('use_shell')));
     await dropToasts(tester);
   });
@@ -147,7 +147,8 @@ void main() {
     ]) {
       await tester.enterText(inputOf(field), value);
     }
-    await tap(tester, find.byKey(const Key('storage-save')));
+    await tester.pump();
+    await tap(tester, find.byKey(const Key('draft-save')));
     expect(server.sent('POST /s3-storages'), hasLength(1));
     await dropToasts(tester);
   });
@@ -192,7 +193,8 @@ void main() {
       await tap(tester, find.byKey(const Key('save_s3')));
       await tap(tester, find.text('Two'));
       expect(find.text('Local copy'), findsNothing);
-      await tap(tester, find.byKey(const Key('schedule-save')));
+      await tester.pump();
+      await tap(tester, find.byKey(const Key('draft-save')));
       expect(sent(server), {'save_s3': true, 's3_storage_uuid': 's2'});
       await dropToasts(tester);
     });
@@ -201,7 +203,8 @@ void main() {
       await pump(tester, savesToS3: true);
       expect(find.textContaining('does not tell which'), findsOneWidget);
       await tester.enterText(inputOf('timeout'), '60');
-      await tap(tester, find.byKey(const Key('schedule-save')));
+      await tester.pump();
+      await tap(tester, find.byKey(const Key('draft-save')));
       expect(sent(server), {'timeout': 60});
       await dropToasts(tester);
     });
@@ -217,12 +220,14 @@ void main() {
     await pumpRecord(tester, server, const PrivateKeyEditorPage(uuid: 'k1'));
     await tester.enterText(inputOf('name'), 'new');
     await tester.pump();
-    await tap(tester, find.text('Save'));
+    await tester.pump();
+    await tap(tester, find.text('Save changes'));
     expect(server.writes, isEmpty);
     await dropToasts(tester);
     await tester.enterText(inputOf('private_key'), 'not a real key');
     await tester.pump();
-    await tap(tester, find.text('Save'));
+    await tester.pump();
+    await tap(tester, find.text('Save changes'));
     expect(server.writes, hasLength(1));
     await dropToasts(tester);
   });

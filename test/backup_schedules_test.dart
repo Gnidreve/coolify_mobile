@@ -106,7 +106,8 @@ void main() {
   }
 
   Future<void> save(WidgetTester tester) async {
-    await tapKey(tester, 'schedule-save');
+    await tester.pump();
+    await tapKey(tester, 'draft-save');
     await settleRequests(tester);
   }
 
@@ -130,7 +131,7 @@ void main() {
     await tester.pumpAndSettle();
     await settleRequests(tester);
     expect(sent(), {'frequency': 'weekly'});
-    expect(find.byKey(const Key('schedule-save')), findsOneWidget);
+    expect(find.byKey(const Key('backup-now')), findsOneWidget);
   });
 
   testWidgets('databases are chips, and only what changed is sent', (
@@ -154,12 +155,10 @@ void main() {
     await dropToasts(tester);
   });
 
-  testWidgets('saving without changes sends nothing', (tester) async {
+  testWidgets('there is nothing to save without changes', (tester) async {
     await pump(tester);
     await open(tester);
-    await save(tester);
-    expect(coolify.writes, isEmpty);
-    await dropToasts(tester);
+    expect(find.byKey(const Key('draft-save')), findsNothing);
   });
 
   testWidgets('turning S3 on sends the storages along', (tester) async {
@@ -315,7 +314,7 @@ void main() {
     expect(url.path, endsWith('$path/b1'));
     expect(url.queryParameters, {'delete_s3': 'false'});
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('schedule-save')), findsNothing);
+    expect(find.byKey(const Key('draft-save')), findsNothing);
     await dropToasts(tester);
   });
 

@@ -6,6 +6,7 @@ import 'package:coolify_mobile/pages/databases/create_database.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/keys_tokens/index.dart';
 import 'package:coolify_mobile/pages/projects/create_project_page.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -188,7 +189,8 @@ void main() {
           await tester.enterText(inputOf('private_key'), 'not a real key');
         }
         await tester.pump();
-        await tester.tap(find.text('Save'));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('draft-save')));
         await settleRequests(tester);
         expect(coolify.writes, hasLength(1));
         await dropToasts(tester);

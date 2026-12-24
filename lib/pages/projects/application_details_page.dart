@@ -149,61 +149,86 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
               )
             : application == null
             ? const EmptyStateView(label: 'Application not found.')
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _ApplicationHeader(application: application),
-                  const SizedBox(height: 16),
-                  ShadTabs<String>(
-                    key: ValueKey(('tabs', _stayed)),
-                    value: _topTab,
-                    onChanged: (value) => _switchTo(() => _topTab = value),
-                    tabs: _topTabs
-                        .map(
-                          (tab) => ShadTab(
-                            value: tab,
-                            content: const SizedBox.shrink(),
-                            child: CoolTabLabel(tab),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  if (_topTab == 'Config') ...[
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ShadSelect<String>(
-                        key: ValueKey(('section', _stayed)),
-                        initialValue: _section,
-                        onChanged: (value) {
-                          if (value == null) return;
-                          _switchTo(() => _section = value);
-                        },
-                        options: _sectionsOf(application)
-                            .map(
-                              (option) => ShadOption(
-                                value: option,
-                                child: Text(option),
-                              ),
-                            )
-                            .toList(),
-                        selectedOptionBuilder: (context, value) => Text(value),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  _buildContent(application),
-                ],
-              ),
+            : _buildContent(application, _above(application)),
       ),
     );
   }
+
+  /// Header, tabs and section, above every content.
+  List<Widget> _above(ApplicationDetails application) => [
+    _ApplicationHeader(application: application),
+    const SizedBox(height: 16),
+    ShadTabs<String>(
+      key: ValueKey(('tabs', _stayed)),
+      value: _topTab,
+      onChanged: (value) => _switchTo(() => _topTab = value),
+      tabs: _topTabs
+          .map(
+            (tab) => ShadTab(
+              value: tab,
+              content: const SizedBox.shrink(),
+              child: CoolTabLabel(tab),
+            ),
+          )
+          .toList(),
+    ),
+    if (_topTab == 'Config') ...[
+      const SizedBox(height: 16),
+      SizedBox(
+        width: double.infinity,
+        child: ShadSelect<String>(
+          key: ValueKey(('section', _stayed)),
+          initialValue: _section,
+          onChanged: (value) {
+            if (value == null) return;
+            _switchTo(() => _section = value);
+          },
+          options: _sectionsOf(application)
+              .map((option) => ShadOption(value: option, child: Text(option)))
+              .toList(),
+          selectedOptionBuilder: (context, value) => Text(value),
+        ),
+      ),
+    ],
+    const SizedBox(height: 16),
+  ];
 
   void _handleApplicationUpdated(ApplicationDetails application) {
     setState(() => _application = application);
   }
 
-  Widget _buildContent(ApplicationDetails application) {
+  Widget _buildContent(ApplicationDetails application, List<Widget> above) {
+    final fields = _topTab == 'Config' ? _groupsOf(_section) : null;
+    if (fields == null) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [...above, _otherContent(application)],
+      );
+    }
+    return ApplicationConfigSectionEditor(
+      // Each section has fields, and so a state, of its own.
+      key: ValueKey(_section),
+      application: application,
+      above: above,
+      groups: fields,
+      onUpdated: _handleApplicationUpdated,
+    );
+  }
+
+  /// The fields of a section; null for one that is no form.
+  static List<ApplicationConfigFieldGroup>? _groupsOf(String section) =>
+      switch (section) {
+        'General' => ApplicationConfigSchema.generalGroups,
+        'Domains' => ApplicationConfigSchema.domainsGroups,
+        'Advanced' => ApplicationConfigSchema.advancedGroups,
+        'Healthcheck' => ApplicationConfigSchema.healthCheckGroups,
+        'Git Source' => ApplicationConfigSchema.gitGroups,
+        'Webhooks' => ApplicationConfigSchema.webhookGroups,
+        'Resource Limits' => ApplicationConfigSchema.limitsGroups,
+        _ => null,
+      };
+
+  Widget _otherContent(ApplicationDetails application) {
     switch (_topTab) {
       case 'Deployments':
         return ApplicationDeploymentsPage(
@@ -239,26 +264,10 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                   : null,
               parentCrumbs: [...widget.parentCrumbs, application.name],
             );
-          case 'Danger Zone':
+          default:
             return ApplicationConfigDangerZonePage(
               application: application,
               onDeleted: () => Navigator.of(context).pop(true),
-            );
-          default:
-            return ApplicationConfigSectionEditor(
-              // Each section has fields, and so a state, of its own.
-              key: ValueKey(_section),
-              application: application,
-              groups: switch (_section) {
-                'Domains' => ApplicationConfigSchema.domainsGroups,
-                'Advanced' => ApplicationConfigSchema.advancedGroups,
-                'Healthcheck' => ApplicationConfigSchema.healthCheckGroups,
-                'Git Source' => ApplicationConfigSchema.gitGroups,
-                'Webhooks' => ApplicationConfigSchema.webhookGroups,
-                'Resource Limits' => ApplicationConfigSchema.limitsGroups,
-                _ => ApplicationConfigSchema.generalGroups,
-              },
-              onUpdated: _handleApplicationUpdated,
             );
         }
     }

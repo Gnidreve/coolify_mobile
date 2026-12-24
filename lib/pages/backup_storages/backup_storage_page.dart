@@ -7,14 +7,14 @@ import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
 import '../../components/choice_field.dart';
 import '../../components/coolify_scope.dart';
-import '../../components/draft_controllers.dart';
+import '../../components/draft_save.dart';
+import '../../core/utils/draft_editor.dart';
 import '../../components/record_dialog.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import 'index.dart';
-import '../../components/unsaved_changes.dart';
 
 /// Adds a storage for backups, or shows one with its settings.
 class BackupStoragePage extends StatefulWidget {
@@ -32,11 +32,12 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
 
   /// Fixed once the storage exists.
   late BackupStorageType _type = _storage?.type ?? BackupStorageType.s3;
-  late Draft _draft;
-  late DraftControllers _controllers;
+  late final DraftEditor _draft = DraftEditor(const []);
 
-  /// SFTP only: with a private key instead of a password.
-  late bool _withKey;
+  /// SFTP only: with a private key instead of a password. Not a field of the
+  /// API, it follows from what is sent.
+  static const _withKeyField = 'with_key';
+  bool get _withKey => _draft.flag(_withKeyField);
   bool _busy = false;
   bool _showSecret = false;
 
@@ -62,23 +63,22 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
   @override
   void initState() {
     super.initState();
-    _start();
+    _report();
     if (_type == BackupStorageType.sftp) _loadKeys();
   }
 
   @override
   void dispose() {
-    _controllers.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
-  /// A form for [_type] that holds what the instance has.
-  void _start() {
+  /// Shows what the instance has, in the fields of [_type].
+  void _report() {
     final storage = _storage;
     final server = splitServerEndpoint(storage?.endpoint ?? '');
-    _withKey = storage == null || storage.privateKeyUuid.isNotEmpty;
-    _draft = Draft(
-      [
+    _draft.report(
+      fields: [
         const DraftField(
           'name',
           DraftType.text,
@@ -141,38 +141,29 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
             blank: Blank.omit,
             label: 'Private key',
           ),
+        if (_type == BackupStorageType.sftp)
+          const DraftField(_withKeyField, DraftType.boolean),
       ],
-      initial: {
+      {
         if (storage == null) 'region': 'us-east-1' else ...storage.raw,
         // Never shown, as in Coolify's own form.
         'secret': null,
         'host': server.host,
         'port': server.port,
         'directory': server.directory,
+        _withKeyField: storage == null || storage.privateKeyUuid.isNotEmpty,
       },
     );
-    _controllers = DraftControllers(_draft);
   }
 
   void _changeType(BackupStorageType type) {
     if (type == _type) return;
-    final before = _draft;
-    final old = _controllers;
-    setState(() {
-      _type = type;
-      _start();
-      for (final field in _draft.fields) {
-        // The credentials of one protocol are none for another.
-        if (field.key == 'key' || field.key == 'secret') continue;
-        if (before.has(field.key)) _draft[field.key] = before[field.key];
-      }
-      if (_isS3 && _draft.text('region').isEmpty) {
-        _draft['region'] = 'us-east-1';
-      }
-      _controllers.pull();
-    });
-    // Its fields are gone only after this frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    setState(() => _type = type);
+    // What was filled in stays, but the credentials of one protocol are none
+    // for another.
+    _report();
+    _draft['key'] = '';
+    _draft['secret'] = '';
     if (type == BackupStorageType.sftp && _keys == null) _loadKeys();
   }
 
@@ -194,12 +185,11 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
     }
   }
 
-  /// What to send, or null after saying what is missing.
-  JsonMap? _body() {
+  ChangeSet _changes() {
     final creating = _storage == null;
     final changes = _draft.changeSet(creating: creating);
-    final body = changes.body.cast<String, dynamic>();
-    final problems = [for (final error in changes.errors) error.message];
+    final body = changes.body..remove(_withKeyField);
+    final problems = [...changes.errors];
 
     if (_type.isServer) {
       final moved = ['host', 'port', 'directory'].any(_draft.isChanged);
@@ -222,65 +212,76 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
     if (_type == BackupStorageType.sftp && _withKey) {
       body.remove('secret');
       if (_draft.text('private_key_uuid').isEmpty) {
-        problems.add('Select the private key to log in with.');
+        problems.add(
+          const DraftError(
+            'private_key_uuid',
+            'Select the private key to log in with.',
+          ),
+        );
       }
     } else {
       body.remove('private_key_uuid');
       if (!_hasSavedSecret && _draft.text('secret').trim().isEmpty) {
-        problems.add('$_secretLabel must not be empty.');
+        problems.add(DraftError('secret', '$_secretLabel must not be empty.'));
       }
     }
 
-    if (problems.isNotEmpty) {
-      AppToast.error(context, problems.join('\n'), title: 'Validation failed');
-      return null;
-    }
     if (creating) {
       // Coolify picks the URL style that the provider accepts.
       body.remove('use_path_style_endpoint');
       // The default, which an older Coolify does not know as a field.
       if (!_isS3) body['type'] = _type.name;
     }
-    return body;
+    return ChangeSet(body, problems);
   }
 
   Future<void> _save() async {
     if (_busy) return;
-    final body = _body();
-    if (body == null) return;
-    if (_storage != null && body.isEmpty) {
-      AppToast.info(context, 'Nothing to save.');
+    final creating = _storage == null;
+    String? problem;
+    final outcome = await saveDraft(
+      context,
+      _draft,
+      changes: _changes,
+      send: (api, body) async {
+        if (_storage case final storage?) {
+          await api.updateBackupStorage(storage.uuid, body);
+        } else {
+          final uuid = await api.createBackupStorage(body);
+          // It exists from here on: saving again must not add a second one.
+          _storage = BackupStorage({
+            ...body,
+            'uuid': uuid,
+            'type': _type.name,
+            'is_usable': false,
+          });
+        }
+        return true;
+      },
+      reload: (api) async {
+        problem = await _test(api);
+        await _reload(api);
+      },
+    );
+    if (!outcome.isSaved || !mounted) return;
+    final notice = outcome == SaveOutcome.savedUnread
+        ? '\n$savedUnreadNotice'
+        : '';
+    if (problem != null) {
+      // Also a new one stays open, to put it right.
+      AppToast.error(
+        context,
+        '$problem$notice',
+        title: 'Saved, but the connection does not work',
+      );
       return;
     }
-    setState(() => _busy = true);
-    try {
-      final api = await CoolifyScope.of(context).client();
-      final String uuid;
-      if (_storage case final storage?) {
-        uuid = storage.uuid;
-        await api.updateBackupStorage(uuid, body);
-      } else {
-        uuid = await api.createBackupStorage(body);
-        // It exists from here on: saving again must not add a second one.
-        _storage = BackupStorage({
-          ...body,
-          'uuid': uuid,
-          'type': _type.name,
-          'is_usable': false,
-        });
-      }
-      await _check(api, uuid, saved: true);
-    } catch (error) {
-      if (mounted) {
-        AppToast.error(context, apiErrorMessage(error), title: 'Save failed');
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    AppToast.success(context, 'Storage saved and connection verified.$notice');
+    if (creating) Navigator.of(context).pop();
   }
 
   Future<void> _validate() async {
-    if (_busy) return;
+    if (_busy || _draft.saving) return;
     if (_draft.isDirty) {
       AppToast.info(
         context,
@@ -291,52 +292,39 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
     setState(() => _busy = true);
     try {
       final api = await CoolifyScope.of(context).client();
-      await _check(api, _storage!.uuid, saved: false);
+      final problem = await _test(api);
+      try {
+        await _reload(api);
+      } catch (_) {
+        // The answer of the check is what counts here.
+      }
+      if (!mounted) return;
+      if (problem == null) {
+        AppToast.success(context, 'Connection works.');
+      } else {
+        AppToast.error(context, problem, title: 'Failed to test connection');
+      }
+    } catch (error) {
+      if (mounted) AppToast.error(context, apiErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  /// Lets Coolify test the connection and shows what the storage is then.
-  /// Never throws: what was saved before stays saved.
-  Future<void> _check(
-    CoolifyApi api,
-    String uuid, {
-    required bool saved,
-  }) async {
-    String? problem;
+  /// Lets Coolify test the connection; null when it works.
+  Future<String?> _test(CoolifyApi api) async {
     try {
-      problem = await api.validateBackupStorage(uuid);
+      return await api.validateBackupStorage(_storage!.uuid);
     } catch (error) {
-      problem = apiErrorMessage(error);
+      return apiErrorMessage(error);
     }
-    BackupStorage? fresh;
-    try {
-      fresh = await api.getBackupStorage(uuid);
-    } catch (_) {
-      // Shown with what was sent.
-    }
+  }
+
+  Future<void> _reload(CoolifyApi api) async {
+    final fresh = await api.getBackupStorage(_storage!.uuid);
     if (!mounted) return;
-    setState(() {
-      _storage = fresh ?? _storage;
-      final old = _controllers;
-      _start();
-      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
-    });
-    if (problem != null) {
-      AppToast.error(
-        context,
-        problem,
-        title: saved
-            ? 'Saved, but the connection does not work'
-            : 'Failed to test connection',
-      );
-    } else {
-      AppToast.success(
-        context,
-        saved ? 'Storage saved and connection verified.' : 'Connection works.',
-      );
-    }
+    setState(() => _storage = fresh);
+    _report();
   }
 
   Future<void> _delete() async {
@@ -350,7 +338,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
           'restored from Coolify.',
       action: 'Delete storage',
     );
-    if (!confirmed || !mounted || _busy) return;
+    if (!confirmed || !mounted || _busy || _draft.saving) return;
     setState(() => _busy = true);
     try {
       final api = await CoolifyScope.of(context).client();
@@ -369,9 +357,9 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
   @override
   Widget build(BuildContext context) {
     final storage = _storage;
-    return UnsavedChanges(
-      isDirty: () => _draft.isDirty,
-      child: Scaffold(
+    return DraftForm(
+      draft: _draft,
+      builder: (context) => Scaffold(
         endDrawer: const AppSidebarDrawer(),
         appBar: AppPageHeader(),
         body: SafeArea(
@@ -398,7 +386,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: ShadButton.destructive(
-                            enabled: !_busy,
+                            enabled: !_busy && !_draft.saving,
                             onPressed: _delete,
                             child: const Text('Delete storage'),
                           ),
@@ -408,28 +396,13 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
                   ],
                 ),
               ),
-              CoolSaveBar(
-                child: ShadButton(
-                  key: const Key('storage-save'),
-                  enabled: !_busy,
-                  onPressed: _save,
-                  // The button gives its label no limit; a large system font
-                  // would push it off the screen.
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width - 72,
-                    ),
-                    child: Text(
-                      _busy
-                          ? 'Validating…'
-                          : storage == null
-                          ? 'Validate connection & continue'
-                          : 'Save',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
+              DraftSaveBar(
+                draft: _draft,
+                onSave: _save,
+                create: storage == null
+                    ? 'Validate connection & continue'
+                    : null,
+                busy: _busy,
               ),
             ],
           ),
@@ -471,7 +444,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
         ShadButton.outline(
           key: const Key('storage-validate'),
           size: ShadButtonSize.sm,
-          enabled: !_busy,
+          enabled: !_busy && !_draft.saving,
           onPressed: _validate,
           child: const Text('Validate connection'),
         ),
@@ -529,7 +502,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
             label: 'Authentication',
             value: _withKey,
             options: const [(true, 'Private key'), (false, 'Password')],
-            onChanged: (value) => setState(() => _withKey = value),
+            onChanged: (value) => _draft[_withKeyField] = value,
           ),
           _gap,
         ],
@@ -566,7 +539,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
     TextInputType? keyboardType,
   }) => ShadInputFormField(
     id: key,
-    controller: _controllers[key],
+    controller: _draft.controller(key),
     label: Text(label),
     placeholder: placeholder == null ? null : Text(placeholder),
     autocorrect: false,
@@ -576,7 +549,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
 
   Widget _secret() => ShadInputFormField(
     id: 'secret',
-    controller: _controllers['secret'],
+    controller: _draft.controller('secret'),
     label: Text(_secretLabel),
     placeholder: _hasSavedSecret
         ? const Text('Saved. Leave empty to keep it.')
