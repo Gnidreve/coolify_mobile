@@ -109,4 +109,51 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
   });
+
+  testWidgets('the brand in the bar leads to the dashboard, also from deep '
+      'pages that catch the back button', (tester) async {
+    final shell = AppShellService.instance;
+    addTearDown(() => shell.setActiveItem(AppSidebarItem.dashboard));
+    shell.setActiveItem(AppSidebarItem.projects);
+    await tester.pumpWidget(
+      ShadApp(theme: buildLightTheme(), home: const Text('home')),
+    );
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    for (final canPop in [true, false]) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => PopScope(
+            canPop: canPop,
+            child: const Scaffold(
+              appBar: AppPageHeader(),
+              endDrawer: AppSidebarDrawer(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // In the sidebar it is only a sign.
+    await tester.tap(find.widgetWithIcon(IconButton, LucideIcons.panelRight));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(CoolifyBrand),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(shell.activeItem, AppSidebarItem.projects);
+    tester.state<ScaffoldState>(find.byType(Scaffold)).closeEndDrawer();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('brand-home')));
+    await tester.pumpAndSettle();
+    expect(shell.activeItem, AppSidebarItem.dashboard);
+    expect(find.text('home'), findsOneWidget);
+    expect(find.byType(AppPageHeader), findsNothing);
+  });
 }

@@ -13,6 +13,7 @@ class CoolifyBrand extends StatelessWidget {
     final theme = ShadTheme.of(context);
 
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         // Transparent SVG, so it sits on any background in light and dark mode.
         SvgPicture.asset(
@@ -24,6 +25,7 @@ class CoolifyBrand extends StatelessWidget {
         const SizedBox(width: 10),
         Flexible(
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [

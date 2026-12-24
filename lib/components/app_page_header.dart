@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../core/services/app_shell_service.dart';
 import '../design/coolify_tokens.dart';
 import 'coolify_brand.dart';
 
@@ -17,6 +18,15 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
+  /// The same way there as from the sidebar.
+  void _openDashboard(BuildContext context) {
+    AppShellService.instance.setActiveItem(AppSidebarItem.dashboard);
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
@@ -30,7 +40,16 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       shape: Border(bottom: BorderSide(color: t.chromeBorder, width: 1)),
       centerTitle: false,
-      title: const CoolifyBrand(),
+      title: Semantics(
+        button: true,
+        label: 'Go to the dashboard',
+        child: GestureDetector(
+          key: const Key('brand-home'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _openDashboard(context),
+          child: const SizedBox(height: kToolbarHeight, child: CoolifyBrand()),
+        ),
+      ),
       actions: [
         ...?actions,
         // The sidebar opens from the right, so its toggle sits on the right.
