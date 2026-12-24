@@ -100,6 +100,9 @@ of the app against the spec of every known release:
 ```bash
 python3 tool/update_api_versions.py
 flutter test
+
+# With line coverage; CI fails below 85 %
+flutter test --coverage && python3 tool/check_coverage.py --min 85
 ```
 
 All 334 operations of the spec are available. Regenerate after updating the spec (needs Java 11+,
