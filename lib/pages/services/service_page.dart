@@ -11,7 +11,6 @@ import '../../components/domain_conflict_dialog.dart';
 import '../../components/domains_editor.dart';
 import '../../components/draft_controllers.dart';
 import '../../components/resource_action_menu_button.dart';
-import '../../components/record_list.dart';
 import '../../components/resource_danger_zone.dart';
 import '../../components/runtime_logs.dart';
 import '../../components/scheduled_tasks.dart';
@@ -22,7 +21,7 @@ import '../../core/utils/coolify_labels.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
 
-/// A compose stack: its containers and domains, the compose file, and
+/// A compose stack: its configuration, the logs of its containers, and
 /// deploying, stopping and deleting it.
 class ServicePage extends StatefulWidget {
   const ServicePage({
@@ -42,6 +41,20 @@ class ServicePage extends StatefulWidget {
 
 class _ServicePageState extends State<ServicePage> {
   static const _domainsPrefix = 'domains:';
+  static const _tabs = ['Config', 'Logs'];
+
+  /// Named and ordered as in Coolify.
+  static const _sections = [
+    'General',
+    'Domains',
+    'Environment Variables',
+    'Persistent Storage',
+    'Scheduled Tasks',
+    'Danger Zone',
+  ];
+
+  String _tab = _tabs.first;
+  String _section = _sections.first;
 
   ServiceDetails? _service;
   Draft? _draft;
@@ -228,6 +241,7 @@ class _ServicePageState extends State<ServicePage> {
     Draft draft,
     DraftControllers controllers,
   ) {
+    final config = _tab == 'Config';
     return Column(
       children: [
         Expanded(
@@ -241,155 +255,172 @@ class _ServicePageState extends State<ServicePage> {
                 ],
               ),
               const SizedBox(height: 16),
-              CoolCard(
-                title: 'Compose resources',
-                description: 'Read from the compose file.',
-                wellPadding: const EdgeInsets.all(16),
-                child: _containers(service, draft),
+              ShadTabs<String>(
+                value: _tab,
+                onChanged: (value) => setState(() => _tab = value),
+                tabs: [
+                  for (final tab in _tabs)
+                    ShadTab(
+                      value: tab,
+                      content: const SizedBox.shrink(),
+                      child: CoolTabLabel(tab),
+                    ),
+                ],
               ),
               const SizedBox(height: 16),
-              CoolCard(
-                title: 'Service details',
-                wellPadding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ShadInputFormField(
-                      id: 'name',
-                      controller: controllers['name'],
-                      label: const Text('Service name'),
-                    ),
-                    const SizedBox(height: 12),
-                    ShadInputFormField(
-                      id: 'description',
-                      controller: controllers['description'],
-                      label: const Text('Description'),
-                    ),
-                    const SizedBox(height: 12),
-                    ChoiceField<bool>(
-                      label: labelFor('connect_to_docker_network'),
-                      value: draft.flag('connect_to_docker_network'),
-                      options: coolifyChoices['connect_to_docker_network']!,
-                      onChanged: (value) => setState(
-                        () => draft['connect_to_docker_network'] = value,
-                      ),
-                    ),
-                  ],
+              if (config) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ShadSelect<String>(
+                    key: const Key('service-section'),
+                    initialValue: _section,
+                    onChanged: (value) {
+                      if (value != null) setState(() => _section = value);
+                    },
+                    options: [
+                      for (final section in _sections)
+                        ShadOption(value: section, child: Text(section)),
+                    ],
+                    selectedOptionBuilder: (context, value) => Text(value),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              CoolCard(
-                title: 'Compose file',
-                wellPadding: const EdgeInsets.all(16),
-                child: service.composeFile == null
-                    ? const Text(
-                        'Hidden: the API token has no read:sensitive '
-                        'permission.',
-                      )
-                    : ShadInputFormField(
-                        id: 'docker_compose_raw',
-                        controller: controllers['docker_compose_raw'],
-                        keyboardType: TextInputType.multiline,
-                        minLines: 8,
-                        maxLines: 20,
-                      ),
-              ),
-              const SizedBox(height: 16),
-              _sections(service),
-              const SizedBox(height: 16),
-              ResourceDangerZone(
-                kind: 'service',
-                name: service.name,
-                delete: (api, options) async =>
-                    (await api.services.deleteServiceByUuid(
-                      widget.serviceUuid,
-                      deleteVolumes: options.volumes,
-                      deleteConnectedNetworks: options.networks,
-                      deleteConfigurations: options.configurations,
-                      dockerCleanup: options.dockerCleanup,
-                      deleteBackups: options.backups,
-                    ))?.message,
-                onDeleted: () => Navigator.of(context).pop(true),
-              ),
+                const SizedBox(height: 16),
+                ..._sectionOf(service, draft, controllers),
+              ] else
+                RuntimeLogsSection(
+                  owner: _owner,
+                  containers: {
+                    for (final c in _containersOf(service)) c.name: c.status,
+                  },
+                ),
             ],
           ),
         ),
-        CoolSaveBar(
-          child: ShadButton(
-            enabled: !_saving,
-            onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Saving...' : 'Save'),
+        // One form in two sections; the others save on their own.
+        if (config && (_section == 'General' || _section == 'Domains'))
+          CoolSaveBar(
+            child: ShadButton(
+              enabled: !_saving,
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Saving...' : 'Save'),
+            ),
           ),
-        ),
       ],
     );
   }
 
-  /// What is saved on its own, apart from this page's form.
-  Widget _sections(ServiceDetails service) {
-    final owner = (kind: OwnerKind.service, uuid: widget.serviceUuid);
-    final containers = [...service.applications, ...service.databases];
-    final crumbs = [...widget.parentCrumbs, service.name];
-    final sections = [
-      (
-        LucideIcons.squareTerminal,
-        'Logs',
-        RuntimeLogsSection(
-          owner: owner,
-          containers: {for (final c in containers) c.name: c.status},
-        ),
-      ),
-      (
-        LucideIcons.variable,
-        'Environment Variables',
-        EnvironmentVariablesSection(owner: owner),
-      ),
-      (
-        LucideIcons.hardDrive,
-        'Persistent Storage',
+  ResourceOwner get _owner =>
+      (kind: OwnerKind.service, uuid: widget.serviceUuid);
+
+  static List<ServiceContainer> _containersOf(ServiceDetails service) => [
+    ...service.applications,
+    ...service.databases,
+  ];
+
+  List<Widget> _sectionOf(
+    ServiceDetails service,
+    Draft draft,
+    DraftControllers controllers,
+  ) {
+    final containers = _containersOf(service);
+    return switch (_section) {
+      'Domains' => [_domains(service, draft)],
+      'Environment Variables' => [EnvironmentVariablesSection(owner: _owner)],
+      'Persistent Storage' => [
         StoragesSection(
-          owner: owner,
+          owner: _owner,
           fromCompose: true,
           containers: {for (final c in containers) c.uuid: c.name},
         ),
-      ),
-      (
-        LucideIcons.calendarClock,
-        'Scheduled Tasks',
+      ],
+      'Scheduled Tasks' => [
         ScheduledTasksSection(
-          owner: owner,
+          owner: _owner,
           containers: [for (final c in containers) c.name],
-          parentCrumbs: crumbs,
+          parentCrumbs: [...widget.parentCrumbs, service.name],
         ),
-      ),
-    ];
-    return CoolCard(
-      flush: true,
-      child: Column(
-        children: [
-          for (final (i, (icon, title, section)) in sections.indexed)
-            CoolListRow(
-              leading: CoolNavTile(icon: icon),
-              title: title,
-              showDivider: i < sections.length - 1,
-              trailing: const Icon(LucideIcons.chevronRight, size: 16),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ResourceSectionPage(
-                    title: title,
-                    parentCrumbs: crumbs,
-                    child: section,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
+      ],
+      'Danger Zone' => [
+        ResourceDangerZone(
+          kind: 'service',
+          name: service.name,
+          delete: (api, options) async =>
+              (await api.services.deleteServiceByUuid(
+                widget.serviceUuid,
+                deleteVolumes: options.volumes,
+                deleteConnectedNetworks: options.networks,
+                deleteConfigurations: options.configurations,
+                dockerCleanup: options.dockerCleanup,
+                deleteBackups: options.backups,
+              ))?.message,
+          onDeleted: () => Navigator.of(context).pop(true),
+        ),
+      ],
+      _ => _general(service, draft, controllers),
+    };
   }
 
-  Widget _containers(ServiceDetails service, Draft draft) {
-    final rows = <Widget>[
+  List<Widget> _general(
+    ServiceDetails service,
+    Draft draft,
+    DraftControllers controllers,
+  ) => [
+    CoolCard(
+      title: 'Service details',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ShadInputFormField(
+            id: 'name',
+            controller: controllers['name'],
+            label: const Text('Service name'),
+          ),
+          const SizedBox(height: 12),
+          ShadInputFormField(
+            id: 'description',
+            controller: controllers['description'],
+            label: const Text('Description'),
+          ),
+          const SizedBox(height: 12),
+          ChoiceField<bool>(
+            label: labelFor('connect_to_docker_network'),
+            value: draft.flag('connect_to_docker_network'),
+            options: coolifyChoices['connect_to_docker_network']!,
+            onChanged: (value) =>
+                setState(() => draft['connect_to_docker_network'] = value),
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: 16),
+    CoolCard(
+      title: 'Compose resources',
+      description: 'Read from the compose file.',
+      child: _spaced([
+        for (final container in _containersOf(service))
+          _containerTitle(container),
+      ], empty: 'No containers.'),
+    ),
+    const SizedBox(height: 16),
+    CoolCard(
+      title: 'Compose file',
+      child: service.composeFile == null
+          ? const Text(
+              'Hidden: the API token has no read:sensitive permission.',
+            )
+          : ShadInputFormField(
+              id: 'docker_compose_raw',
+              controller: controllers['docker_compose_raw'],
+              keyboardType: TextInputType.multiline,
+              minLines: 8,
+              maxLines: 20,
+            ),
+    ),
+  ];
+
+  Widget _domains(ServiceDetails service, Draft draft) => CoolCard(
+    title: 'Domains',
+    child: _spaced([
       for (final container in service.applications)
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -406,19 +437,20 @@ class _ServicePageState extends State<ServicePage> {
             ),
           ],
         ),
-      for (final container in service.databases) _containerTitle(container),
-    ];
-    if (rows.isEmpty) return const Text('No containers.');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, row) in rows.indexed) ...[
-          if (i > 0) const SizedBox(height: 20),
-          row,
-        ],
-      ],
-    );
-  }
+    ], empty: 'No container of this service can have a domain.'),
+  );
+
+  Widget _spaced(List<Widget> rows, {required String empty}) => rows.isEmpty
+      ? Text(empty)
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, row) in rows.indexed) ...[
+              if (i > 0) const SizedBox(height: 20),
+              row,
+            ],
+          ],
+        );
 
   Widget _containerTitle(ServiceContainer container) => Row(
     children: [

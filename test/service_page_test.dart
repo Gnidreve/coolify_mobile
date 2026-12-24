@@ -62,13 +62,19 @@ void main() {
     matching: find.byType(EditableText),
   );
 
+  Future<void> openSection(WidgetTester tester, String title) async {
+    await tester.tap(find.byKey(const Key('service-section')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(title).last);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('shows the containers and saves only what changed', (
     tester,
   ) async {
     await pump(tester);
     expect(find.text('web'), findsOneWidget);
     expect(find.text('db'), findsOneWidget);
-    expect(find.text('https://a.test'), findsOneWidget);
 
     await tester.enterText(input('name'), 'shop');
     await tester.enterText(input('docker_compose_raw'), 'services: {a: {}}');
@@ -88,6 +94,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
+    await openSection(tester, 'Domains');
     await tester.tap(find.byKey(const Key('domains-field')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove https://a.test'));
@@ -102,6 +109,25 @@ void main() {
         {'name': 'web', 'url': 'https://b.test'},
       ],
     });
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('what was typed stays across sections and tabs', (tester) async {
+    await pump(tester);
+    await tester.enterText(input('name'), 'shop');
+    await openSection(tester, 'Danger Zone');
+    // Nothing of this form to save here.
+    expect(find.text('Save'), findsNothing);
+    await tester.tap(find.text('Logs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsNothing);
+    expect(find.text('Open'), findsNWidgets(2));
+    await tester.tap(find.text('Config'));
+    await tester.pumpAndSettle();
+    await openSection(tester, 'Domains');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(coolify.lastBody('PATCH /services/s1'), {'name': 'shop'});
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -143,6 +169,7 @@ void main() {
               ],
             }, 409),
     );
+    await openSection(tester, 'Domains');
     await tester.tap(find.byKey(const Key('domains-field')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove https://a.test'));

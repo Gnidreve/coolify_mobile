@@ -12,7 +12,6 @@ import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
 import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/environment_variables.dart';
-import 'package:coolify_mobile/components/record_list.dart';
 import 'package:coolify_mobile/components/backup_schedules.dart';
 import 'package:coolify_mobile/components/scheduled_tasks.dart';
 import 'package:coolify_mobile/pages/databases/backup_schedule_page.dart';
@@ -653,7 +652,7 @@ void main() {
       await _shoot(
           tester,
           'env_${name}_dark',
-          () => const ResourceSectionPage(title: 'Environment Variables', parentCrumbs: ['shop'], child: EnvironmentVariablesSection(owner: (kind: OwnerKind.application, uuid: 'env1'))),
+          () => const _SectionPage(title: 'Environment Variables', parentCrumbs: ['shop'], child: EnvironmentVariablesSection(owner: (kind: OwnerKind.application, uuid: 'env1'))),
           coolify: FakeCoolify({
             'GET /applications/env1/envs': (_) => FakeCoolify.json([
               {'uuid': 'e0', 'key': 'SERVICE_URL_WEB', 'value': 'https://shop.example.com'},
@@ -674,7 +673,7 @@ void main() {
       await _shoot(
           tester,
           'storage_${name}_dark',
-          () => const ResourceSectionPage(
+          () => const _SectionPage(
                 title: 'Persistent Storage',
                 parentCrumbs: ['shop'],
                 child: StoragesSection(owner: (kind: OwnerKind.application, uuid: 'st1'), hasPreviews: true),
@@ -709,7 +708,7 @@ void main() {
           'tasks_${name}_dark',
           () => open
               ? ScheduledTaskPage(owner: (kind: OwnerKind.application, uuid: 'st1'), task: CronTask(tasks.first), containers: const ['web', 'worker'], parentCrumbs: const ['shop'])
-              : const ResourceSectionPage(
+              : const _SectionPage(
                   title: 'Scheduled Tasks',
                   parentCrumbs: ['shop'],
                   child: ScheduledTasksSection(owner: (kind: OwnerKind.application, uuid: 'st1')),
@@ -745,7 +744,7 @@ void main() {
           'backups_${name}_dark',
           () => name == 'page'
               ? BackupSchedulePage(databaseUuid: 'd1', type: DatabaseServiceType.postgresql, isRunning: true, schedule: BackupSchedule(schedules.first), parentCrumbs: const ['shop-db'])
-              : const ResourceSectionPage(
+              : const _SectionPage(
                   title: 'Backups',
                   parentCrumbs: ['shop-db'],
                   child: BackupSchedulesSection(databaseUuid: 'd1', type: DatabaseServiceType.postgresql, isRunning: true),
@@ -910,21 +909,25 @@ void main() {
       );
   });
 
-  testWidgets('service logs dark', (tester) async {
-    await _shoot(
-        tester,
-        'service_logs_dark',
-        () => const ServicePage(serviceUuid: 'sv1', fallbackTitle: 'Service'),
-        then: () async {
-          await tester.scrollUntilVisible(find.text('Logs'), 300, scrollable: find.byType(Scrollable).first);
-          await tester.ensureVisible(find.text('Logs'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Logs'));
-          await tester.pumpAndSettle();
-          expect(find.text('Compose file'), findsNothing);
-        },
-      );
-  });
+  for (final name in ['logs', 'domains', 'light']) {
+    testWidgets('service $name', (tester) async {
+      await _shoot(
+          tester,
+          'service_$name',
+          () => const ServicePage(serviceUuid: 'sv1', fallbackTitle: 'Service'),
+          dark: name != 'light',
+          then: () async {
+            if (name == 'logs') await tester.tap(find.text('Logs'));
+            if (name == 'domains') {
+              await tester.tap(find.byKey(const Key('service-section')));
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Domains').last);
+            }
+            await tester.pumpAndSettle();
+          },
+        );
+    });
+  }
 
   testWidgets('database logs dark', (tester) async {
     await _shoot(
@@ -1273,3 +1276,21 @@ const _backupStorages = <Map<String, dynamic>>[
   {'uuid': 'b1', 'name': 'Backups', 'description': 'Nightly database backups', 'type': 's3', 'endpoint': 'https://s3.example.com', 'bucket': 'coolify-backups', 'region': 'us-east-1', 'key': 'EXAMPLE', 'use_path_style_endpoint': true, 'skip_tls_verification': false, 'is_usable': true},
   {'uuid': 'b2', 'name': 'Storage Box', 'description': null, 'type': 'sftp', 'endpoint': 'sftp://box.example.com:23/home/backups', 'key': 'u123', 'private_key_uuid': 'k1', 'is_usable': false},
 ];
+
+/// A section of a resource on its own, without the page around it.
+class _SectionPage extends StatelessWidget {
+  const _SectionPage({required this.title, required this.child, this.parentCrumbs = const []});
+
+  final String title;
+  final Widget child;
+  final List<String> parentCrumbs;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: const AppPageHeader(),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [CoolPageTitle(title: title), const SizedBox(height: 20), child],
+    ),
+  );
+}
