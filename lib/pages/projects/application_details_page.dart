@@ -193,7 +193,9 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
       case 'Logs':
         return ApplicationLogsPage(
           applicationUuid: application.uuid,
-          applicationName: application.name,
+          services: ApplicationBuild.of(application.raw).isCompose
+              ? composeServiceNames(application.raw)
+              : null,
         );
       case 'Config':
       default:

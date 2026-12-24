@@ -1,101 +1,101 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../api/coolify_api.dart';
-import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
-import '../../components/state_views.dart';
+import '../../components/live_log.dart';
+import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
+import 'runtime_log_sheet.dart';
 
-class ApplicationLogsPage extends StatefulWidget {
+/// The runtime logs of an application, one per container. Each opens in a
+/// sheet, which loads it.
+class ApplicationLogsPage extends StatelessWidget {
   const ApplicationLogsPage({
     super.key,
     required this.applicationUuid,
-    required this.applicationName,
+    this.services,
   });
 
   final String applicationUuid;
-  final String applicationName;
 
-  @override
-  State<ApplicationLogsPage> createState() => _ApplicationLogsPageState();
-}
+  /// The services of a Docker Compose application; null for one that has a
+  /// single container.
+  final List<String>? services;
 
-class _ApplicationLogsPageState extends State<ApplicationLogsPage> {
-  bool _loading = true;
-  String? _error;
-  String _logs = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      final api = await CoolifyScope.of(context).client();
-      final response = await api.applications.getApplicationLogsByUuid(
-        widget.applicationUuid,
-        lines: '500',
-      );
-      if (!mounted) return;
-      setState(() => _logs = response?.logs ?? '');
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = apiErrorMessage(error));
-      AppToast.error(
-        context,
-        apiErrorMessage(error),
-        title: 'Could not load logs',
-      );
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+  /// Without a [service] the API picks the first running container.
+  void _open(BuildContext context, {String? service}) {
+    final scope = CoolifyScope.of(context);
+    showLogSheet(
+      context,
+      (_) => RuntimeLogSheet(
+        title: service ?? 'Logs',
+        load: (lines) async {
+          final api = await scope.client();
+          final response = await api.applications.getApplicationLogsByUuid(
+            applicationUuid,
+            lines: '$lines',
+            showTimestamps: true,
+            serviceName: service,
+          );
+          return response?.logs;
+        },
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingStateView();
-    if (_error != null) {
-      return ErrorStateView(message: _error!, onRetry: _load);
-    }
-
-    final lineCount = _logs.isEmpty ? 0 : '\n'.allMatches(_logs).length + 1;
-
-    return CoolLogView(
-      title: lineCount == 0
-          ? 'Runtime logs'
-          : 'Runtime logs · $lineCount lines',
-      text: _logs,
-      maxHeight: 520,
-      startAtEnd: true,
-      actions: [
-        ShadButton.ghost(
-          size: ShadButtonSize.sm,
-          enabled: _logs.isNotEmpty,
-          onPressed: _logs.isEmpty
-              ? null
-              : () async {
-                  await Clipboard.setData(ClipboardData(text: _logs));
-                  if (context.mounted) {
-                    AppToast.success(context, 'Logs copied to the clipboard.');
-                  }
-                },
-          child: const Icon(LucideIcons.copy, size: 15),
-        ),
-        ShadButton.ghost(
-          size: ShadButtonSize.sm,
-          onPressed: _load,
-          child: const Icon(LucideIcons.refreshCw, size: 15),
-        ),
+    final t = CoolifyTokens.of(context);
+    final services = [...?this.services]..sort();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (services.isEmpty)
+          _logOf(context)
+        else
+          for (final service in services)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: service == services.last ? 0 : 12,
+              ),
+              child: _logOf(context, service: service),
+            ),
+        if (this.services != null && services.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+            child: Text(
+              'The services are not known, because Coolify has no readable '
+              'compose file yet. This is the first running container.',
+              style: TextStyle(fontSize: 13, color: t.fgFaint),
+            ),
+          ),
       ],
+    );
+  }
+
+  /// Only the header, as the log of a deployment on its page.
+  Widget _logOf(BuildContext context, {String? service}) {
+    void open() => _open(context, service: service);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: open,
+      child: CoolLogView(
+        title: service ?? 'Runtime logs',
+        titleWidget: Text(
+          service ?? 'Runtime logs',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        collapsed: true,
+        actions: [
+          ShadButton.ghost(
+            size: ShadButtonSize.sm,
+            onPressed: open,
+            leading: const Icon(LucideIcons.maximize2, size: 14),
+            child: const Text('Open'),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -44,6 +44,7 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 | **Undeployed changes.** The web UI shows that the saved configuration differs from the running one. The API does not tell. | Missing |
 | **Deployment history of all applications.** `GET /deployments` only has queued and running ones. The history exists per application. | The dashboard shows the running ones at once and fills in the rest with one request per application |
 | **New log lines only.** `GET /deployments/{uuid}` always sends the whole log; there is no offset, `since` or stream. | The open log of a running deployment loads all of it every two seconds, only while the sheet is open and the app is visible |
+| **Containers of an application.** No endpoint lists them. `GET /applications/{uuid}/logs` takes a `service_name`, and answers with the first running container without one. | One log per service of the compose file, without the state of its container. Several containers of one service show only the first |
 | **Resource counts of an environment.** `GET /projects/{uuid}/environments` has only id, name and UUID. | Loads all of `GET /resources` and counts |
 
 ## Environment variables

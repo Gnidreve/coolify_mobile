@@ -16,7 +16,7 @@ import '../core/utils/draft.dart';
 import '../core/utils/relative_time.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
-import 'projects/deployment_log_sheet.dart';
+import '../components/live_log.dart';
 
 /// Adds a scheduled task, or shows one with its settings and its runs.
 class ScheduledTaskPage extends StatefulWidget {

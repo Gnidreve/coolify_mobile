@@ -1129,18 +1129,60 @@ void main() {
     await _shoot(tester, 'create_project_dark', () => const CreateProjectPage());
   });
 
-  testWidgets('application logs dark', (tester) async {
-    await _shoot(
-        tester,
-        'application_logs_dark',
-        () => const ApplicationDetailsPage(
-          applicationUuid: 'a1',
-          fallbackTitle: 'dormed24.de',
-          parentCrumbs: ['Projects', 'dormed24', 'production'],
-        ),
-        then: () => tester.tap(find.text('Logs')),
-      );
+  FakeCoolify composeApp({bool answers = true}) => FakeCoolify({
+    'GET /applications/a1': (_) => FakeCoolify.json({
+      'uuid': 'a1',
+      'name': 'timing-lab',
+      'status': 'running:healthy',
+      'fqdn': 'https://timing.example.com',
+      'git_repository': 'Gnidreve/timing-lab',
+      'git_branch': 'main',
+      'build_pack': 'dockercompose',
+      'docker_compose_raw': 'services:\n  web:\n    build: .\n  worker:\n    build: .\n  scheduler:\n    build: .\n  redis:\n    image: redis:7\n',
+      'settings': {},
+    }),
+    'GET /applications/a1/logs': (_) => !answers ? Completer<http.Response>().future : FakeCoolify.json({
+      'logs': [
+        for (var i = 0; i < 60; i++)
+          '2026-12-18T21:${(10 + i ~/ 20).toString().padLeft(2, '0')}:${(i * 3 % 60).toString().padLeft(2, '0')}.000000001Z ${switch (i % 9) {
+            4 => '[warn] job queue is 80 % full',
+            7 => 'ERROR could not reach redis, retrying',
+            2 => 'level=debug msg="heartbeat"',
+            _ => 'Processed job $i in ${12 + i % 7}ms',
+          }}',
+      ].join('\n'),
+    }),
   });
+
+  for (final (name, dark, open, answers) in [
+    ('application_logs_dark', true, false, true),
+    ('application_logs_light', false, false, true),
+    ('runtime_sheet_dark', true, true, true),
+    ('runtime_sheet_light', false, true, true),
+    ('runtime_sheet_loading_dark', true, true, false),
+  ]) {
+    testWidgets(name.replaceAll('_', ' '), (tester) async {
+      await _shoot(
+          tester,
+          name,
+          () => const ApplicationDetailsPage(
+            applicationUuid: 'a1',
+            fallbackTitle: 'timing-lab',
+            parentCrumbs: ['Projects', 'timing-lab', 'production'],
+          ),
+          dark: dark,
+          coolify: composeApp(answers: answers),
+          then: () async {
+            await tester.tap(find.text('Logs'));
+            await tester.pump(const Duration(seconds: 1));
+            if (!open) return;
+            await tester.tap(find.text('worker'));
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+          },
+        );
+    });
+  }
 
   for (final dark in [true, false]) {
     testWidgets('deployment ${dark ? 'dark' : 'light'}', (tester) async {

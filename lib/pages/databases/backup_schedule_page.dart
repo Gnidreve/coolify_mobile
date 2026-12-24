@@ -19,7 +19,7 @@ import '../../core/utils/draft.dart';
 import '../../core/utils/format_bytes.dart';
 import '../../core/utils/relative_time.dart';
 import '../../design/coolify_widgets.dart';
-import '../projects/deployment_log_sheet.dart';
+import '../../components/live_log.dart';
 import 'database_form_page.dart';
 
 /// One backup schedule: its settings and its runs.

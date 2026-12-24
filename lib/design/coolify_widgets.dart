@@ -671,7 +671,7 @@ class CoolKeyValue extends StatelessWidget {
 /// A recessed terminal surface for runtime and deployment logs: one
 /// compact toolbar on top, monospace lines below.
 /// How a log line is coloured, as Coolify's deployment log.
-enum CoolLogTone { normal, error, warning, debug }
+enum CoolLogTone { normal, error, warning, debug, faint }
 
 /// One line of a [CoolLogView] with its time and colour.
 class CoolLogLine {
@@ -707,7 +707,11 @@ class CoolLogView extends StatelessWidget {
     this.onRefresh,
     this.follow,
     this.onFollowChanged,
+    this.loading = false,
   });
+
+  /// Bars in place of the lines, until there is an answer.
+  final bool loading;
 
   /// With [expand]: pulling the log down from the top reloads it.
   final Future<void> Function()? onRefresh;
@@ -759,7 +763,9 @@ class CoolLogView extends StatelessWidget {
       height: 1.55,
       color: empty ? t.fgFaint : t.fgDim,
     );
-    Widget body = lines == null || empty
+    Widget body = loading
+        ? const _LogSkeleton()
+        : lines == null || empty
         ? SelectableText(empty ? emptyText : text, style: style)
         // One row per line: a wrapped line stays right of the time.
         : _maybeSelectable(
@@ -786,6 +792,7 @@ class CoolLogView extends StatelessWidget {
                                 CoolLogTone.error => t.error,
                                 CoolLogTone.warning => t.warning,
                                 CoolLogTone.debug => t.success,
+                                CoolLogTone.faint => t.fgFaint,
                               },
                               fontWeight: line.bold ? FontWeight.w700 : null,
                             ),
@@ -917,6 +924,34 @@ class CoolTabLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Flexible(
     child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1)),
+  );
+}
+
+class _LogSkeleton extends StatelessWidget {
+  const _LogSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final width in const [.6, .8, .45, .7, .55, .85, .4, .65])
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              const CoolSkeleton(width: 58, height: 11),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: width,
+                  child: const CoolSkeleton(height: 11),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
   );
 }
 

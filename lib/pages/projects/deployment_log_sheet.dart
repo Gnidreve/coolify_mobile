@@ -1,12 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/live_log.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/utils/deployment_logs.dart';
-import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 
 /// The lines of a parsed deployment log, coloured as in Coolify.
@@ -50,22 +48,6 @@ Future<void> showDeploymentLogSheet(
   );
 }
 
-/// The full-screen sheet every log opens in.
-Future<void> showLogSheet(BuildContext context, WidgetBuilder builder) {
-  final t = CoolifyTokens.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: t.canvas,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-    ),
-    builder: (context) =>
-        FractionallySizedBox(heightFactor: 1, child: builder(context)),
-  );
-}
-
 class DeploymentLogSheet extends StatefulWidget {
   const DeploymentLogSheet({
     super.key,
@@ -84,99 +66,20 @@ class DeploymentLogSheet extends StatefulWidget {
   State<DeploymentLogSheet> createState() => _DeploymentLogSheetState();
 }
 
-class _DeploymentLogSheetState extends State<DeploymentLogSheet> {
-  /// As Coolify's own log page (`wire:poll.2000ms`).
-  static const _pollEvery = Duration(seconds: 2);
-  static const _pollAtMostEvery = Duration(seconds: 30);
-
+class _DeploymentLogSheetState extends State<DeploymentLogSheet> with LiveLog {
   late String? _raw = widget.initial.logs;
 
-  /// The log is polled. Ends a little after the deployment, see [_load].
-  late bool _live = widget.initial.running;
-  Timer? _poll;
-  bool _loading = false;
-  bool _hidden = false;
-
-  /// Failed polls in a row; each one doubles the wait for the next.
-  int _failures = 0;
-
-  /// Keeps the newest line in view.
-  late bool _follow = widget.initial.running;
-
-  /// Turned off with the button, so reaching the end does not turn it on.
-  bool _followOff = false;
-
-  late final AppLifecycleListener _lifecycle;
+  @override
+  bool get startsLive => widget.initial.running;
 
   @override
-  void initState() {
-    super.initState();
-    // Nobody reads along while the app is in the background.
-    _lifecycle = AppLifecycleListener(
-      onHide: () {
-        _hidden = true;
-        _poll?.cancel();
-      },
-      onShow: () {
-        _hidden = false;
-        _schedule(Duration.zero);
-      },
-    );
-    // At once: the page may have been open for a while.
-    _schedule(Duration.zero);
-  }
-
-  @override
-  void dispose() {
-    _poll?.cancel();
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  void _schedule(Duration wait) {
-    _poll?.cancel();
-    if (!_live || _hidden || !mounted) return;
-    _poll = Timer(wait, _load);
-  }
-
-  /// Loads the log, never twice at a time, and plans the next poll.
-  Future<void> _load({bool asked = false}) async {
-    if (_loading) return;
-    _loading = true;
-    _poll?.cancel();
-    try {
-      final next = await widget.refresh();
-      if (!mounted) return;
-      final changed = next.logs != _raw;
-      // Coolify stores the final status first and the last lines after it,
-      // the reason of a failure among them. So go on until nothing new came.
-      final live = next.running || (_live && changed);
-      if (changed || live != _live || _failures > 0) {
-        setState(() {
-          _raw = next.logs;
-          _live = live;
-          _failures = 0;
-        });
-      }
-    } catch (error) {
-      if (!mounted) return;
-      if (_live) setState(() => _failures++);
-      if (asked) widget.onError(error);
-    } finally {
-      _loading = false;
-      final wait = _pollEvery * (1 << _failures.clamp(0, 4));
-      _schedule(wait < _pollAtMostEvery ? wait : _pollAtMostEvery);
-    }
-  }
-
-  void _toggleFollow() => setState(() {
-    _follow = !_follow;
-    _followOff = !_follow;
-  });
-
-  void _onScrolled(bool atEnd) {
-    if (atEnd && _followOff) return;
-    setState(() => _follow = atEnd);
+  Future<bool> fetchLog() async {
+    final next = await widget.refresh();
+    final changed = next.logs != _raw;
+    if (changed && mounted) setState(() => _raw = next.logs);
+    // Coolify stores the final status first and the last lines after it,
+    // the reason of a failure among them. So go on until nothing new came.
+    return next.running || (live && changed);
   }
 
   /// Debug lines (`hidden` in Coolify), off by default as in the web UI.
@@ -199,8 +102,10 @@ class _DeploymentLogSheetState extends State<DeploymentLogSheet> {
   Future<void> _refresh() async {
     if (_refreshing) return;
     setState(() => _refreshing = true);
-    await _load(asked: true);
-    if (mounted) setState(() => _refreshing = false);
+    await loadLog();
+    if (!mounted) return;
+    setState(() => _refreshing = false);
+    if (logError case final error?) widget.onError(error);
   }
 
   Future<void> _copy(DeploymentLog log) async {
@@ -216,15 +121,9 @@ class _DeploymentLogSheetState extends State<DeploymentLogSheet> {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: CoolLogView(
         title: 'Logs · ${log.lines.length} lines',
-        titleWidget: Text(
-          _live && _failures > 0
-              ? 'Reconnecting…'
-              : 'Logs · ${log.lines.length} lines',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        follow: _live ? _follow : null,
-        onFollowChanged: _onScrolled,
+        titleWidget: logTitle('Logs · ${log.lines.length} lines'),
+        follow: follow,
+        onFollowChanged: onLogScrolled,
         lines: coolLogLines(log.lines),
         expand: true,
         startAtEnd: widget.initial.running,
@@ -257,21 +156,8 @@ class _DeploymentLogSheetState extends State<DeploymentLogSheet> {
             child: const Icon(LucideIcons.copy, size: 15),
           ),
           // A running log refreshes itself, so the button follows it instead.
-          if (_live)
-            Tooltip(
-              message: _follow ? 'Stop following logs' : 'Follow logs',
-              child: _follow
-                  ? ShadButton.secondary(
-                      size: ShadButtonSize.sm,
-                      onPressed: _toggleFollow,
-                      child: const Icon(LucideIcons.arrowDown, size: 15),
-                    )
-                  : ShadButton.ghost(
-                      size: ShadButtonSize.sm,
-                      onPressed: _toggleFollow,
-                      child: const Icon(LucideIcons.arrowDown, size: 15),
-                    ),
-            )
+          if (live)
+            followButton()
           else
             _refreshing
                 ? const Padding(
