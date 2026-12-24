@@ -168,4 +168,5 @@ def main():
           f'{sum(map(len, fields.values()))} fields changed')
 
 
-main()
+if __name__ == '__main__':
+    main()
