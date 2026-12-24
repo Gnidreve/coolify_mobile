@@ -290,9 +290,12 @@ void main() {
       expect(tester.takeException(), isNull, reason: item.label);
       expect(find.byType(HomePage), findsOneWidget);
     }
-    AppShellService.instance.setActiveItem(AppSidebarItem.tags);
-    await tester.pumpAndSettle();
-    expect(find.text('Tags'), findsWidgets);
+    for (final item in [AppSidebarItem.team, AppSidebarItem.tags]) {
+      AppShellService.instance.setActiveItem(item);
+      await tester.pumpAndSettle();
+      expect(find.text(item.label), findsOneWidget);
+      expect(find.text('Coming soon'), findsOneWidget);
+    }
     await tester.tap(find.byIcon(LucideIcons.panelRight));
     await tester.pumpAndSettle();
     expect(find.byType(AppSidebarDrawer), findsOneWidget);

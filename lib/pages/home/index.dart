@@ -12,7 +12,6 @@ import '../projects/index.dart';
 import '../servers/index.dart';
 import '../notifications/index.dart';
 import '../settings/index.dart';
-import '../teams/index.dart';
 import 'coming_soon_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -63,7 +62,6 @@ class _HomePageState extends State<HomePage> {
     AppSidebarItem.projects => const ProjectsPage(),
     AppSidebarItem.servers => const ServersPage(),
     AppSidebarItem.keysTokens => KeysTokensPage(key: _keysTokensKey),
-    AppSidebarItem.team => const TeamsPage(),
     AppSidebarItem.notifications => const NotificationsPage(),
     AppSidebarItem.s3Storage => const BackupStoragesPage(),
     AppSidebarItem.integrations ||
@@ -71,6 +69,7 @@ class _HomePageState extends State<HomePage> {
     AppSidebarItem.destinations ||
     AppSidebarItem.registries ||
     AppSidebarItem.sharedVariables ||
+    AppSidebarItem.team ||
     AppSidebarItem.tags => ComingSoonPage(
       title: _active.label,
       icon: _active.icon,

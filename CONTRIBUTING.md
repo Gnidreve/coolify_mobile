@@ -72,7 +72,6 @@ lib/
 │   ├── servers/
 │   ├── notifications/
 │   ├── keys_tokens/
-│   ├── teams/
 │   └── settings/
 ├── main.dart
 └── theme.dart                   # Central shadcn_ui theme config + Geist Sans
