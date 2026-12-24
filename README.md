@@ -1,211 +1,70 @@
 # Coolify Mobile
 
-A Flutter mobile app for managing your [Coolify](https://coolify.io) self-hosting instance on the go.
+Your [Coolify](https://coolify.io) in your pocket: see what is deploying, read the logs and fix things while you are away from your desk.
 
 ![Coolify Mobile: deployments at a glance, live build logs, redeploying, adding resources, dark and light mode](.github/assets/coolify-mobile.webp)
 
-> **iOS and Android only.** Desktop and web builds are not supported.
+**[Download for Android](https://github.com/Gnidreve/coolify_mobile/releases/download/latest/coolify_mobile.apk)** · Android 7.0 or newer · Coolify 4.4.0 or newer
 
----
+> This is a community project, not an official Coolify app.
 
-## Requirements
+## What you can do
 
-- Flutter SDK `^3.11.0`
-- A running Coolify instance (4.4.0 or newer) with API access enabled
-- Your Coolify API token ([how to get one](https://coolify.io/docs/api-reference/api/))
+- **Follow deployments.** See the latest ones of all your applications, and watch the build log while it runs.
+- **Act right away.** Deploy, redeploy, restart or stop an application, database or service.
+- **Read the logs** of every running container, live.
+- **Change the configuration.** Domains, environment variables, storages, health checks and scheduled tasks.
+- **Add something new.** Applications from Git, a Dockerfile, Docker Compose or an image, and databases with their backups.
+- **Look after the rest.** Servers, private keys, S3 storages and where Coolify sends its notifications.
 
----
+It uses the same names as Coolify's web interface, so you will find your way around. Light and dark mode included.
 
-## Getting Started
+## Get started
 
-### Development
+1. **Install the app.** Open the [download](https://github.com/Gnidreve/coolify_mobile/releases/download/latest/coolify_mobile.apk) on your phone. It does not come from the Play Store, so Android asks you once to allow the installation.
+2. **Switch on the API in Coolify.** Go to **Settings > Advanced** and set **API access** to **Enabled**. If **Allowed IPs** has entries, your phone's address must be among them.
+3. **Create a token.** Go to **Keys & Tokens > API Tokens** and select **New token**. The [permissions](#which-permissions-does-the-token-need) decide what the app may do.
+4. **Connect.** Enter the address of your Coolify, such as `https://coolify.example.com`, and the token.
 
-1. Copy `.env.example` to `.env` and fill in your credentials:
+Your phone must be able to reach that address. If your Coolify is only available in a VPN, connect to the VPN first.
 
-   ```env
-   COOLIFY_BASE_URL=https://coolify.example.com
-   COOLIFY_AUTH_TOKEN=your_api_token_here
-   ```
+## Questions
 
-   > **Note:** `.env` values are baked in at build time as default values in the login screen inputs. The credentials only reach secure storage after the user actively submits the login form. After logout the login screen reappears with the `.env` defaults pre-filled.
+### Which permissions does the token need?
 
-2. Install dependencies:
+| You want to | Permissions |
+|---|---|
+| Only look | `read` |
+| Also read logs and secret values | `read:sensitive` |
+| Also deploy, restart and stop | `deploy` |
+| Also change and create things | `write` |
+| Also delete things | `delete` |
 
-   ```bash
-   flutter pub get
-   ```
+Give it only what you need, and an expiry date. If you lose your phone, revoke the token in Coolify and the app is locked out. More in the Coolify docs: [API tokens](https://coolify.io/docs/core/security/credentials/api-tokens), [permissions](https://coolify.io/docs/api/permissions).
 
-3. Run on a connected device or emulator:
+### Where does my token go?
 
-   ```bash
-   flutter run
-   ```
+It stays in the encrypted storage of your phone and is only sent to your own Coolify. There is no server in between and no tracking. Besides your Coolify, the app contacts GitHub to look for updates, and Firebase only if you set up push messages yourself.
 
----
+### How do I get updates?
 
-## Architecture
+The app checks when it starts. If there is a new version, it downloads it and opens the installer. You have to install it to go on.
 
-```
-lib/
-├── api/                         # CoolifyApi facade + helpers around the generated client
-│   ├── coolify_api.dart        # Entry point: CoolifyApi (wires auth, timeout, base URL)
-│   ├── api_support.dart        # Error messages, JSON helpers, requestFromMap
-│   └── app_models.dart         # Display helpers on generated models, DatabaseResource
-├── app/
-│   └── app.dart                 # Root widget, theme setup, RootGate (login vs. home)
-├── assets/                      # Static assets (SVGs, images, bundled fonts)
-│   └── ...
-├── components/                  # Reusable UI building blocks used across pages
-│   └── ...
-├── core/
-│   ├── services/
-│   │   ├── credentials_service.dart   # Secure storage for URL + API token
-│   │   └── preferences_service.dart   # SharedPreferences for theme
-│   └── utils/
-│       └── resource_status.dart
-├── pages/                       # One folder per route
-│   ├── databases/              # Dedicated pages per database type
-│   ├── login/
-│   ├── home/                   # Shell with sidebar drawer
-│   ├── dashboard/              # Recent deployments
-│   ├── update/                 # Blocking update screen
-│   ├── projects/               # Project/application pages, including split config sections
-│   ├── servers/
-│   ├── notifications/
-│   ├── keys_tokens/
-│   ├── teams/
-│   └── settings/
-├── main.dart
-└── theme.dart                   # Central shadcn_ui theme config + Geist Sans
-```
+### Do I have to update the app together with Coolify?
 
-### API client
+No. The app asks your Coolify for its version and adapts to it. What your version does not have yet is hidden.
 
-The Coolify API client is **generated** from the OpenAPI spec in `openapi.yaml`
-(`packages/coolify_api`, committed). `packages/coolify_sdk` wires it to one instance:
+### What is missing?
 
-```dart
-final coolify = await CoolifyApi.connect(baseUrl: '...', apiToken: '...');
-await coolify.applications.listApplications();
-await coolify.projects.getEnvironments(projectUuid);
-await coolify.applications.startApplicationByUuid(uuid);
-```
+- **Not in the app yet:** Sources, destinations, registries, shared variables, tags and integrations.
+- **Not possible yet, because Coolify's API does not offer it:** The terminal, server metrics, creating one-click services and managing team members. The [full list](API_GAPS.md) has the details.
+- **Push messages:** The app can receive them through Firebase, but no Coolify release can send them yet.
+- **iPhone:** There is no download for iOS.
 
-The SDK asks the server for its version when it connects and adapts to it: the app hides what that
-version does not have, and a request it would not understand is not sent. The table behind that is
-generated too. **When Coolify has a new release**, run this and the tests, which check every request
-of the app against the spec of every known release:
+### Something does not work?
 
-```bash
-python3 tool/update_api_versions.py
-flutter test
+[Open an issue](https://github.com/Gnidreve/coolify_mobile/issues) and say which version of Coolify you use. Please remove tokens, domains and other private data from logs and screenshots first.
 
-# With line coverage; CI fails below 100 %, see CONTRIBUTING.md
-flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$' && python3 tool/check_coverage.py --min 100
-```
+## Contributing
 
-To bring the video above up to date after a change to the design (see [tool/promo/video](tool/promo/video/README.md)):
-
-```bash
-bash tool/promo/video/make.sh
-```
-
-All 334 operations of the spec are available. Regenerate after updating the spec (needs Java 11+,
-python3 and PyYAML: `pip install pyyaml`):
-
-```bash
-# replace openapi.yaml with the current Coolify spec, then:
-./tool/generate_api.sh
-```
-
-`tool/prepare_spec.py` fixes what the generator cannot digest or what the spec gets wrong
-(OpenAPI 3.1 → 3.0, a few untyped schemas, enums the generator cannot digest, missing
-`Environment.uuid`, wrong response of `/deployments/applications/{uuid}`, required `private_key`
-on key update). Every fix is
-commented there; check them when the spec changes.
-
-Things to know when using the generated client:
-
-- The spec marks almost every field optional, so model fields are nullable. Use the
-  extensions in `app_models.dart` (`displayName`, `statusOrEmpty`, …) in the UI.
-- Some responses are mistyped in the spec (`/databases` is a "string"). These are decoded by hand
-  in `CoolifyApi` (`listDatabases`, `listApplicationDeployments`, …).
-- Forms assemble request bodies as maps. Build the request with `requestFromMap`, which throws
-  if the generated model would drop a field, and the client sends exactly that map. A generated
-  `toJson` alone would send every unset field as `null`, and a PATCH would clear it.
-- Errors: `apiErrorMessage(error)` turns an `ApiException` into the server's message.
-
-### Application config structure
-
-- `Config` on application details is split into dedicated subsections via dropdown
-- `General`, `Git`, `Health Checks`, `Advanced`, and `Danger Zone` each live in their own page file
-- Shared field rendering / PATCH handling is centralized in `application_config_section_editor.dart`
-- Field grouping is hard-coded in `application_config_schema.dart`
-- Saving sends only the fields the user changed
-
----
-
-## Auto-Update (Android)
-
-On every start the app checks `version.json` of the rolling GitHub release `latest`
-(`releases/download/latest/version.json`) while showing a loading indicator. If its `build`
-is higher than the installed version code, a blocking "Update required" screen downloads the
-APK, verifies its SHA-256 and opens the Android installer. If the check fails (offline, 404,
-invalid JSON) the app simply starts. The check is skipped on iOS and in debug builds.
-
-`version.json`:
-
-```json
-{ "version": "1.0.0", "build": 1792400936, "apk": "coolify_mobile.apk", "sha256": "…", "notes": "…" }
-```
-
-### Publishing a release
-
-Run the **Release** workflow manually (Actions → Release → *Run workflow*, optional notes).
-It builds a signed APK, deletes the existing `latest` release and recreates it with
-`coolify_mobile.apk` and `version.json`. The version name comes from `pubspec.yaml`; the
-build number is the Unix timestamp of the run, so it always increases.
-
-### One-time setup
-
-Updates only install over an existing app if every APK is signed with the **same key**.
-
-```bash
-keytool -genkeypair -v -keystore release.jks -alias coolify -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 release.jks   # value for ANDROID_KEYSTORE_BASE64
-```
-
-Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Keep `release.jks` backed up — losing it means
-users must uninstall before they can update. For local release builds create
-`android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; gitignored);
-without it release builds fall back to the debug key.
-
-Without the secrets the workflow still builds, signed with the debug key of the runner, and
-prints a warning. Such builds cannot update an installed app (signature mismatch), and the
-mandatory update screen then blocks the app until it is reinstalled.
-
-The first signed release must be installed manually once; builds signed with the old debug
-key cannot be updated in place.
-
----
-
-## Coolify API
-
-[API_GAPS.md](API_GAPS.md) lists what Coolify's web UI can do and its API cannot. Add to it when you run into another gap.
-
----
-
-## Tech Stack
-
-| Concern         | Package                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| UI components   | [`shadcn_ui`](https://pub.dev/packages/shadcn_ui)                                                                              |
-| Toasts          | [`shadcn_ui` Sonner](https://pub.dev/packages/shadcn_ui)                                                                       |
-| Icons           | [`lucide_icons_flutter`](https://pub.dev/packages/lucide_icons_flutter)                                                        |
-| Secure storage  | [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage)                                                    |
-| Preferences     | [`shared_preferences`](https://pub.dev/packages/shared_preferences)                                                            |
-| HTTP            | [`http`](https://pub.dev/packages/http)                                                                                        |
-| SVG rendering   | [`flutter_svg`](https://pub.dev/packages/flutter_svg)                                                                          |
-| Environment     | [`flutter_dotenv`](https://pub.dev/packages/flutter_dotenv)                                                                    |
-| Typography      | Local bundled `Geist Sans`                                                                                                     |
+Setup, architecture and releases are described in [CONTRIBUTING.md](CONTRIBUTING.md).
