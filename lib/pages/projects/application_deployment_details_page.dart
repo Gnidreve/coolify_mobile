@@ -65,26 +65,20 @@ class _ApplicationDeploymentDetailsPageState
     }
   }
 
+  static bool _isRunning(ApplicationDeploymentQueue? deployment) => const {
+    'queued',
+    'in_progress',
+  }.contains(deployment?.status?.toLowerCase());
+
   /// Loads the deployment again, the same call as the details, and hands
-  /// its log to the open sheet.
-  Future<String?> _reloadLogs() async {
-    try {
-      final api = await CoolifyScope.of(context).client();
-      final deployment = await api.deployments.getDeploymentByUuid(
-        widget.deploymentUuid,
-      );
-      if (mounted) setState(() => _deployment = deployment);
-      return deployment?.logs;
-    } catch (error) {
-      if (mounted) {
-        AppToast.error(
-          context,
-          apiErrorMessage(error),
-          title: 'Could not refresh logs',
-        );
-      }
-      rethrow;
-    }
+  /// its log to the open sheet. The page below stays up to date with it.
+  Future<DeploymentLogState> _reloadLogs() async {
+    final api = await CoolifyScope.of(context).client();
+    final deployment = await api.deployments.getDeploymentByUuid(
+      widget.deploymentUuid,
+    );
+    if (mounted) setState(() => _deployment = deployment);
+    return (logs: deployment?.logs, running: _isRunning(deployment));
   }
 
   /// Parsed once per log, for the preview.
@@ -98,11 +92,18 @@ class _ApplicationDeploymentDetailsPageState
     return log;
   }
 
-  Future<void> _openLogs(bool running) => showDeploymentLogSheet(
+  Future<void> _openLogs() => showDeploymentLogSheet(
     context,
-    logs: _deployment?.logs,
+    initial: (logs: _deployment?.logs, running: _isRunning(_deployment)),
     refresh: _reloadLogs,
-    startAtEnd: running,
+    onError: (error) {
+      if (!mounted) return;
+      AppToast.error(
+        context,
+        apiErrorMessage(error),
+        title: 'Could not refresh logs',
+      );
+    },
   );
 
   @override
@@ -111,10 +112,6 @@ class _ApplicationDeploymentDetailsPageState
     final loaded = deployment != null;
     final header = deployment ?? widget.initial;
     final log = _parsedLog(deployment?.logs);
-    final running = const {
-      'queued',
-      'in_progress',
-    }.contains(header?.status?.toLowerCase());
     final rows = _rows(deployment);
 
     return Scaffold(
@@ -169,7 +166,7 @@ class _ApplicationDeploymentDetailsPageState
                   // Only the header: the log opens over the page.
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: loaded ? () => _openLogs(running) : null,
+                    onTap: loaded ? _openLogs : null,
                     child: CoolLogView(
                       title: 'Logs',
                       collapsed: true,
@@ -195,7 +192,7 @@ class _ApplicationDeploymentDetailsPageState
                         ShadButton.ghost(
                           size: ShadButtonSize.sm,
                           enabled: loaded,
-                          onPressed: loaded ? () => _openLogs(running) : null,
+                          onPressed: loaded ? _openLogs : null,
                           leading: const Icon(LucideIcons.maximize2, size: 14),
                           child: const Text('Open'),
                         ),

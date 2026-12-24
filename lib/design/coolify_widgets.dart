@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../core/utils/resource_status.dart';
@@ -704,10 +705,19 @@ class CoolLogView extends StatelessWidget {
     this.titleWidget,
     this.collapsed = false,
     this.onRefresh,
+    this.follow,
+    this.onFollowChanged,
   });
 
   /// With [expand]: pulling the log down from the top reloads it.
   final Future<void> Function()? onRefresh;
+
+  /// With [onRefresh], for a log that grows: true keeps the newest line in
+  /// view, false leaves the position alone. Null for a log that is done.
+  final bool? follow;
+
+  /// The reader scrolled up (false) or back to the end (true).
+  final ValueChanged<bool>? onFollowChanged;
 
   /// Replaces the [title] text, e.g. to put a skeleton into it.
   final Widget? titleWidget;
@@ -791,6 +801,8 @@ class CoolLogView extends StatelessWidget {
       body = _RefreshableLogScroll(
         startAtEnd: startAtEnd,
         onRefresh: onRefresh!,
+        follow: follow,
+        onFollowChanged: onFollowChanged,
         child: body,
       );
     } else if (expand) {
@@ -918,10 +930,14 @@ class _RefreshableLogScroll extends StatefulWidget {
     required this.startAtEnd,
     required this.onRefresh,
     required this.child,
+    this.follow,
+    this.onFollowChanged,
   });
 
   final bool startAtEnd;
   final Future<void> Function() onRefresh;
+  final bool? follow;
+  final ValueChanged<bool>? onFollowChanged;
   final Widget child;
 
   @override
@@ -941,10 +957,27 @@ class _RefreshableLogScrollState extends State<_RefreshableLogScroll> {
   void didUpdateWidget(_RefreshableLogScroll oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_controller.hasClients) return;
+    if (widget.follow ?? _atEnd) _jumpToEndAfterLayout();
+  }
+
+  bool get _atEnd {
     final position = _controller.position;
-    if (position.pixels >= position.maxScrollExtent - 24) {
-      _jumpToEndAfterLayout();
+    return position.pixels >= position.maxScrollExtent - 24;
+  }
+
+  /// As in Coolify: scrolling up lets go of the end, reaching it again
+  /// takes hold of it.
+  bool _onScroll(ScrollNotification notification) {
+    final follow = widget.follow;
+    if (follow == null || notification.depth != 0) return false;
+    if (follow &&
+        notification is UserScrollNotification &&
+        notification.direction == ScrollDirection.forward) {
+      widget.onFollowChanged?.call(false);
+    } else if (!follow && notification is ScrollEndNotification && _atEnd) {
+      widget.onFollowChanged?.call(true);
     }
+    return false;
   }
 
   void _jumpToEndAfterLayout() {
@@ -965,11 +998,14 @@ class _RefreshableLogScrollState extends State<_RefreshableLogScroll> {
     // Default colours, as on the dashboard.
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
-      child: SingleChildScrollView(
-        controller: _controller,
-        // Pullable even when the log is shorter than the sheet.
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: widget.child,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: SingleChildScrollView(
+          controller: _controller,
+          // Pullable even when the log is shorter than the sheet.
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: widget.child,
+        ),
       ),
     );
   }

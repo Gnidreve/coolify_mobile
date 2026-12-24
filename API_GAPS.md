@@ -43,6 +43,7 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 | **Reloading the Compose file.** Coolify loads it when the application is created. No endpoint reads it from the repository again; the web UI has a button for it. | Missing |
 | **Undeployed changes.** The web UI shows that the saved configuration differs from the running one. The API does not tell. | Missing |
 | **Deployment history of all applications.** `GET /deployments` only has queued and running ones. The history exists per application. | The dashboard shows the running ones at once and fills in the rest with one request per application |
+| **New log lines only.** `GET /deployments/{uuid}` always sends the whole log; there is no offset, `since` or stream. | The open log of a running deployment loads all of it every two seconds, only while the sheet is open and the app is visible |
 | **Resource counts of an environment.** `GET /projects/{uuid}/environments` has only id, name and UUID. | Loads all of `GET /resources` and counts |
 
 ## Environment variables

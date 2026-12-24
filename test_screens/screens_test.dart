@@ -1023,6 +1023,41 @@ void main() {
       );
   });
 
+  testWidgets('deployment sheet live dark', (tester) async {
+    await _shoot(
+        tester,
+        'deployment_sheet_live_dark',
+        () => const ApplicationDeploymentDetailsPage(deploymentUuid: 'd1'),
+        coolify: FakeCoolify({
+          'GET /deployments/d1': (_) => FakeCoolify.json({
+            'deployment_uuid': 'd1',
+            'application_name': 'dormed24.de',
+            'status': 'in_progress',
+            'commit_message': 'Tune the scheduler',
+            'logs': jsonEncode([
+              for (var i = 1; i <= 70; i++)
+                {
+                  'command': null,
+                  'output': '#12 [build $i/70] COPY module-$i ./module-$i',
+                  'type': 'stdout',
+                  'timestamp': '2026-12-20T10:27:${(i % 60).toString().padLeft(2, '0')}Z',
+                  'hidden': i == 3,
+                  'batch': 1,
+                  'order': i,
+                },
+            ]),
+          }),
+        }),
+        then: () async {
+          await tester.scrollUntilVisible(find.text('Open'), 300, scrollable: find.byType(Scrollable).first);
+          await tester.tap(find.text('Open'));
+          // The status dot below pulses, so it never settles.
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+        },
+      );
+  });
+
   testWidgets('wizard database image dark', (tester) async {
     await _shoot(
         tester,
