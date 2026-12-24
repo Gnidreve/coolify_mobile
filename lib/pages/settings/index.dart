@@ -94,25 +94,22 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 20),
         CoolCard(
           title: 'Appearance',
-          child: Row(
-            children: [
-              const Expanded(child: CoolFieldLabel('Theme')),
-              CoolSegmented<ThemeMode>(
-                label: 'Theme',
-                value: _themeMode,
-                options: const {
-                  ThemeMode.system: 'System',
-                  ThemeMode.light: 'Light',
-                  ThemeMode.dark: 'Dark',
-                },
-                onChanged: (mode) {
-                  widget.onThemeModeChanged(mode);
-                  PreferencesService.instance.setThemeMode(mode);
-                  setState(() {});
-                },
-              ),
-            ],
-          ),
+          actions: [
+            CoolSegmented<ThemeMode>(
+              label: 'Theme',
+              value: _themeMode,
+              options: const {
+                ThemeMode.system: 'System',
+                ThemeMode.light: 'Light',
+                ThemeMode.dark: 'Dark',
+              },
+              onChanged: (mode) {
+                widget.onThemeModeChanged(mode);
+                PreferencesService.instance.setThemeMode(mode);
+                setState(() {});
+              },
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         CoolCard(

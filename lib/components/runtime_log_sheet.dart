@@ -96,7 +96,6 @@ class _RuntimeLogSheetState extends State<RuntimeLogSheet> with LiveLog {
       startAtEnd: true,
       follow: follow,
       onFollowChanged: onLogScrolled,
-      onRefresh: loadLog,
       actions: [
         ShadButton.ghost(
           size: ShadButtonSize.sm,

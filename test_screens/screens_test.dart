@@ -1242,8 +1242,8 @@ void main() {
   }
 
   // Before the details answer: list data in the header, skeletons in the values.
-  for (final dark in [true, false]) {
-    final mode = dark ? 'dark' : 'light';
+  for (final (dark, pulled) in [(true, false), (false, false), (false, true)]) {
+    final mode = '${dark ? 'dark' : 'light'}${pulled ? '_pulled' : ''}';
     testWidgets('deployment log $mode', (tester) async {
       final logs = jsonEncode([
         for (var i = 0; i < 40; i++)
@@ -1279,6 +1279,11 @@ void main() {
         then: () async {
           await tester.tap(find.text('open'));
           await tester.pumpAndSettle();
+          if (!pulled) return;
+          final finger = await tester.startGesture(const Offset(200, 200));
+          await finger.moveBy(const Offset(0, 30));
+          await finger.moveBy(const Offset(0, 180));
+          await tester.pump();
         },
       );
     });

@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../core/utils/resource_status.dart';
+import 'cool_sheet.dart';
 import 'coolify_tokens.dart';
 
 /// Coolify's card (DESIGN.md P4): a soft outer box with a small title row and
@@ -13,7 +14,7 @@ class CoolCard extends StatelessWidget {
     this.title,
     this.description,
     this.actions = const [],
-    required this.child,
+    this.child,
     this.flush = false,
     this.wellPadding = const EdgeInsets.all(16),
   });
@@ -23,7 +24,9 @@ class CoolCard extends StatelessWidget {
 
   /// Buttons, badges or a filter on the right of the title row.
   final List<Widget> actions;
-  final Widget child;
+
+  /// Without it the card is its title row only.
+  final Widget? child;
 
   /// Lists and tables that touch the well's edge.
   final bool flush;
@@ -48,7 +51,9 @@ class CoolCard extends StatelessWidget {
         children: [
           if (hasHeader)
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+              padding: child == null
+                  ? const EdgeInsets.only(left: 8)
+                  : const EdgeInsets.fromLTRB(8, 4, 8, 10),
               child: Row(
                 children: [
                   Expanded(
@@ -85,10 +90,11 @@ class CoolCard extends StatelessWidget {
                 ],
               ),
             ),
-          CoolWell(
-            padding: flush ? EdgeInsets.zero : wellPadding,
-            child: child,
-          ),
+          if (child case final child?)
+            CoolWell(
+              padding: flush ? EdgeInsets.zero : wellPadding,
+              child: child,
+            ),
         ],
       ),
     );
@@ -697,7 +703,6 @@ class CoolLogView extends StatelessWidget {
     this.selectable = true,
     this.titleWidget,
     this.collapsed = false,
-    this.onRefresh,
     this.follow,
     this.onFollowChanged,
     this.loading = false,
@@ -706,10 +711,7 @@ class CoolLogView extends StatelessWidget {
   /// Bars in place of the lines, until there is an answer.
   final bool loading;
 
-  /// With [expand]: pulling the log down from the top reloads it.
-  final Future<void> Function()? onRefresh;
-
-  /// With [onRefresh], for a log that grows: true keeps the newest line in
+  /// With [expand], for a log that grows: true keeps the newest line in
   /// view, false leaves the position alone. Null for a log that is done.
   final bool? follow;
 
@@ -795,16 +797,13 @@ class CoolLogView extends StatelessWidget {
               ),
             ),
           );
-    if (expand && onRefresh != null) {
-      body = _RefreshableLogScroll(
+    if (expand) {
+      body = _LogScroll(
         startAtEnd: startAtEnd,
-        onRefresh: onRefresh!,
         follow: follow,
         onFollowChanged: onFollowChanged,
         child: body,
       );
-    } else if (expand) {
-      body = SingleChildScrollView(reverse: startAtEnd, child: body);
     }
     final well = Container(
       width: double.infinity,
@@ -948,27 +947,27 @@ class _LogSkeleton extends StatelessWidget {
 /// Not reversed as the plain log view is, so the pull is always at the top.
 /// It opens at the newest line instead and stays there when lines arrive
 /// while the reader is at the end.
-class _RefreshableLogScroll extends StatefulWidget {
-  const _RefreshableLogScroll({
+class _LogScroll extends StatefulWidget {
+  const _LogScroll({
     required this.startAtEnd,
-    required this.onRefresh,
     required this.child,
     this.follow,
     this.onFollowChanged,
   });
 
   final bool startAtEnd;
-  final Future<void> Function() onRefresh;
   final bool? follow;
   final ValueChanged<bool>? onFollowChanged;
   final Widget child;
 
   @override
-  State<_RefreshableLogScroll> createState() => _RefreshableLogScrollState();
+  State<_LogScroll> createState() => _LogScrollState();
 }
 
-class _RefreshableLogScrollState extends State<_RefreshableLogScroll> {
-  final _controller = ScrollController();
+class _LogScrollState extends State<_LogScroll> {
+  late final _controller = CoolSheetScrollController(
+    ModalRoute.of(context)! as CoolSheetRoute,
+  );
 
   @override
   void initState() {
@@ -977,7 +976,7 @@ class _RefreshableLogScrollState extends State<_RefreshableLogScroll> {
   }
 
   @override
-  void didUpdateWidget(_RefreshableLogScroll oldWidget) {
+  void didUpdateWidget(_LogScroll oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_controller.hasClients) return;
     if (widget.follow ?? _atEnd) _jumpToEndAfterLayout();
@@ -1006,6 +1005,8 @@ class _RefreshableLogScrollState extends State<_RefreshableLogScroll> {
   void _jumpToEndAfterLayout() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controller.hasClients) return;
+      // A jump would take the sheet out of the reader's hand.
+      if (_controller.isPulling) return;
       _controller.jumpTo(_controller.position.maxScrollExtent);
     });
   }
@@ -1018,17 +1019,13 @@ class _RefreshableLogScrollState extends State<_RefreshableLogScroll> {
 
   @override
   Widget build(BuildContext context) {
-    // Default colours, as on the dashboard.
-    return RefreshIndicator(
-      onRefresh: widget.onRefresh,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: SingleChildScrollView(
-          controller: _controller,
-          // Pullable even when the log is shorter than the sheet.
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: widget.child,
-        ),
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: SingleChildScrollView(
+        controller: _controller,
+        // The sheet can be pulled down by a log that needs no scrolling too.
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: widget.child,
       ),
     );
   }

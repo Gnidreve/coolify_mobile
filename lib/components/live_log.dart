@@ -3,27 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../design/cool_sheet.dart';
 import '../design/coolify_tokens.dart';
 
 /// The full-screen sheet every log opens in.
 Future<void> showLogSheet(BuildContext context, WidgetBuilder builder) {
   final t = CoolifyTokens.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    // The log fills the sheet to its edges, so the sheet is its card. A card
-    // gets part of its grey from its shadow, which shines through.
-    backgroundColor: [
-      for (final shadow in t.cardShadow) shadow.color,
-      t.cardBg,
-    ].fold<Color>(t.canvas, (below, color) => Color.alphaBlend(color, below)),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-    ),
-    builder: (context) => FractionallySizedBox(
-      heightFactor: 1,
-      child: SafeArea(top: false, child: builder(context)),
+  return Navigator.of(context).push(
+    CoolSheetRoute(
+      // The log fills the sheet to its edges, so the sheet is its card. A
+      // card gets part of its grey from its shadow, which shines through.
+      color: [
+        for (final shadow in t.cardShadow) shadow.color,
+        t.cardBg,
+      ].fold<Color>(t.canvas, (below, color) => Color.alphaBlend(color, below)),
+      builder: builder,
     ),
   );
 }
