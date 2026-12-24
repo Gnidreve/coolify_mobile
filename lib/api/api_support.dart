@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 
-import 'package:coolify_api/api.dart';
+import 'generated/api.dart';
 import 'package:http/http.dart' as http;
 
 typedef JsonMap = Map<String, dynamic>;

@@ -79,15 +79,15 @@ class CoolifyServer {
 
   final CoolifyVersion version;
 
-  /// The first version the SDK works with.
+  /// The first version the app works with.
   static final oldest = CoolifyVersion.parse(knownReleases.first);
 
-  /// The last version the SDK knows.
+  /// The last version the app knows.
   static final newest = CoolifyVersion.parse(knownReleases.last);
 
   bool get isTooOld => version < oldest;
 
-  /// The SDK then treats it like [newest].
+  /// The app then treats it like [newest].
   bool get isNewerThanKnown => version > newest;
 
   /// Whether the server has an endpoint, such as `GET` and
@@ -184,14 +184,25 @@ class UnsupportedByServerException implements Exception {
 }
 
 enum CoolifyConnectProblem {
-  unreachable,
-  invalidToken,
+  unreachable('Connection failed'),
+  invalidToken('Invalid API token'),
 
   /// The token may not read, or the API is turned off.
-  forbidden,
-  notCoolify,
-  tooOld,
+  forbidden('No access to the API'),
+  notCoolify('No Coolify found'),
+  tooOld('Coolify is too old');
+
+  const CoolifyConnectProblem(this.title);
+
+  final String title;
 }
+
+/// The headline for a failed connection to the instance.
+String connectErrorTitle(Object error) =>
+    (error is CoolifyConnectException
+            ? error.problem
+            : CoolifyConnectProblem.unreachable)
+        .title;
 
 /// Why there is no connection to a Coolify server.
 class CoolifyConnectException implements Exception {

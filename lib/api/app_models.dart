@@ -1,4 +1,4 @@
-import 'package:coolify_api/api.dart';
+import 'generated/api.dart';
 
 import 'api_support.dart';
 

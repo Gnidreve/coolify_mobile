@@ -2,7 +2,7 @@
 """Fails when the tests cover fewer lines than wanted, like `--coverage --min`
 of Pest.
 
-    flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$'
+    flutter test --coverage --coverage-package '^coolify_mobile$'
     python3 tool/check_coverage.py --min 100
 
 Files that no test loads are missing from Flutter's report, which makes its
@@ -14,8 +14,9 @@ import pathlib
 import re
 import sys
 
-# The app and the SDK. The generated client in packages/coolify_api is not ours.
-SOURCES = ["lib", "packages/coolify_sdk/lib"]
+SOURCE = "lib"
+# The client that tool/generate_api.sh makes is not ours to test.
+GENERATED = "lib/api/generated/"
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--min", type=float, default=0, help="percent of lines")
@@ -52,7 +53,11 @@ def const_constructors(name):
 for name, lines in files.items():
     for number in const_constructors(name):
         lines.pop(number, None)
-files = {name: lines for name, lines in files.items() if lines}
+files = {
+    name: lines
+    for name, lines in files.items()
+    if lines and not name.startswith(GENERATED)
+}
 if not files:
     sys.exit(f"{args.file} has no covered files.")
 
@@ -77,9 +82,10 @@ for name, lines in worst[: args.worst]:
 # A file without a function, constructor or getter body has nothing to run.
 unseen = [
     str(path)
-    for source in SOURCES
-    for path in sorted(pathlib.Path(source).rglob("*.dart"))
-    if str(path) not in files and re.search(r"\)\s*(async\s*)?(\{|=>)", path.read_text())
+    for path in sorted(pathlib.Path(SOURCE).rglob("*.dart"))
+    if str(path) not in files
+    and not str(path).startswith(GENERATED)
+    and re.search(r"\)\s*(async\s*)?(\{|=>)", path.read_text())
 ]
 if unseen:
     print("Loaded by no test:", *unseen, sep="\n  ")

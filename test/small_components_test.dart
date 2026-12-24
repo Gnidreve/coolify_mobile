@@ -13,7 +13,6 @@ import 'package:coolify_mobile/core/services/credentials_service.dart';
 import 'package:coolify_mobile/core/services/favicon_service.dart';
 import 'package:coolify_mobile/core/services/service_logo_service.dart';
 import 'package:coolify_mobile/core/utils/compose_domains.dart';
-import 'package:coolify_mobile/core/utils/connect_error.dart';
 import 'package:coolify_mobile/core/utils/draft.dart';
 import 'package:coolify_mobile/core/utils/draft_editor.dart';
 import 'package:coolify_mobile/design/cool_toc.dart';

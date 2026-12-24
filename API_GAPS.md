@@ -85,7 +85,7 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 
 The tests check every request against the published spec. What it gets wrong is listed for them in `test/support/api_spec_gaps.dart`, and `test/api_contract_test.dart` fails when Coolify has closed one.
 
-The API can do this, but `openapi.json` does not say so. The generated client in `packages/coolify_api` cannot be used there, so `packages/coolify_sdk/lib/src/coolify_api.dart` sends or reads the request by hand.
+The API can do this, but `openapi.json` does not say so. The generated client in `lib/api/generated` cannot be used there, so `lib/api/coolify_api.dart` sends or reads the request by hand.
 
 | Endpoint | Missing in the spec |
 |---|---|

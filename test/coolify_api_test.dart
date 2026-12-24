@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
-import 'package:coolify_sdk/src/api_changes.g.dart';
+import 'package:coolify_mobile/api/api_changes.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

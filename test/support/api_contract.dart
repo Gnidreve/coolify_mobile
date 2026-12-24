@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
-import 'package:coolify_sdk/src/api_changes.g.dart';
+import 'package:coolify_mobile/api/api_changes.g.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_spec_gaps.dart';
@@ -50,7 +50,7 @@ class ApiContract {
 
   static final Map<String, ApiContract> _releases = {};
 
-  /// The spec of a release the SDK knows; [loadReleases] must have run.
+  /// The spec of a release the app knows; [loadReleases] must have run.
   static ApiContract release(String version) =>
       _releases[version] ??= ApiContract(
         _decode(File('tool/.cache/openapi-v$version.json').readAsStringSync()),
@@ -76,7 +76,7 @@ class ApiContract {
 
   static final Set<String> _checkedEverywhere = {};
 
-  /// Every release must either take [request], or the SDK must know that it
+  /// Every release must either take [request], or the app must know that it
   /// does not and hold it back.
   void checkReleases(http.Request request) {
     final path = request.url.path.replaceFirst(RegExp('^/api/v1'), '');

@@ -54,7 +54,7 @@ class CoolifyConnection {
 
     // A login with other credentials gets a new client; requests still
     // running on the old one finish on their own.
-    final key = '$baseUrl\n$apiToken';
+    final key = _keyOf(baseUrl, apiToken);
     if (_connecting case final connecting? when _apiKey == key) {
       return connecting;
     }
@@ -74,6 +74,26 @@ class CoolifyConnection {
       rethrow;
     }
   }
+
+  /// Connects with new credentials and saves them. Those that do not connect
+  /// are not saved. The client is kept, so the first page does not have to
+  /// connect again.
+  Future<void> login({
+    required String baseUrl,
+    required String apiToken,
+  }) async {
+    final api = await CoolifyApi.connect(
+      baseUrl: baseUrl,
+      apiToken: apiToken,
+      httpClient: _httpClientFactory(),
+    );
+    await _credentials?.setCredentials(baseUrl: baseUrl, apiToken: apiToken);
+    _apiKey = _keyOf(baseUrl, apiToken);
+    _connecting = Future.value(_api = api);
+  }
+
+  static String _keyOf(String baseUrl, String apiToken) =>
+      '$baseUrl\n$apiToken';
 
   /// Looks whether the instance was updated since. Without an answer the known
   /// version stays; the pages say themselves what does not load.

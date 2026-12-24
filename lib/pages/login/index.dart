@@ -4,7 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../../api/coolify_api.dart';
-import '../../core/utils/connect_error.dart';
+import '../../components/coolify_scope.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/credentials_service.dart';
 import '../../design/coolify_tokens.dart';
@@ -63,14 +63,7 @@ class _LoginPageState extends State<LoginPage> {
       }
       final baseUrl = normalizeBaseUrl(uri.toString())!;
 
-      // Only what connects is saved.
-      final api = await CoolifyApi.connect(baseUrl: baseUrl, apiToken: token);
-      api.client.client.close();
-
-      await CredentialsService.instance.setCredentials(
-        baseUrl: baseUrl,
-        apiToken: token,
-      );
+      await CoolifyScope.of(context).login(baseUrl: baseUrl, apiToken: token);
 
       widget.onLoginSuccess();
     } on FormatException {

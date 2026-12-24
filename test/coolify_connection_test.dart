@@ -87,7 +87,32 @@ void main() {
       final after = await connection.client();
 
       expect(identical(before, after), isFalse);
-      expect(after.baseUrl, 'https://other.test');
+      expect(after.client.basePath, startsWith('https://other.test/'));
+    });
+
+    test('a login is saved and its client kept', () async {
+      var asked = 0;
+      version = () {
+        asked++;
+        return http.Response('4.7.12', 200);
+      };
+      final connection = connect();
+      await connection.login(baseUrl: 'https://new.test', apiToken: 'new');
+      final api = await connection.client();
+      expect(api.client.basePath, startsWith('https://new.test/'));
+      expect(await CredentialsService.instance.getApiToken(), 'new');
+      expect(asked, 1);
+    });
+
+    test('a login that does not connect changes nothing', () async {
+      final connection = connect();
+      final before = await connection.client();
+      version = () => http.Response('no', 401);
+      await expectLater(
+        connection.login(baseUrl: 'https://new.test', apiToken: 'wrong'),
+        throwsA(isA<CoolifyConnectException>()),
+      );
+      expect(await connection.client(), same(before));
     });
 
     test('without credentials there is no client', () async {

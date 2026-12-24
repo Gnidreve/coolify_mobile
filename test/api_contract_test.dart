@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:coolify_sdk/src/api_changes.g.dart';
+import 'package:coolify_mobile/api/api_changes.g.dart';
 
 import 'support/api_contract.dart';
 import 'support/api_spec_gaps.dart';
@@ -32,15 +32,10 @@ void main() {
 
   test('Coolify has every endpoint of the generated client the app calls', () {
     final fields = {
-      for (final match
-          in RegExp(
-            r'^    (\w+) = (\w+Api)\(client\);',
-            multiLine: true,
-          ).allMatches(
-            File(
-              'packages/coolify_sdk/lib/src/coolify_api.dart',
-            ).readAsStringSync(),
-          ))
+      for (final match in RegExp(
+        r'^    (\w+) = (\w+Api)\(client\);',
+        multiLine: true,
+      ).allMatches(File('lib/api/coolify_api.dart').readAsStringSync()))
         match[1]!: match[2]!,
     };
     expect(fields, isNotEmpty);
@@ -52,7 +47,7 @@ void main() {
       r"'(GET|POST|PUT|PATCH|DELETE)'",
       dotAll: true,
     );
-    for (final file in _dartFiles('packages/coolify_api/lib/api')) {
+    for (final file in _dartFiles('lib/api/generated/api')) {
       final source = file.readAsStringSync();
       final name = RegExp(r'^class (\w+)', multiLine: true).firstMatch(source);
       for (final match in method.allMatches(source)) {
@@ -63,11 +58,12 @@ void main() {
     final call = RegExp('\\b(${fields.keys.join('|')})\\s*\\.\\s*(\\w+)');
     final used = {
       for (final file in _dartFiles('lib'))
-        for (final match in call.allMatches(file.readAsStringSync()))
-          ?endpoints[(
-            fields[match[1]]!,
-            match[2]!.replaceFirst('WithHttpInfo', ''),
-          )],
+        if (!file.path.startsWith('lib/api/generated/'))
+          for (final match in call.allMatches(file.readAsStringSync()))
+            ?endpoints[(
+              fields[match[1]]!,
+              match[2]!.replaceFirst('WithHttpInfo', ''),
+            )],
     };
     expect(used.length, greaterThan(50), reason: 'The search found too little');
 
@@ -77,7 +73,7 @@ void main() {
     };
     expect(used.difference(known), isEmpty);
 
-    // In every release as well, or the SDK knows since when.
+    // In every release as well, or the app knows since when.
     for (final version in knownReleases) {
       final server = CoolifyServer(CoolifyVersion.parse(version));
       final there = {

@@ -81,10 +81,6 @@ void main() {
     await settleRequests(tester);
   }
 
-  /// The login page makes its own client.
-  Future<void> withInstance(Future<void> Function() body) =>
-      http.runWithClient(body, () => coolify.httpClient);
-
   Future<void> openMenu(WidgetTester tester) async {
     tester.state<ScaffoldState>(find.byType(Scaffold).first).openEndDrawer();
     await tester.pumpAndSettle();
@@ -115,13 +111,11 @@ void main() {
 
     testWidgets('saves nothing that does not connect', (tester) async {
       coolify.on('GET /version', (_) => http.Response('no', 401));
-      await withInstance(() async {
-        await start(tester, saved: {});
-        await tester.enterText(inputOf('base_url'), 'https://coolify.test');
-        await tester.enterText(inputOf('api_token'), 'wrong');
-        await tester.tap(find.text('Connect'));
-        await settleRequests(tester);
-      });
+      await start(tester, saved: {});
+      await tester.enterText(inputOf('base_url'), 'https://coolify.test');
+      await tester.enterText(inputOf('api_token'), 'wrong');
+      await tester.tap(find.text('Connect'));
+      await settleRequests(tester);
       expect(find.text('Invalid API token'), findsOneWidget);
       expect(find.byType(LoginPage), findsOneWidget);
       expect(await CredentialsService.instance.getApiToken(), isNull);
@@ -135,12 +129,10 @@ void main() {
         fileInput:
             'COOLIFY_BASE_URL=https://coolify.test/\nCOOLIFY_AUTH_TOKEN=token',
       );
-      await withInstance(() async {
-        await start(tester, saved: {});
-        await tester.tap(find.text('Connect'));
-        await settleRequests(tester);
-        await settleRequests(tester);
-      });
+      await start(tester, saved: {});
+      await tester.tap(find.text('Connect'));
+      await settleRequests(tester);
+      await settleRequests(tester);
       expect(find.byType(DashboardPage), findsOneWidget);
       expect(
         await CredentialsService.instance.getBaseUrl(),

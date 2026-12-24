@@ -27,10 +27,10 @@ You need the Flutter SDK `^3.11.0` and a Coolify instance (4.4.0 or newer) with 
 
 ## Tests cover every line
 
-Line coverage of the app (`lib`) and the SDK (`packages/coolify_sdk/lib`) is 100 % and stays there. CI and the release both fail below it, and also when no test loads a file at all.
+Line coverage is 100 % and stays there. CI and the release both fail below it, and also when no test loads a file at all.
 
 ```bash
-flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$' && python3 tool/check_coverage.py --min 100
+flutter test --coverage --coverage-package '^coolify_mobile$' && python3 tool/check_coverage.py --min 100
 ```
 
 - New code comes with its tests in the same commit. Never lower `--min`.
@@ -38,14 +38,16 @@ flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$' && python3 t
 - Test what the user sees or what is sent to Coolify. A test that only runs a line and checks nothing does not count, even though the number cannot tell.
 - `// coverage:ignore-line` is for a line that cannot run in a test, such as `exit(0)`, or that the compiler wants but nothing reaches. Say why in a comment beside it.
 - `const` constructors are not counted. They have no body, and Flutter reports them differently from run to run.
-- The generated client in `packages/coolify_api` is not counted.
+- The generated client in `lib/api/generated` is not counted.
 
 ## Architecture
 
 ```
 lib/
 ├── api/                         # CoolifyApi facade + helpers around the generated client
+│   ├── generated/              # Made by tool/generate_api.sh, never edited by hand
 │   ├── coolify_api.dart        # Entry point: CoolifyApi (wires auth, timeout, base URL)
+│   ├── coolify_server.dart     # Version of the server and what it can do
 │   ├── api_support.dart        # Error messages, JSON helpers, requestFromMap
 │   └── app_models.dart         # Display helpers on generated models, DatabaseResource
 ├── app/
@@ -79,7 +81,7 @@ lib/
 ### API client
 
 The Coolify API client is **generated** from the OpenAPI spec in `openapi.yaml`
-(`packages/coolify_api`, committed). `packages/coolify_sdk` wires it to one instance:
+(`lib/api/generated`, committed). `CoolifyApi` wires it to one instance:
 
 ```dart
 final coolify = await CoolifyApi.connect(baseUrl: '...', apiToken: '...');
@@ -88,7 +90,7 @@ await coolify.projects.getEnvironments(projectUuid);
 await coolify.applications.startApplicationByUuid(uuid);
 ```
 
-The SDK asks the server for its version when it connects and adapts to it: the app hides what that
+`CoolifyApi` asks the server for its version when it connects and adapts to it: the app hides what that
 version does not have, and a request it would not understand is not sent. The table behind that is
 generated too. **When Coolify has a new release**, run this and the tests, which check every request
 of the app against the spec of every known release:
@@ -98,7 +100,7 @@ python3 tool/update_api_versions.py
 flutter test
 
 # With line coverage; CI fails below 100 %
-flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$' && python3 tool/check_coverage.py --min 100
+flutter test --coverage --coverage-package '^coolify_mobile$' && python3 tool/check_coverage.py --min 100
 ```
 
 To bring the video in the README up to date after a change to the design (see [tool/promo/video](tool/promo/video/README.md)):

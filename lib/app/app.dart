@@ -7,7 +7,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../components/coolify_scope.dart';
-import '../core/utils/connect_error.dart';
 import '../core/services/app_shell_service.dart';
 import '../core/services/app_toast.dart';
 import '../core/services/fcm_client_service.dart';

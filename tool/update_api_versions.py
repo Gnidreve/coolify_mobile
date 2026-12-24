@@ -2,7 +2,7 @@
 """Writes what changed in Coolify's API from release to release.
 
 Reads the published openapi.json of every release since OLDEST and writes
-packages/coolify_sdk/lib/src/api_changes.g.dart, which the SDK uses to adapt
+lib/api/api_changes.g.dart, which the app uses to adapt
 to the server. Run it when Coolify has a new release.
 
 --check only tells whether there is one that the file does not know.
@@ -23,7 +23,7 @@ OLDEST = (4, 4, 0)
 REPO = 'coollabsio/coolify'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = ROOT / 'tool/.cache'
-OUT = ROOT / 'packages/coolify_sdk/lib/src/api_changes.g.dart'
+OUT = ROOT / 'lib/api/api_changes.g.dart'
 METHODS = ('get', 'post', 'put', 'patch', 'delete')
 
 # Coolify took these before the spec had them; checked in its source.
@@ -144,7 +144,7 @@ def main():
 
     lines = ['// Written by tool/update_api_versions.py from the openapi.json of each release.',
              '// Do not edit by hand.', '',
-             '/// Every Coolify release the SDK knows, oldest first.',
+             '/// Every Coolify release the app knows, oldest first.',
              'const knownReleases = <String>[']
     lines += [f"  '{t[1:]}'," for t in tags] + ['];', '']
     lines += ['/// Endpoints that not every known release has: the first release with it and',

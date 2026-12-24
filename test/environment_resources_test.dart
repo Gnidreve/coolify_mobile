@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:coolify_api/api.dart';
+import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/core/services/favicon_service.dart';
 import 'package:coolify_mobile/core/services/service_logo_service.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';

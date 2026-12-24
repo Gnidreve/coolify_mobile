@@ -1,7 +1,7 @@
 // Written by tool/update_api_versions.py from the openapi.json of each release.
 // Do not edit by hand.
 
-/// Every Coolify release the SDK knows, oldest first.
+/// Every Coolify release the app knows, oldest first.
 const knownReleases = <String>[
   '4.4.0',
   '4.4.1',
