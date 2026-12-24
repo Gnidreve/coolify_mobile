@@ -409,8 +409,8 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Paste it below as the device token of the Coolify server, save, '
-            'then send a test message.',
+            'Paste it as the device token of the Firebase channel, save, then '
+            'send a test message.',
             style: theme.textTheme.muted,
           ),
         ],

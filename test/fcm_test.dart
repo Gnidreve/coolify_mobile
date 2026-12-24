@@ -5,7 +5,7 @@ import 'package:coolify_mobile/core/services/fcm_client_config.dart';
 import 'package:coolify_mobile/app/push_navigation.dart';
 import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/push_target.dart';
-import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
+import 'package:coolify_mobile/pages/app_settings/fcm_device_section.dart';
 import 'package:coolify_mobile/components/unsaved_changes.dart';
 import 'package:file_picker/file_picker.dart';
 // The package offers no other way to stand in for the system's picker.

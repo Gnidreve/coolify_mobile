@@ -9,11 +9,10 @@ import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
 import '../../core/services/app_shell_service.dart';
 import '../../components/coolify_scope.dart';
-import '../../core/services/fcm_client_service.dart';
-import 'fcm_device_section.dart';
 import 'notification_channel_ui.dart';
 import '../../components/choice_field.dart';
 import '../../components/draft_save.dart';
+import '../../components/unsaved_changes.dart';
 import '../../core/utils/draft.dart';
 import '../../core/utils/draft_editor.dart';
 
@@ -87,35 +86,46 @@ class NotificationChannelPage extends StatelessWidget {
   }
 }
 
-/// Firebase has two halves: this device receives the messages, the Coolify
-/// server sends them. They are configured separately, the device first, since
-/// its token goes into the server settings.
+/// Firebase has two halves: this device receives the messages, which is set
+/// up in the settings of the app, and the Coolify server sends them, set up
+/// here.
 class _FcmChannelBody extends StatelessWidget {
   const _FcmChannelBody();
+
+  Future<void> _openAppSettings(BuildContext context) async {
+    if (!await UnsavedChanges.confirmLeave(context) || !context.mounted) return;
+    AppShellService.instance.setActiveItem(AppSidebarItem.appSettings);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
 
   @override
   Widget build(BuildContext context) {
     return NotificationChannelEditor(
       channel: NotificationChannel.fcm,
       above: [
-        CoolPageTitle(title: NotificationChannel.fcm.label),
-        const SizedBox(height: 24),
-        const CoolPageTitle.section(
-          title: 'This device',
+        CoolPageTitle(
+          title: NotificationChannel.fcm.label,
           summary:
-              'Receive Coolify\'s messages here. Set this up first, the '
-              'token below goes into the server settings.',
+              'What Coolify sends and where. Needs a Coolify version with '
+              'Firebase support.',
+        ),
+        const SizedBox(height: 20),
+        CoolCard(
+          flush: true,
+          child: CoolListRow(
+            leading: const CoolNavTile(icon: LucideIcons.smartphone),
+            title: 'This device',
+            subtitle: 'Get the device token in the app settings.',
+            trailing: Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: CoolifyTokens.of(context).fgFaint,
+            ),
+            showDivider: false,
+            onTap: () => _openAppSettings(context),
+          ),
         ),
         const SizedBox(height: 16),
-        FcmDeviceSection(service: FcmClientService.instance),
-        const SizedBox(height: 28),
-        const CoolPageTitle.section(
-          title: 'Coolify server',
-          summary:
-              'What the server sends and where. Needs a Coolify version '
-              'with Firebase support.',
-        ),
-        const SizedBox(height: 8),
       ],
     );
   }

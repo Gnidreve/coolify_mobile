@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
+import 'package:coolify_mobile/pages/app_settings/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -258,7 +259,9 @@ void main() {
       expect(find.text('Save changes'), findsNothing);
     });
 
-    testWidgets('Firebase has a device half and a server half', (tester) async {
+    testWidgets('Firebase shows the server half and leads to the device half', (
+      tester,
+    ) async {
       final coolify = FakeCoolify({
         'GET /notifications/*': (_) => FakeCoolify.json({
           'id': 1,
@@ -289,7 +292,7 @@ void main() {
         'GET /api/v1/notifications/fcm',
       ]);
       expect(find.text('This device'), findsOneWidget);
-      expect(find.text('Coolify server'), findsOneWidget);
+      expect(find.byType(FcmDeviceSection), findsNothing);
       expect(find.text('Device token'), findsWidgets);
       expect(find.textContaining('Delete'), findsNothing);
     });

@@ -32,7 +32,7 @@ import 'package:coolify_mobile/pages/projects/environment_resources_page.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/keys_tokens/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
-import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
+import 'package:coolify_mobile/pages/app_settings/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
 import 'package:coolify_mobile/pages/projects/deployment_log_sheet.dart';
@@ -491,7 +491,7 @@ void main() {
 
   testWidgets('app settings light', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
-    await _shoot(tester, 'app_settings_light', () => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), dark: false);
+    await _shoot(tester, 'app_settings_light', () => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), dark: false, height: 1250);
   });
   testWidgets('login dark', (tester) async {
     dotenv.testLoad(fileInput: '');

@@ -8,6 +8,7 @@ import 'package:coolify_mobile/core/services/credentials_service.dart';
 import 'package:coolify_mobile/core/services/fcm_client_service.dart';
 import 'package:coolify_mobile/core/services/preferences_service.dart';
 import 'package:coolify_mobile/core/services/update_service.dart';
+import 'package:coolify_mobile/pages/app_settings/index.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
 import 'package:coolify_mobile/pages/home/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
@@ -363,6 +364,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Could not open'), findsOneWidget);
       await dropToasts(tester);
+    });
+
+    testWidgets('of the app and the Firebase channel lead to each other', (
+      tester,
+    ) async {
+      await start(tester);
+      await openPage(tester, AppSidebarItem.appSettings);
+      await tester.ensureVisible(find.text('Firebase channel'));
+      await tester.tap(find.text('Firebase channel'));
+      await settleRequests(tester);
+      expect(find.byType(NotificationChannelPage), findsOneWidget);
+
+      AppShellService.instance.setActiveItem(AppSidebarItem.dashboard);
+      await tester.tap(find.text('This device'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationChannelPage), findsNothing);
+      expect(find.byType(AppSettingsPage), findsOneWidget);
     });
 
     testWidgets('log out only after asking', (tester) async {
