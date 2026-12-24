@@ -1,4 +1,5 @@
 import 'package:coolify_mobile/core/services/preferences_service.dart';
+import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/settings/index.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
@@ -48,10 +49,16 @@ void main() {
       ('Dark', ThemeMode.dark),
       ('System', ThemeMode.system),
     ]) {
-      await tester.tap(find.byType(ShadSelect<ThemeMode>));
+      await tester.tap(find.text(label));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<CoolSegmented<ThemeMode>>(
+              find.byType(CoolSegmented<ThemeMode>),
+            )
+            .value,
+        mode,
+      );
       expect(chosen.last, mode);
       expect(PreferencesService.instance.getThemeMode(), mode);
     }

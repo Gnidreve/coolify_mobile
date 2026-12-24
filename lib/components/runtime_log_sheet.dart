@@ -71,51 +71,46 @@ class _RuntimeLogSheetState extends State<RuntimeLogSheet> with LiveLog {
     final lines = _lines;
     final error = logError;
     final empty = lines == null || lines.isEmpty;
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: CoolLogView(
-        title: widget.title,
-        // Before there is a log, its place says what is wrong.
-        titleWidget: empty
-            ? Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)
-            : logTitle('${widget.title} · ${lines.length} lines'),
-        loading: lines == null && error == null,
-        emptyText: error == null
-            ? 'No logs available.'
-            : apiErrorMessage(error),
-        lines: [
-          for (final line in lines ?? const <RuntimeLogLine>[])
-            CoolLogLine(
-              line.text,
-              time: formatLogTime(line.timestamp),
-              tone: switch (line.level) {
-                LogLevel.error => CoolLogTone.error,
-                LogLevel.warning => CoolLogTone.warning,
-                LogLevel.debug => CoolLogTone.faint,
-                LogLevel.info => CoolLogTone.normal,
-              },
-            ),
-        ],
-        expand: true,
-        startAtEnd: true,
-        follow: follow,
-        onFollowChanged: onLogScrolled,
-        onRefresh: loadLog,
-        actions: [
-          ShadButton.ghost(
-            size: ShadButtonSize.sm,
-            enabled: !empty,
-            onPressed: empty ? null : _copy,
-            child: const Icon(LucideIcons.copy, size: 15),
+    return CoolLogView(
+      title: widget.title,
+      // Before there is a log, its place says what is wrong.
+      titleWidget: empty
+          ? Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : logTitle('${widget.title} · ${lines.length} lines'),
+      loading: lines == null && error == null,
+      emptyText: error == null ? 'No logs available.' : apiErrorMessage(error),
+      lines: [
+        for (final line in lines ?? const <RuntimeLogLine>[])
+          CoolLogLine(
+            line.text,
+            time: formatLogTime(line.timestamp),
+            tone: switch (line.level) {
+              LogLevel.error => CoolLogTone.error,
+              LogLevel.warning => CoolLogTone.warning,
+              LogLevel.debug => CoolLogTone.faint,
+              LogLevel.info => CoolLogTone.normal,
+            },
           ),
-          followButton(),
-          ShadButton.ghost(
-            size: ShadButtonSize.sm,
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Icon(LucideIcons.x, size: 16),
-          ),
-        ],
-      ),
+      ],
+      expand: true,
+      startAtEnd: true,
+      follow: follow,
+      onFollowChanged: onLogScrolled,
+      onRefresh: loadLog,
+      actions: [
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
+          enabled: !empty,
+          onPressed: empty ? null : _copy,
+          child: const Icon(LucideIcons.copy, size: 15),
+        ),
+        followButton(),
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Icon(LucideIcons.x, size: 16),
+        ),
+      ],
     );
   }
 }

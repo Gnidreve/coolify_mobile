@@ -94,25 +94,24 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 20),
         CoolCard(
           title: 'Appearance',
-          child: _LabeledSelect<ThemeMode>(
-            label: 'Theme',
-            value: _themeMode,
-            options: const [
-              ShadOption(value: ThemeMode.system, child: Text('System')),
-              ShadOption(value: ThemeMode.light, child: Text('Light')),
-              ShadOption(value: ThemeMode.dark, child: Text('Dark')),
+          child: Row(
+            children: [
+              const Expanded(child: CoolFieldLabel('Theme')),
+              CoolSegmented<ThemeMode>(
+                label: 'Theme',
+                value: _themeMode,
+                options: const {
+                  ThemeMode.system: 'System',
+                  ThemeMode.light: 'Light',
+                  ThemeMode.dark: 'Dark',
+                },
+                onChanged: (mode) {
+                  widget.onThemeModeChanged(mode);
+                  PreferencesService.instance.setThemeMode(mode);
+                  setState(() {});
+                },
+              ),
             ],
-            onChanged: (mode) {
-              if (mode == null) return;
-              widget.onThemeModeChanged(mode);
-              PreferencesService.instance.setThemeMode(mode);
-              setState(() {});
-            },
-            selectedOptionBuilder: (context, value) => Text(switch (value) {
-              ThemeMode.light => 'Light',
-              ThemeMode.dark => 'Dark',
-              ThemeMode.system => 'System',
-            }),
           ),
         ),
         const SizedBox(height: 16),
@@ -156,42 +155,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 isLast: true,
               ),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LabeledSelect<T> extends StatelessWidget {
-  const _LabeledSelect({
-    required this.label,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-    required this.selectedOptionBuilder,
-  });
-
-  final String label;
-  final T value;
-  final List<ShadOption<T>> options;
-  final ValueChanged<T?> onChanged;
-  final Widget Function(BuildContext, T) selectedOptionBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CoolFieldLabel(label),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: ShadSelect<T>(
-            initialValue: value,
-            onChanged: onChanged,
-            options: options,
-            selectedOptionBuilder: selectedOptionBuilder,
           ),
         ),
       ],

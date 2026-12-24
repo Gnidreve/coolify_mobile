@@ -117,69 +117,66 @@ class _DeploymentLogSheetState extends State<DeploymentLogSheet> with LiveLog {
   @override
   Widget build(BuildContext context) {
     final log = _log;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      child: CoolLogView(
-        title: 'Logs · ${log.lines.length} lines',
-        titleWidget: logTitle('Logs · ${log.lines.length} lines'),
-        follow: follow,
-        onFollowChanged: onLogScrolled,
-        lines: coolLogLines(log.lines),
-        expand: true,
-        startAtEnd: widget.initial.running,
-        onRefresh: _refresh,
-        emptyText: log.hiddenCount > 0
-            ? 'Only debug lines so far.'
-            : 'No logs available.',
-        actions: [
-          // Icon only, so title and buttons fit a narrow phone; on, it
-          // is filled.
-          if (log.hiddenCount > 0 || _showDebug)
-            Tooltip(
-              message: _showDebug ? 'Hide debug lines' : 'Show debug lines',
-              child: _showDebug
-                  ? ShadButton.secondary(
-                      size: ShadButtonSize.sm,
-                      onPressed: () => setState(() => _showDebug = false),
-                      child: const Icon(LucideIcons.bug, size: 15),
-                    )
-                  : ShadButton.ghost(
-                      size: ShadButtonSize.sm,
-                      onPressed: () => setState(() => _showDebug = true),
-                      child: const Icon(LucideIcons.bug, size: 15),
-                    ),
-            ),
-          ShadButton.ghost(
-            size: ShadButtonSize.sm,
-            enabled: log.lines.isNotEmpty,
-            onPressed: log.lines.isEmpty ? null : () => _copy(log),
-            child: const Icon(LucideIcons.copy, size: 15),
-          ),
-          // A running log refreshes itself, so the button follows it instead.
-          if (live)
-            followButton()
-          else
-            _refreshing
-                ? const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+    return CoolLogView(
+      title: 'Logs · ${log.lines.length} lines',
+      titleWidget: logTitle('Logs · ${log.lines.length} lines'),
+      follow: follow,
+      onFollowChanged: onLogScrolled,
+      lines: coolLogLines(log.lines),
+      expand: true,
+      startAtEnd: widget.initial.running,
+      onRefresh: _refresh,
+      emptyText: log.hiddenCount > 0
+          ? 'Only debug lines so far.'
+          : 'No logs available.',
+      actions: [
+        // Icon only, so title and buttons fit a narrow phone; on, it
+        // is filled.
+        if (log.hiddenCount > 0 || _showDebug)
+          Tooltip(
+            message: _showDebug ? 'Hide debug lines' : 'Show debug lines',
+            child: _showDebug
+                ? ShadButton.secondary(
+                    size: ShadButtonSize.sm,
+                    onPressed: () => setState(() => _showDebug = false),
+                    child: const Icon(LucideIcons.bug, size: 15),
                   )
                 : ShadButton.ghost(
                     size: ShadButtonSize.sm,
-                    onPressed: _refresh,
-                    child: const Icon(LucideIcons.refreshCw, size: 15),
+                    onPressed: () => setState(() => _showDebug = true),
+                    child: const Icon(LucideIcons.bug, size: 15),
                   ),
-          ShadButton.ghost(
-            size: ShadButtonSize.sm,
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Icon(LucideIcons.x, size: 16),
           ),
-        ],
-      ),
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
+          enabled: log.lines.isNotEmpty,
+          onPressed: log.lines.isEmpty ? null : () => _copy(log),
+          child: const Icon(LucideIcons.copy, size: 15),
+        ),
+        // A running log refreshes itself, so the button follows it instead.
+        if (live)
+          followButton()
+        else
+          _refreshing
+              ? const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : ShadButton.ghost(
+                  size: ShadButtonSize.sm,
+                  onPressed: _refresh,
+                  child: const Icon(LucideIcons.refreshCw, size: 15),
+                ),
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Icon(LucideIcons.x, size: 16),
+        ),
+      ],
     );
   }
 }

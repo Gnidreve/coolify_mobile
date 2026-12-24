@@ -468,25 +468,22 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
 
   void _showOutput(CronExecution execution) => showLogSheet(
     context,
-    (context) => Padding(
-      padding: const EdgeInsets.all(12),
-      child: CoolLogView(
-        title: 'Output',
-        text: execution.output ?? '',
-        expand: true,
-        emptyText: execution.output == null
-            ? 'Hidden: the API token has no read:sensitive permission.'
-            : execution.isRunning
-            ? 'Waiting for output…'
-            : 'No output was recorded for this execution.',
-        actions: [
-          ShadButton.ghost(
-            size: ShadButtonSize.sm,
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Icon(LucideIcons.x, size: 16),
-          ),
-        ],
-      ),
+    (context) => CoolLogView(
+      title: 'Output',
+      text: execution.output ?? '',
+      expand: true,
+      emptyText: execution.output == null
+          ? 'Hidden: the API token has no read:sensitive permission.'
+          : execution.isRunning
+          ? 'Waiting for output…'
+          : 'No output was recorded for this execution.',
+      actions: [
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Icon(LucideIcons.x, size: 16),
+        ),
+      ],
     ),
   );
 }

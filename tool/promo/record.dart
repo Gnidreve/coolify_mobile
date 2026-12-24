@@ -92,9 +92,7 @@ void main() {
   _scene('05-light-mode', start: AppSidebarItem.settings, (film) async {
     await film.skip(1500);
     await film.hold(500);
-    await film.tap(find.byType(ShadSelect<ThemeMode>));
-    await film.hold(500);
-    await film.tap(find.text('Light').last);
+    await film.tap(find.text('Light'));
     await film.hold(900);
     await film.tap(find.byTooltip('Menu'));
     await film.hold(900);

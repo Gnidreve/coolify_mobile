@@ -721,36 +721,33 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
 
   void _showExecution(BackupExecution execution) => showLogSheet(
     context,
-    (sheet) => Padding(
-      padding: const EdgeInsets.all(12),
-      child: CoolLogView(
-        title: execution.filename.isEmpty
-            ? 'Output'
-            : execution.filename.split('/').last,
-        text: execution.output ?? '',
-        expand: true,
-        emptyText: execution.isRunning
-            ? 'Waiting for output…'
-            : 'There is no output, or the API token has no read:sensitive '
-                  'permission.',
-        actions: [
-          if (!execution.isRunning)
-            ShadButton.ghost(
-              key: const Key('execution-delete'),
-              size: ShadButtonSize.sm,
-              onPressed: () {
-                Navigator.of(sheet).pop();
-                _deleteExecution(execution);
-              },
-              child: const Icon(LucideIcons.trash2, size: 16),
-            ),
+    (sheet) => CoolLogView(
+      title: execution.filename.isEmpty
+          ? 'Output'
+          : execution.filename.split('/').last,
+      text: execution.output ?? '',
+      expand: true,
+      emptyText: execution.isRunning
+          ? 'Waiting for output…'
+          : 'There is no output, or the API token has no read:sensitive '
+                'permission.',
+      actions: [
+        if (!execution.isRunning)
           ShadButton.ghost(
+            key: const Key('execution-delete'),
             size: ShadButtonSize.sm,
-            onPressed: () => Navigator.of(sheet).pop(),
-            child: const Icon(LucideIcons.x, size: 16),
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              _deleteExecution(execution);
+            },
+            child: const Icon(LucideIcons.trash2, size: 16),
           ),
-        ],
-      ),
+        ShadButton.ghost(
+          size: ShadButtonSize.sm,
+          onPressed: () => Navigator.of(sheet).pop(),
+          child: const Icon(LucideIcons.x, size: 16),
+        ),
+      ],
     ),
   );
 }

@@ -733,7 +733,8 @@ class CoolLogView extends StatelessWidget {
   /// Opens scrolled to the newest line, as a terminal does.
   final bool startAtEnd;
 
-  /// Fills the height it is given and scrolls inside, as in a sheet.
+  /// Fills the sheet it is in and scrolls inside. The sheet is the card then,
+  /// so the log draws none of its own.
   final bool expand;
 
   /// Off for a preview that opens something when tapped.
@@ -818,12 +819,14 @@ class CoolLogView extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: t.cardBg,
-        border: Border.all(color: t.cardBorder),
-        borderRadius: CoolifyTokens.radiusCard,
-        boxShadow: t.cardShadow,
-      ),
+      decoration: expand
+          ? null
+          : BoxDecoration(
+              color: t.cardBg,
+              border: Border.all(color: t.cardBorder),
+              borderRadius: CoolifyTokens.radiusCard,
+              boxShadow: t.cardShadow,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1290,6 +1293,81 @@ class CoolMenuOption extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A few options side by side, one of them chosen: a neutral track with the
+/// chosen one as a raised pill (DESIGN.md: segmented control).
+class CoolSegmented<T> extends StatelessWidget {
+  const CoolSegmented({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  /// Names the group for screen readers.
+  final String label;
+  final T value;
+  final Map<T, String> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: Container(
+        height: CoolifyTokens.controlHeight,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: t.controlBg,
+          borderRadius: CoolifyTokens.radiusControl,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final MapEntry(key: option, value: text) in options.entries)
+              Semantics(
+                button: true,
+                inMutuallyExclusiveGroup: true,
+                checked: option == value,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(option),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: option == value
+                          ? t.neutralButtonBg
+                          : t.neutralButtonBg.withValues(alpha: 0),
+                      border: Border.all(
+                        color: option == value
+                            ? t.neutralButtonBorder
+                            : t.neutralButtonBorder.withValues(alpha: 0),
+                      ),
+                      borderRadius: const BorderRadius.all(Radius.circular(6)),
+                    ),
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: option == value ? t.fg : t.fgDim,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

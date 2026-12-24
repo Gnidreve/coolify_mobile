@@ -331,9 +331,7 @@ void main() {
     testWidgets('change the theme', (tester) async {
       await start(tester);
       await openSettings(tester);
-      await tester.tap(find.byType(ShadSelect<ThemeMode>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Dark').last);
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(PreferencesService.instance.getThemeMode(), ThemeMode.dark);
       expect(

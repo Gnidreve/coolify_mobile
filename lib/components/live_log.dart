@@ -12,12 +12,19 @@ Future<void> showLogSheet(BuildContext context, WidgetBuilder builder) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: t.canvas,
+    // The log fills the sheet to its edges, so the sheet is its card. A card
+    // gets part of its grey from its shadow, which shines through.
+    backgroundColor: [
+      for (final shadow in t.cardShadow) shadow.color,
+      t.cardBg,
+    ].fold<Color>(t.canvas, (below, color) => Color.alphaBlend(color, below)),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
-    builder: (context) =>
-        FractionallySizedBox(heightFactor: 1, child: builder(context)),
+    builder: (context) => FractionallySizedBox(
+      heightFactor: 1,
+      child: SafeArea(top: false, child: builder(context)),
+    ),
   );
 }
 

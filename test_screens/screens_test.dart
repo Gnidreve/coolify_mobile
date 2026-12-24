@@ -35,6 +35,7 @@ import 'package:coolify_mobile/pages/login/index.dart';
 import 'package:coolify_mobile/pages/notifications/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
+import 'package:coolify_mobile/pages/projects/deployment_log_sheet.dart';
 import 'package:coolify_mobile/pages/projects/application_details_page.dart';
 import 'package:coolify_mobile/pages/projects/application_config_danger_zone_page.dart';
 import 'package:coolify_mobile/components/application_config_section_editor.dart';
@@ -482,6 +483,11 @@ void main() {
   testWidgets('settings dark', (tester) async {
     await tester.runAsync(PreferencesService.instance.init);
     await _shoot(tester, 'settings_dark', () => page(SettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})));
+  });
+
+  testWidgets('settings light', (tester) async {
+    await tester.runAsync(PreferencesService.instance.init);
+    await _shoot(tester, 'settings_light', () => page(SettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), dark: false);
   });
   testWidgets('login dark', (tester) async {
     dotenv.testLoad(fileInput: '');
@@ -1236,6 +1242,48 @@ void main() {
   }
 
   // Before the details answer: list data in the header, skeletons in the values.
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    testWidgets('deployment log $mode', (tester) async {
+      final logs = jsonEncode([
+        for (var i = 0; i < 40; i++)
+          {
+            'command': i % 5 == 3 ? 'docker exec abc123 bash -c "npm run build"' : null,
+            'output': i % 5 == 3 ? '' : 'Step $i: building the image of the shop for the server, please wait.',
+            'type': 'stdout',
+            'timestamp': '2026-12-20T10:29:06.289970Z',
+            'hidden': i % 5 == 3,
+            'order': i,
+          },
+      ]);
+      // Android's three buttons lie over the app.
+      tester.view.padding = const FakeViewPadding(top: 72, bottom: 96);
+      tester.view.viewPadding = const FakeViewPadding(top: 72, bottom: 96);
+      await _shoot(
+        tester,
+        'deployment_log_$mode',
+        () => Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDeploymentLogSheet(
+                context,
+                initial: (logs: logs, running: false),
+                refresh: () async => (logs: logs, running: false),
+                onError: (_) {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        dark: dark,
+        then: () async {
+          await tester.tap(find.text('open'));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+  }
+
   testWidgets('deployment loading dark', (tester) async {
     final never = Completer<http.Response>();
     await _shoot(
