@@ -14,6 +14,7 @@ import '../../components/private_key_picker.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../components/state_views.dart';
+import '../../components/unsaved_changes.dart';
 
 class ServersPage extends StatefulWidget {
   const ServersPage({super.key});
@@ -1018,41 +1019,44 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(),
-      body: SafeArea(
-        top: false,
-        child: _loading
-            ? LoadingStateView(title: _title)
-            : _error != null
-            ? ErrorStateView(title: _title, message: _error!, onRetry: _load)
-            : Column(
-                children: [
-                  Expanded(
-                    child: CoolTocScrollView(
-                      header: CoolPageTitle(title: _title),
-                      sections: _sections(),
+    return UnsavedChanges(
+      isDirty: () => _keyChanged || _draft.isDirty,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: AppPageHeader(),
+        body: SafeArea(
+          top: false,
+          child: _loading
+              ? LoadingStateView(title: _title)
+              : _error != null
+              ? ErrorStateView(title: _title, message: _error!, onRetry: _load)
+              : Column(
+                  children: [
+                    Expanded(
+                      child: CoolTocScrollView(
+                        header: CoolPageTitle(title: _title),
+                        sections: _sections(),
+                      ),
                     ),
-                  ),
-                  CoolSaveBar(
-                    child: ShadButton(
-                      enabled: _isDirty && !_saving,
-                      onPressed: _isDirty && !_saving ? _save : null,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Save'),
+                    CoolSaveBar(
+                      child: ShadButton(
+                        enabled: _isDirty && !_saving,
+                        onPressed: _isDirty && !_saving ? _save : null,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Save'),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+        ),
       ),
     );
   }

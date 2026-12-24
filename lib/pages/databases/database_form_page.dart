@@ -18,6 +18,7 @@ import '../../core/utils/draft.dart';
 import '../../components/state_views.dart';
 import '../../components/storages.dart';
 import '../../design/coolify_widgets.dart';
+import '../../components/unsaved_changes.dart';
 
 enum DatabaseServiceType {
   postgresql,
@@ -365,161 +366,166 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        actions: _name.isEmpty
-            ? null
-            : [
-                ResourceActionMenuButton(
-                  kind: 'database',
-                  name: _name,
-                  status: _status,
-                  run: _run,
-                  onActionCompleted: _refreshStatus,
-                ),
-                const SizedBox(width: 8),
-              ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: _loading
-            ? LoadingStateView(
-                title: _name.isEmpty ? widget.serviceType.title : _name,
-              )
-            : _error != null
-            ? ErrorStateView(
-                title: _name.isEmpty ? widget.serviceType.title : _name,
-                message: _error!,
-                onRetry: _load,
-              )
-            : Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: CoolPageTitle(title: _name)),
-                            if (_status.isNotEmpty) CoolStatus.of(_status),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        ShadTabs<String>(
-                          value: _tab,
-                          onChanged: (value) => setState(() => _tab = value),
-                          tabs: [
-                            for (final tab in _tabs)
-                              ShadTab(
-                                value: tab,
-                                content: const SizedBox.shrink(),
-                                child: CoolTabLabel(tab),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        if (_tab == 'Config') ...[
-                          SizedBox(
-                            width: double.infinity,
-                            child: ShadSelect<_DatabaseSection>(
-                              key: const Key('database-section'),
-                              initialValue: _section,
-                              onChanged: (value) {
-                                if (value == null) return;
-                                setState(() => _section = value);
-                              },
-                              options: [
-                                for (final section in _DatabaseSection.values)
-                                  if (section != _DatabaseSection.backups ||
-                                      widget.serviceType.hasBackups)
-                                    ShadOption(
-                                      value: section,
-                                      child: Text(section.title),
-                                    ),
-                              ],
-                              selectedOptionBuilder: (context, value) =>
-                                  Text(value.title),
-                            ),
+    return UnsavedChanges(
+      isDirty: () => _draft.isDirty,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: AppPageHeader(
+          actions: _name.isEmpty
+              ? null
+              : [
+                  ResourceActionMenuButton(
+                    kind: 'database',
+                    name: _name,
+                    status: _status,
+                    run: _run,
+                    onActionCompleted: _refreshStatus,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: _loading
+              ? LoadingStateView(
+                  title: _name.isEmpty ? widget.serviceType.title : _name,
+                )
+              : _error != null
+              ? ErrorStateView(
+                  title: _name.isEmpty ? widget.serviceType.title : _name,
+                  message: _error!,
+                  onRetry: _load,
+                )
+              : Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: CoolPageTitle(title: _name)),
+                              if (_status.isNotEmpty) CoolStatus.of(_status),
+                            ],
                           ),
                           const SizedBox(height: 16),
-                        ],
-                        if (_tab == 'Logs')
-                          RuntimeLogsSection(
-                            owner: (
-                              kind: OwnerKind.database,
-                              uuid: widget.databaseUuid,
-                            ),
-                          )
-                        else if (_section == _DatabaseSection.danger)
-                          _dangerZone()
-                        else if (_section == _DatabaseSection.variables)
-                          EnvironmentVariablesSection(
-                            owner: (
-                              kind: OwnerKind.database,
-                              uuid: widget.databaseUuid,
-                            ),
-                            credentials:
-                                widget.serviceType == DatabaseServiceType.redis
-                                ? const {'REDIS_PASSWORD', 'REDIS_USERNAME'}
-                                : const {},
-                          )
-                        else if (_section == _DatabaseSection.backups)
-                          BackupSchedulesSection(
-                            databaseUuid: widget.databaseUuid,
-                            type: widget.serviceType,
-                            isRunning: _status.startsWith('running'),
-                            parentCrumbs: [_name],
-                          )
-                        else if (_section == _DatabaseSection.storage)
-                          StoragesSection(
-                            owner: (
-                              kind: OwnerKind.database,
-                              uuid: widget.databaseUuid,
-                            ),
-                          )
-                        else
-                          for (final (i, (title, fields))
-                              in _cards.indexed) ...[
-                            if (i > 0) const SizedBox(height: 16),
-                            CoolCard(
-                              title: title,
-                              wellPadding: const EdgeInsets.fromLTRB(
-                                16,
-                                16,
-                                16,
-                                4,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: fields.map(_buildField).toList(),
-                              ),
-                            ),
-                          ],
-                      ],
-                    ),
-                  ),
-                  if (_tab == 'Config' &&
-                      (_section == _DatabaseSection.general ||
-                          _section == _DatabaseSection.limits))
-                    CoolSaveBar(
-                      child: ShadButton(
-                        enabled: !_saving,
-                        onPressed: _saving ? null : _save,
-                        child: _saving
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                          ShadTabs<String>(
+                            value: _tab,
+                            onChanged: (value) => setState(() => _tab = value),
+                            tabs: [
+                              for (final tab in _tabs)
+                                ShadTab(
+                                  value: tab,
+                                  content: const SizedBox.shrink(),
+                                  child: CoolTabLabel(tab),
                                 ),
-                              )
-                            : const Text('Save'),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          if (_tab == 'Config') ...[
+                            SizedBox(
+                              width: double.infinity,
+                              child: ShadSelect<_DatabaseSection>(
+                                key: const Key('database-section'),
+                                initialValue: _section,
+                                onChanged: (value) {
+                                  if (value == null) return;
+                                  setState(() => _section = value);
+                                },
+                                options: [
+                                  for (final section in _DatabaseSection.values)
+                                    if (section != _DatabaseSection.backups ||
+                                        widget.serviceType.hasBackups)
+                                      ShadOption(
+                                        value: section,
+                                        child: Text(section.title),
+                                      ),
+                                ],
+                                selectedOptionBuilder: (context, value) =>
+                                    Text(value.title),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          if (_tab == 'Logs')
+                            RuntimeLogsSection(
+                              owner: (
+                                kind: OwnerKind.database,
+                                uuid: widget.databaseUuid,
+                              ),
+                            )
+                          else if (_section == _DatabaseSection.danger)
+                            _dangerZone()
+                          else if (_section == _DatabaseSection.variables)
+                            EnvironmentVariablesSection(
+                              owner: (
+                                kind: OwnerKind.database,
+                                uuid: widget.databaseUuid,
+                              ),
+                              credentials:
+                                  widget.serviceType ==
+                                      DatabaseServiceType.redis
+                                  ? const {'REDIS_PASSWORD', 'REDIS_USERNAME'}
+                                  : const {},
+                            )
+                          else if (_section == _DatabaseSection.backups)
+                            BackupSchedulesSection(
+                              databaseUuid: widget.databaseUuid,
+                              type: widget.serviceType,
+                              isRunning: _status.startsWith('running'),
+                              parentCrumbs: [_name],
+                            )
+                          else if (_section == _DatabaseSection.storage)
+                            StoragesSection(
+                              owner: (
+                                kind: OwnerKind.database,
+                                uuid: widget.databaseUuid,
+                              ),
+                            )
+                          else
+                            for (final (i, (title, fields))
+                                in _cards.indexed) ...[
+                              if (i > 0) const SizedBox(height: 16),
+                              CoolCard(
+                                title: title,
+                                wellPadding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  16,
+                                  16,
+                                  4,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: fields.map(_buildField).toList(),
+                                ),
+                              ),
+                            ],
+                        ],
                       ),
                     ),
-                ],
-              ),
+                    if (_tab == 'Config' &&
+                        (_section == _DatabaseSection.general ||
+                            _section == _DatabaseSection.limits))
+                      CoolSaveBar(
+                        child: ShadButton(
+                          enabled: !_saving,
+                          onPressed: _saving ? null : _save,
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Save'),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
       ),
     );
   }

@@ -13,6 +13,7 @@ import '../../components/coolify_scope.dart';
 import '../../core/services/fcm_client_service.dart';
 import 'fcm_device_section.dart';
 import 'notification_channel_ui.dart';
+import '../../components/unsaved_changes.dart';
 
 /// The notification channels of the team. Each opens its own page; nothing is
 /// created or deleted, the channels always exist.
@@ -274,7 +275,12 @@ class _NotificationChannelEditorState extends State<NotificationChannelEditor> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => UnsavedChanges(
+    isDirty: () => _changes.isNotEmpty,
+    child: _editor(context),
+  );
+
+  Widget _editor(BuildContext context) {
     if (_loading) {
       return widget.embedded
           ? const SizedBox(height: 160, child: LoadingStateView())

@@ -7,6 +7,7 @@ import '../../components/app_sidebar_drawer.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../design/coolify_widgets.dart';
+import '../../components/unsaved_changes.dart';
 
 class CreateProjectPage extends StatefulWidget {
   const CreateProjectPage({super.key});
@@ -62,65 +63,70 @@ class _CreateProjectPageState extends State<CreateProjectPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: const AppPageHeader(),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  const CoolPageTitle(title: 'New Project'),
-                  const SizedBox(height: 20),
-                  CoolCard(
-                    title: 'Project',
-                    description:
-                        'A project groups environments such as production '
-                        'and staging.',
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ShadInputFormField(
-                          id: 'name',
-                          controller: _nameController,
-                          label: const Text('Name'),
-                          keyboardType: TextInputType.text,
-                        ),
-                        const SizedBox(height: 12),
-                        ShadInputFormField(
-                          id: 'description',
-                          controller: _descriptionController,
-                          label: const Text('Description'),
-                          keyboardType: TextInputType.multiline,
-                          minLines: 3,
-                          maxLines: 6,
-                        ),
-                      ],
+    return UnsavedChanges(
+      isDirty: () =>
+          _nameController.text.trim().isNotEmpty ||
+          _descriptionController.text.trim().isNotEmpty,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: const AppPageHeader(),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    const CoolPageTitle(title: 'New Project'),
+                    const SizedBox(height: 20),
+                    CoolCard(
+                      title: 'Project',
+                      description:
+                          'A project groups environments such as production '
+                          'and staging.',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ShadInputFormField(
+                            id: 'name',
+                            controller: _nameController,
+                            label: const Text('Name'),
+                            keyboardType: TextInputType.text,
+                          ),
+                          const SizedBox(height: 12),
+                          ShadInputFormField(
+                            id: 'description',
+                            controller: _descriptionController,
+                            label: const Text('Description'),
+                            keyboardType: TextInputType.multiline,
+                            minLines: 3,
+                            maxLines: 6,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            CoolSaveBar(
-              child: ShadButton(
-                enabled: !_saving,
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Create project'),
+              CoolSaveBar(
+                child: ShadButton(
+                  enabled: !_saving,
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Create project'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

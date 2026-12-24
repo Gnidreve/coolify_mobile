@@ -20,6 +20,7 @@ import '../../core/services/app_toast.dart';
 import '../../core/utils/coolify_labels.dart';
 import '../../core/utils/draft.dart';
 import '../../design/coolify_widgets.dart';
+import '../../components/unsaved_changes.dart';
 
 /// A compose stack: its configuration, the logs of its containers, and
 /// deploying, stopping and deleting it.
@@ -204,34 +205,37 @@ class _ServicePageState extends State<ServicePage> {
   @override
   Widget build(BuildContext context) {
     final service = _service;
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(
-        actions: service == null
-            ? null
-            : [
-                ResourceActionMenuButton(
-                  kind: 'service',
-                  name: service.name,
-                  status: service.status,
-                  startLabel: 'Deploy',
-                  run: _run,
-                  onActionCompleted: _refreshStatus,
-                ),
-                const SizedBox(width: 8),
-              ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: _loading
-            ? LoadingStateView(title: widget.fallbackTitle)
-            : _error != null
-            ? ErrorStateView(
-                title: widget.fallbackTitle,
-                message: _error!,
-                onRetry: _load,
-              )
-            : _content(service!, _draft!, _controllers!),
+    return UnsavedChanges(
+      isDirty: () => _draft?.isDirty ?? false,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: AppPageHeader(
+          actions: service == null
+              ? null
+              : [
+                  ResourceActionMenuButton(
+                    kind: 'service',
+                    name: service.name,
+                    status: service.status,
+                    startLabel: 'Deploy',
+                    run: _run,
+                    onActionCompleted: _refreshStatus,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: _loading
+              ? LoadingStateView(title: widget.fallbackTitle)
+              : _error != null
+              ? ErrorStateView(
+                  title: widget.fallbackTitle,
+                  message: _error!,
+                  onRetry: _load,
+                )
+              : _content(service!, _draft!, _controllers!),
+        ),
       ),
     );
   }

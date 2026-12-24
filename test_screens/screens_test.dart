@@ -909,6 +909,24 @@ void main() {
       );
   });
 
+  for (final dark in [true, false]) {
+    testWidgets('unsaved changes ${dark ? 'dark' : 'light'}', (tester) async {
+      await _shoot(
+          tester,
+          'unsaved_${dark ? 'dark' : 'light'}',
+          () => const ServicePage(serviceUuid: 'sv1', fallbackTitle: 'Service'),
+          dark: dark,
+          then: () async {
+            await tester.enterText(find.byType(EditableText).first, 'shop');
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const Key('brand-home')));
+            await tester.pumpAndSettle();
+            expect(find.text('Discard changes?'), findsOneWidget);
+          },
+        );
+    });
+  }
+
   for (final name in ['logs', 'domains', 'light']) {
     testWidgets('service $name', (tester) async {
       await _shoot(

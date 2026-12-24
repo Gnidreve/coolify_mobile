@@ -13,6 +13,7 @@ import '../pages/notifications/notification_channel_ui.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_brand.dart';
+import 'unsaved_changes.dart';
 
 const _docsUrl = 'https://coolify.io/docs';
 const _releasesUrl = 'https://github.com/coollabsio/coolify/releases';
@@ -183,9 +184,10 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
     );
   }
 
-  void _navigate(BuildContext context, AppSidebarItem item) {
+  Future<void> _navigate(BuildContext context, AppSidebarItem item) async {
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     Navigator.of(context).pop();
+    if (!await UnsavedChanges.confirmLeave(rootNavigator.context)) return;
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
       AppShellService.instance.setActiveItem(item);
@@ -194,9 +196,13 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
   }
 
   /// Closes the drawer and opens the channel's own page above the home page.
-  void _openChannel(BuildContext context, NotificationChannel channel) {
+  Future<void> _openChannel(
+    BuildContext context,
+    NotificationChannel channel,
+  ) async {
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     Navigator.of(context).pop();
+    if (!await UnsavedChanges.confirmLeave(rootNavigator.context)) return;
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
       AppShellService.instance.setActiveItem(AppSidebarItem.notifications);
@@ -376,7 +382,12 @@ class _UserMenuState extends State<_UserMenu> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
+    // The login page is the first one, below whatever is open.
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route.isFirst);
     await AppShellService.instance.onLogout?.call();
   }
 

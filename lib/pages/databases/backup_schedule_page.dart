@@ -21,6 +21,7 @@ import '../../core/utils/relative_time.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/live_log.dart';
 import 'database_form_page.dart';
+import '../../components/unsaved_changes.dart';
 
 /// One backup schedule: its settings and its runs.
 class BackupSchedulePage extends StatefulWidget {
@@ -202,6 +203,11 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
     }
   }
 
+  bool get _storagesChanged {
+    final before = _schedule.storageUuids;
+    return before.length != _chosen.length || !before.every(_chosen.contains);
+  }
+
   /// The changed settings, or null when something is wrong with them.
   Map<String, dynamic>? _changes() {
     final changes = _draft.changeSet();
@@ -215,13 +221,10 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
       AppToast.error(context, problems.join('\n'), title: 'Validation failed');
       return null;
     }
-    final before = _schedule.storageUuids;
-    final sameStorages =
-        before.length == _chosen.length && before.every(_chosen.contains);
     return {
       ...changes.body,
       // Turning S3 on needs the storages in the same request.
-      if (!sameStorages || (saveS3 && _draft.isChanged('save_s3')))
+      if (_storagesChanged || (saveS3 && _draft.isChanged('save_s3')))
         if (_manyStorages)
           's3_storage_uuids': _chosen
         else if (_chosen.isNotEmpty) ...{
@@ -376,51 +379,54 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    endDrawer: const AppSidebarDrawer(),
-    appBar: AppPageHeader(),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                CoolPageTitle(title: 'Backups', summary: _schedule.frequency),
-                const SizedBox(height: 20),
-                _executions(),
-                const SizedBox(height: 16),
-                _scheduleCard(),
-                const SizedBox(height: 16),
-                _s3Card(),
-                const SizedBox(height: 16),
-                _retentionCard(),
-                const SizedBox(height: 16),
-                CoolCard(
-                  title: 'Delete backup schedule',
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ShadButton.destructive(
-                      key: const Key('schedule-delete'),
-                      enabled: !_busy,
-                      onPressed: _delete,
-                      child: const Text('Delete schedule'),
+  Widget build(BuildContext context) => UnsavedChanges(
+    isDirty: () => _storagesChanged || _draft.isDirty,
+    child: Scaffold(
+      endDrawer: const AppSidebarDrawer(),
+      appBar: AppPageHeader(),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  CoolPageTitle(title: 'Backups', summary: _schedule.frequency),
+                  const SizedBox(height: 20),
+                  _executions(),
+                  const SizedBox(height: 16),
+                  _scheduleCard(),
+                  const SizedBox(height: 16),
+                  _s3Card(),
+                  const SizedBox(height: 16),
+                  _retentionCard(),
+                  const SizedBox(height: 16),
+                  CoolCard(
+                    title: 'Delete backup schedule',
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ShadButton.destructive(
+                        key: const Key('schedule-delete'),
+                        enabled: !_busy,
+                        onPressed: _delete,
+                        child: const Text('Delete schedule'),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          CoolSaveBar(
-            child: ShadButton(
-              key: const Key('schedule-save'),
-              enabled: !_busy,
-              onPressed: _save,
-              child: const Text('Save'),
+            CoolSaveBar(
+              child: ShadButton(
+                key: const Key('schedule-save'),
+                enabled: !_busy,
+                onPressed: _save,
+                child: const Text('Save'),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );

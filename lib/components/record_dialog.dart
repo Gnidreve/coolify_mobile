@@ -11,6 +11,7 @@ Future<bool> confirmDestructive(
   required String title,
   required String description,
   required String action,
+  String cancel = 'Cancel',
 }) async {
   final confirmed = await showShadDialog<bool>(
     context: context,
@@ -20,7 +21,7 @@ Future<bool> confirmDestructive(
       actions: [
         ShadButton.outline(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(cancel),
         ),
         ShadButton.destructive(
           onPressed: () => Navigator.of(context).pop(true),

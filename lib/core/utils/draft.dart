@@ -136,6 +136,12 @@ class Draft {
     }
   }
 
+  /// Sets a value the app picks by itself, which is not an edit.
+  void preset(String key, Object? value) {
+    this[key] = value;
+    _initial[key] = _current[key]!;
+  }
+
   /// After a save without an answer from the instance: what was edited is
   /// now what the instance has.
   void rebase() => _initial

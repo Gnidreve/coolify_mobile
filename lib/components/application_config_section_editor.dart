@@ -18,6 +18,7 @@ import '../pages/projects/application_config_schema.dart';
 import 'domain_conflict_dialog.dart';
 import 'domains_editor.dart';
 import 'draft_controllers.dart';
+import 'unsaved_changes.dart';
 
 class ApplicationConfigSectionEditor extends StatefulWidget {
   const ApplicationConfigSectionEditor({
@@ -104,7 +105,10 @@ class _ApplicationConfigSectionEditorState
     if (oldWidget.application.uuid != widget.application.uuid ||
         oldWidget.application.raw != widget.application.raw) {
       _application = widget.application;
-      _seedFromApplication(_application);
+      if (oldWidget.application.uuid != widget.application.uuid ||
+          !_draft.isDirty) {
+        _seedFromApplication(_application);
+      }
     }
   }
 
@@ -299,7 +303,10 @@ class _ApplicationConfigSectionEditorState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      UnsavedChanges(isDirty: () => _draft.isDirty, child: _form(context));
+
+  Widget _form(BuildContext context) {
     final build = _build;
     final allVisible = _fields
         .where((f) => f.editable && !f.hidden && build.shows(f.key))

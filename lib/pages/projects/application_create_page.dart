@@ -14,6 +14,7 @@ import '../../design/coolify_widgets.dart';
 import 'created_resource.dart';
 import 'resource_create_selection.dart';
 import 'resource_placement_card.dart';
+import '../../components/unsaved_changes.dart';
 
 enum ApplicationCreateType {
   publicGit,
@@ -306,7 +307,7 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
       setState(() {
         _branches = names;
         if (!names.contains(_draft.text('git_branch'))) {
-          _draft['git_branch'] = names.first;
+          _draft.preset('git_branch', names.first);
           _controllers.pull();
         }
       });
@@ -466,59 +467,62 @@ class _ApplicationCreatePageState extends State<ApplicationCreatePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  CoolPageTitle(title: widget.type.title),
-                  const SizedBox(height: 20),
-                  ResourcePlacementCard(
-                    placement: widget.placement,
-                    source: _sourceSummary,
-                  ),
-                  const SizedBox(height: 16),
-                  CoolCard(
-                    title: _isGit ? 'Build configuration' : 'Configuration',
-                    description: _isGit
-                        ? 'Choose how Coolify builds and runs this repository.'
-                        : null,
-                    wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final field in _draft.fields)
-                          if (!_isGit || _gitKeys.contains(field.key))
-                            _buildField(field),
-                      ],
+    return UnsavedChanges(
+      isDirty: () => _draft.isDirty,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: AppPageHeader(),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    CoolPageTitle(title: widget.type.title),
+                    const SizedBox(height: 20),
+                    ResourcePlacementCard(
+                      placement: widget.placement,
+                      source: _sourceSummary,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    CoolCard(
+                      title: _isGit ? 'Build configuration' : 'Configuration',
+                      description: _isGit
+                          ? 'Choose how Coolify builds and runs this repository.'
+                          : null,
+                      wellPadding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final field in _draft.fields)
+                            if (!_isGit || _gitKeys.contains(field.key))
+                              _buildField(field),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            CoolSaveBar(
-              child: ShadButton(
-                enabled: !_saving,
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Create'),
+              CoolSaveBar(
+                child: ShadButton(
+                  enabled: !_saving,
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Create'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

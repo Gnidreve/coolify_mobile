@@ -10,6 +10,7 @@ import '../../components/coolify_primary_button.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/state_views.dart';
+import '../../components/unsaved_changes.dart';
 
 class KeysTokensPage extends StatefulWidget {
   const KeysTokensPage({super.key});
@@ -305,96 +306,99 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(),
-      body: SafeArea(
-        top: false,
-        child: _loading
-            ? LoadingStateView(title: _title)
-            : _error != null
-            ? ErrorStateView(title: _title, message: _error!, onRetry: _load)
-            : Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        CoolPageTitle(title: _title),
-                        const SizedBox(height: 20),
-                        CoolCard(
-                          title: 'Key',
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ShadInputFormField(
-                                id: 'name',
-                                controller: _nameController,
-                                label: const Text('Name'),
-                                placeholder: const Text('Private key name'),
-                              ),
-                              const SizedBox(height: 12),
-                              ShadInputFormField(
-                                id: 'description',
-                                controller: _descriptionController,
-                                label: const Text('Description'),
-                                placeholder: const Text('Short description'),
-                                keyboardType: TextInputType.multiline,
-                                minLines: 3,
-                                maxLines: 6,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        CoolCard(
-                          title: widget.isEditing
-                              ? 'Replace private key'
-                              : 'Private key',
-                          description: widget.isEditing
-                              ? _needsKey
-                                    ? 'This version of Coolify needs the key '
-                                          'again to save any change.'
-                                    : 'Coolify never sends the key back. Leave '
-                                          'empty to keep the current one.'
-                              : null,
-                          child: ShadInputFormField(
-                            id: 'private_key',
-                            controller: _privateKeyController,
-                            placeholder: Text(
-                              !_needsKey
-                                  ? 'Leave empty to keep unchanged'
-                                  : 'Paste the private key',
+    return UnsavedChanges(
+      isDirty: () => _isDirty,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: AppPageHeader(),
+        body: SafeArea(
+          top: false,
+          child: _loading
+              ? LoadingStateView(title: _title)
+              : _error != null
+              ? ErrorStateView(title: _title, message: _error!, onRetry: _load)
+              : Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          CoolPageTitle(title: _title),
+                          const SizedBox(height: 20),
+                          CoolCard(
+                            title: 'Key',
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ShadInputFormField(
+                                  id: 'name',
+                                  controller: _nameController,
+                                  label: const Text('Name'),
+                                  placeholder: const Text('Private key name'),
+                                ),
+                                const SizedBox(height: 12),
+                                ShadInputFormField(
+                                  id: 'description',
+                                  controller: _descriptionController,
+                                  label: const Text('Description'),
+                                  placeholder: const Text('Short description'),
+                                  keyboardType: TextInputType.multiline,
+                                  minLines: 3,
+                                  maxLines: 6,
+                                ),
+                              ],
                             ),
-                            style: const TextStyle(
-                              fontFamily: CoolifyTokens.fontMono,
-                              fontSize: 12,
-                            ),
-                            maxLines: 12,
-                            minLines: 8,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  CoolSaveBar(
-                    child: ShadButton(
-                      enabled: _isDirty && !_saving,
-                      onPressed: (!_isDirty || _saving) ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                          const SizedBox(height: 16),
+                          CoolCard(
+                            title: widget.isEditing
+                                ? 'Replace private key'
+                                : 'Private key',
+                            description: widget.isEditing
+                                ? _needsKey
+                                      ? 'This version of Coolify needs the key '
+                                            'again to save any change.'
+                                      : 'Coolify never sends the key back. Leave '
+                                            'empty to keep the current one.'
+                                : null,
+                            child: ShadInputFormField(
+                              id: 'private_key',
+                              controller: _privateKeyController,
+                              placeholder: Text(
+                                !_needsKey
+                                    ? 'Leave empty to keep unchanged'
+                                    : 'Paste the private key',
                               ),
-                            )
-                          : const Text('Save'),
+                              style: const TextStyle(
+                                fontFamily: CoolifyTokens.fontMono,
+                                fontSize: 12,
+                              ),
+                              maxLines: 12,
+                              minLines: 8,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    CoolSaveBar(
+                      child: ShadButton(
+                        enabled: _isDirty && !_saving,
+                        onPressed: (!_isDirty || _saving) ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Save'),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

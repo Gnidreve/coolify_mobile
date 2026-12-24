@@ -11,6 +11,7 @@ import '../../design/coolify_tokens.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/fcm_client_config.dart';
 import '../../core/services/fcm_client_service.dart';
+import '../../components/unsaved_changes.dart';
 
 /// Reads the file the user picks, null when nothing was picked.
 typedef FcmFilePicker = Future<String?> Function();
@@ -73,6 +74,15 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  bool get _isDirty {
+    if (!_editing) return false;
+    final config = _service.state.value.config;
+    return _projectId.text.trim() != (config?.projectId ?? '') ||
+        _appId.text.trim() != (config?.appId ?? '') ||
+        _apiKey.text.trim() != (config?.apiKey ?? '') ||
+        _senderId.text.trim() != (config?.senderId ?? '');
   }
 
   void _onState() {
@@ -168,7 +178,10 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      UnsavedChanges(isDirty: () => _isDirty, child: _form(context));
+
+  Widget _form(BuildContext context) {
     final theme = ShadTheme.of(context);
 
     if (defaultTargetPlatform != TargetPlatform.android) {

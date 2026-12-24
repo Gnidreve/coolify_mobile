@@ -14,6 +14,7 @@ import '../../core/utils/draft.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import 'index.dart';
+import '../../components/unsaved_changes.dart';
 
 /// Adds a storage for backups, or shows one with its settings.
 class BackupStoragePage extends StatefulWidget {
@@ -62,8 +63,6 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
   void initState() {
     super.initState();
     _start();
-    if (_storage == null) _draft['region'] = 'us-east-1';
-    _controllers.pull();
     if (_type == BackupStorageType.sftp) _loadKeys();
   }
 
@@ -144,7 +143,7 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
           ),
       ],
       initial: {
-        ...?storage?.raw,
+        if (storage == null) 'region': 'us-east-1' else ...storage.raw,
         // Never shown, as in Coolify's own form.
         'secret': null,
         'host': server.host,
@@ -370,67 +369,70 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
   @override
   Widget build(BuildContext context) {
     final storage = _storage;
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  CoolPageTitle(
-                    title: storage?.name ?? 'New storage',
-                    summary: storage?.kind,
-                    trailing: storage == null ? null : storageStatus(storage),
-                  ),
-                  const SizedBox(height: 20),
-                  _general(),
-                  const SizedBox(height: 16),
-                  _connection(),
-                  if (storage != null) ...[
+    return UnsavedChanges(
+      isDirty: () => _draft.isDirty,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: AppPageHeader(),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    CoolPageTitle(
+                      title: storage?.name ?? 'New storage',
+                      summary: storage?.kind,
+                      trailing: storage == null ? null : storageStatus(storage),
+                    ),
+                    const SizedBox(height: 20),
+                    _general(),
                     const SizedBox(height: 16),
-                    CoolCard(
-                      title: 'Danger zone',
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: ShadButton.destructive(
-                          enabled: !_busy,
-                          onPressed: _delete,
-                          child: const Text('Delete storage'),
+                    _connection(),
+                    if (storage != null) ...[
+                      const SizedBox(height: 16),
+                      CoolCard(
+                        title: 'Danger zone',
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: ShadButton.destructive(
+                            enabled: !_busy,
+                            onPressed: _delete,
+                            child: const Text('Delete storage'),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            CoolSaveBar(
-              child: ShadButton(
-                key: const Key('storage-save'),
-                enabled: !_busy,
-                onPressed: _save,
-                // The button gives its label no limit; a large system font
-                // would push it off the screen.
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width - 72,
-                  ),
-                  child: Text(
-                    _busy
-                        ? 'Validating…'
-                        : storage == null
-                        ? 'Validate connection & continue'
-                        : 'Save',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              CoolSaveBar(
+                child: ShadButton(
+                  key: const Key('storage-save'),
+                  enabled: !_busy,
+                  onPressed: _save,
+                  // The button gives its label no limit; a large system font
+                  // would push it off the screen.
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width - 72,
+                    ),
+                    child: Text(
+                      _busy
+                          ? 'Validating…'
+                          : storage == null
+                          ? 'Validate connection & continue'
+                          : 'Save',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

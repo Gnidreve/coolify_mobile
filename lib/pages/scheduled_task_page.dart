@@ -17,6 +17,7 @@ import '../core/utils/relative_time.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import '../components/live_log.dart';
+import '../components/unsaved_changes.dart';
 
 /// Adds a scheduled task, or shows one with its settings and its runs.
 class ScheduledTaskPage extends StatefulWidget {
@@ -53,6 +54,13 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     '/${widget.owner.kind.path}/{}/scheduled-tasks',
     'use_shell',
   );
+
+  /// Coolify's own, for a new task.
+  static const _defaults = {
+    'timeout': '300',
+    'use_shell': true,
+    'enabled': true,
+  };
   late final Draft _draft = Draft([
     const DraftField('name', DraftType.text, blank: Blank.error),
     DraftField(
@@ -75,7 +83,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     const DraftField('timeout', DraftType.integer, blank: Blank.error),
     if (_takesShell) const DraftField('use_shell', DraftType.boolean),
     const DraftField('enabled', DraftType.boolean),
-  ], initial: _task?.raw ?? const {});
+  ], initial: _task?.raw ?? _defaults);
   late final DraftControllers _controllers = DraftControllers(_draft);
   bool _busy = false;
 
@@ -94,14 +102,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   @override
   void initState() {
     super.initState();
-    if (_task == null) {
-      // Coolify's defaults; edits, so that a new task sends them.
-      _draft['timeout'] = '300';
-      if (_takesShell) _draft['use_shell'] = true;
-      _draft['enabled'] = true;
-    } else {
-      _loadExecutions();
-    }
+    if (_task != null) _loadExecutions();
   }
 
   @override
@@ -230,52 +231,55 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   @override
   Widget build(BuildContext context) {
     final task = _task;
-    return Scaffold(
-      endDrawer: const AppSidebarDrawer(),
-      appBar: AppPageHeader(),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  CoolPageTitle(title: task?.name ?? 'New scheduled task'),
-                  const SizedBox(height: 20),
-                  if (task != null && task.disabledReason.isNotEmpty) ...[
-                    _failing(task.disabledReason),
-                    const SizedBox(height: 16),
-                  ],
-                  _form(),
-                  if (task != null) ...[
-                    const SizedBox(height: 16),
-                    _runs(),
-                    const SizedBox(height: 16),
-                    CoolCard(
-                      title: 'Delete scheduled task',
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: ShadButton.destructive(
-                          enabled: !_busy,
-                          onPressed: _delete,
-                          child: const Text('Delete task'),
+    return UnsavedChanges(
+      isDirty: () => _draft.isDirty,
+      child: Scaffold(
+        endDrawer: const AppSidebarDrawer(),
+        appBar: AppPageHeader(),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    CoolPageTitle(title: task?.name ?? 'New scheduled task'),
+                    const SizedBox(height: 20),
+                    if (task != null && task.disabledReason.isNotEmpty) ...[
+                      _failing(task.disabledReason),
+                      const SizedBox(height: 16),
+                    ],
+                    _form(),
+                    if (task != null) ...[
+                      const SizedBox(height: 16),
+                      _runs(),
+                      const SizedBox(height: 16),
+                      CoolCard(
+                        title: 'Delete scheduled task',
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: ShadButton.destructive(
+                            enabled: !_busy,
+                            onPressed: _delete,
+                            child: const Text('Delete task'),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            CoolSaveBar(
-              child: ShadButton(
-                key: const Key('task-save'),
-                enabled: !_busy,
-                onPressed: _save,
-                child: Text(task == null ? 'Add task' : 'Save'),
+              CoolSaveBar(
+                child: ShadButton(
+                  key: const Key('task-save'),
+                  enabled: !_busy,
+                  onPressed: _save,
+                  child: Text(task == null ? 'Add task' : 'Save'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

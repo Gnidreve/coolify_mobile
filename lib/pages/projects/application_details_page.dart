@@ -19,6 +19,7 @@ import '../../design/coolify_widgets.dart';
 import 'application_config_danger_zone_page.dart';
 import 'application_config_schema.dart';
 import 'application_deployments_page.dart';
+import '../../components/unsaved_changes.dart';
 
 class ApplicationDetailsPage extends StatefulWidget {
   const ApplicationDetailsPage({
@@ -45,6 +46,10 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
   String _topTab = 'Config';
   String _section = 'General';
 
+  /// Counts refused switches: the tabs and the select have moved by
+  /// themselves by then and are built anew.
+  int _stayed = 0;
+
   static const _topTabs = <String>['Config', 'Deployments', 'Logs'];
 
   /// The sections that apply, named and ordered as in Coolify's sidebar.
@@ -69,6 +74,24 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// Each section is a form of its own that goes away with a switch.
+  Future<void> _switchTo(VoidCallback change) async {
+    final leave = await UnsavedChanges.confirmLeave(context, samePage: true);
+    if (mounted) setState(leave ? change : () => _stayed++);
+  }
+
+  /// Only what the instance reports, so what was typed stays. A failure keeps
+  /// what is there: the action itself has gone through.
+  Future<void> _refresh() async {
+    try {
+      final api = await CoolifyScope.of(context).client();
+      final application = await api.getApplicationDetails(
+        widget.applicationUuid,
+      );
+      if (mounted) setState(() => _application = application);
+    } catch (_) {}
   }
 
   Future<void> _load() async {
@@ -114,7 +137,7 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                   buildPack: application.application.buildPackName,
                   containerPresent: application.containerPresent,
                   restartLimitReached: application.restartLimitReached,
-                  onActionCompleted: _load,
+                  onActionCompleted: _refresh,
                 ),
                 const SizedBox(width: 8),
               ],
@@ -137,8 +160,9 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                   _ApplicationHeader(application: application),
                   const SizedBox(height: 16),
                   ShadTabs<String>(
+                    key: ValueKey(('tabs', _stayed)),
                     value: _topTab,
-                    onChanged: (value) => setState(() => _topTab = value),
+                    onChanged: (value) => _switchTo(() => _topTab = value),
                     tabs: _topTabs
                         .map(
                           (tab) => ShadTab(
@@ -154,10 +178,11 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
                     SizedBox(
                       width: double.infinity,
                       child: ShadSelect<String>(
+                        key: ValueKey(('section', _stayed)),
                         initialValue: _section,
                         onChanged: (value) {
                           if (value == null) return;
-                          setState(() => _section = value);
+                          _switchTo(() => _section = value);
                         },
                         options: _sectionsOf(application)
                             .map(

@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../core/services/app_shell_service.dart';
 import '../design/coolify_tokens.dart';
 import 'coolify_brand.dart';
+import 'unsaved_changes.dart';
 
 /// The bar on top of every page: whose app this is, not where in it you are.
 /// Each page says that itself, with a title in its content.
@@ -19,12 +20,11 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
   /// The same way there as from the sidebar.
-  void _openDashboard(BuildContext context) {
+  Future<void> _openDashboard(BuildContext context) async {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (!await UnsavedChanges.confirmLeave(context)) return;
     AppShellService.instance.setActiveItem(AppSidebarItem.dashboard);
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).popUntil((route) => route.isFirst);
+    navigator.popUntil((route) => route.isFirst);
   }
 
   @override
