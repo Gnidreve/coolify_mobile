@@ -935,9 +935,7 @@ void main() {
         'database_logs_dark',
         () => const DatabaseFormPage(serviceType: DatabaseServiceType.postgresql, databaseUuid: 'db1'),
         then: () async {
-          await tester.tap(find.byKey(const Key('database-section')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Logs').last);
+          await tester.tap(find.text('Logs'));
           await tester.pumpAndSettle();
           expect(find.text('Runtime logs'), findsOneWidget);
         },

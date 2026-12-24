@@ -184,4 +184,21 @@ void main() {
     expect(decoded(patch['postgres_conf']), 'max_connections = 50');
     await tester.pump(const Duration(seconds: 10));
   });
+
+  testWidgets('what was typed stays while the logs are open', (tester) async {
+    await pump(tester);
+    await tester.enterText(input('name'), 'orders');
+    await tester.tap(find.text('Logs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsNothing);
+    await tester.tap(find.text('Config'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(coolify.lastBody('PATCH /databases/d1'), {'name': 'orders'});
+    await tester.pump(const Duration(seconds: 10));
+  });
 }

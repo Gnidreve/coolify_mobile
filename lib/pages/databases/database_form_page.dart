@@ -115,6 +115,9 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
   String? _error;
   String _name = '';
   String _status = '';
+  static const _tabs = ['Config', 'Logs'];
+
+  String _tab = _tabs.first;
   _DatabaseSection _section = _DatabaseSection.general;
 
   static const _accessKeys = {
@@ -403,38 +406,53 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ShadSelect<_DatabaseSection>(
-                            key: const Key('database-section'),
-                            initialValue: _section,
-                            onChanged: (value) {
-                              if (value == null) return;
-                              setState(() => _section = value);
-                            },
-                            options: [
-                              for (final section in _DatabaseSection.values)
-                                if (section != _DatabaseSection.backups ||
-                                    widget.serviceType.hasBackups)
-                                  ShadOption(
-                                    value: section,
-                                    child: Text(section.title),
-                                  ),
-                            ],
-                            selectedOptionBuilder: (context, value) =>
-                                Text(value.title),
-                          ),
+                        ShadTabs<String>(
+                          value: _tab,
+                          onChanged: (value) => setState(() => _tab = value),
+                          tabs: [
+                            for (final tab in _tabs)
+                              ShadTab(
+                                value: tab,
+                                content: const SizedBox.shrink(),
+                                child: CoolTabLabel(tab),
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 16),
-                        if (_section == _DatabaseSection.danger)
-                          _dangerZone()
-                        else if (_section == _DatabaseSection.logs)
+                        if (_tab == 'Config') ...[
+                          SizedBox(
+                            width: double.infinity,
+                            child: ShadSelect<_DatabaseSection>(
+                              key: const Key('database-section'),
+                              initialValue: _section,
+                              onChanged: (value) {
+                                if (value == null) return;
+                                setState(() => _section = value);
+                              },
+                              options: [
+                                for (final section in _DatabaseSection.values)
+                                  if (section != _DatabaseSection.backups ||
+                                      widget.serviceType.hasBackups)
+                                    ShadOption(
+                                      value: section,
+                                      child: Text(section.title),
+                                    ),
+                              ],
+                              selectedOptionBuilder: (context, value) =>
+                                  Text(value.title),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        if (_tab == 'Logs')
                           RuntimeLogsSection(
                             owner: (
                               kind: OwnerKind.database,
                               uuid: widget.databaseUuid,
                             ),
                           )
+                        else if (_section == _DatabaseSection.danger)
+                          _dangerZone()
                         else if (_section == _DatabaseSection.variables)
                           EnvironmentVariablesSection(
                             owner: (
@@ -481,8 +499,9 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                       ],
                     ),
                   ),
-                  if (_section == _DatabaseSection.general ||
-                      _section == _DatabaseSection.limits)
+                  if (_tab == 'Config' &&
+                      (_section == _DatabaseSection.general ||
+                          _section == _DatabaseSection.limits))
                     CoolSaveBar(
                       child: ShadButton(
                         enabled: !_saving,
@@ -569,7 +588,6 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 
 enum _DatabaseSection {
   general('General'),
-  logs('Logs'),
   variables('Environment Variables'),
   storage('Persistent Storage'),
   backups('Backups'),

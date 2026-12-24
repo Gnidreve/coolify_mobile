@@ -294,10 +294,9 @@ void main() {
           'GET /databases/d1/logs': (_) => FakeCoolify.json({'logs': _line(1)}),
         },
       );
-      await tester.tap(find.byKey(const Key('database-section')));
+      await tester.tap(find.text('Logs'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Logs').last);
-      await tester.pumpAndSettle();
+      expect(find.text('Save'), findsNothing);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(find.text('Logs · 1 lines'), findsOneWidget);
