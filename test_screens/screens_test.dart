@@ -59,37 +59,9 @@ import 'package:http/http.dart' as http;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../test/support/fake_coolify.dart';
+import '../test/support/real_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _loadFonts() async {
-  Future<void> family(String name, List<String> assets) async {
-    final loader = FontLoader(name);
-    for (final asset in assets) {
-      loader.addFont(rootBundle.load(asset));
-    }
-    await loader.load();
-  }
-
-  await family('Geist Sans', [
-    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
-      'lib/assets/fonts/Geist-$w.ttf',
-  ]);
-  const shad = 'packages/shadcn_ui';
-  for (final name in ['Geist', 'GeistMono']) {
-    await family('$shad/$name', [
-      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
-        '$shad/fonts/$name-$w.otf',
-    ]);
-  }
-  const lucide = 'packages/lucide_icons_flutter';
-  await family('$lucide/Lucide', ['$lucide/assets/lucide.ttf']);
-  for (final w in [100, 200, 300, 400, 500, 600]) {
-    await family('$lucide/Lucide$w', [
-      '$lucide/assets/build_font/LucideVariable-w$w.ttf',
-    ]);
-  }
-  await family('Roboto', ['lib/assets/fonts/Geist-Regular.ttf']);
-}
 
 Map<String, dynamic> _deployment(String uuid, String status, Duration ago, String message) => {
   'deployment_uuid': uuid,
@@ -408,7 +380,7 @@ Widget _gallery() => Scaffold(
 );
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(loadRealFonts);
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({
       'coolify_base_url': 'https://coolify.test',

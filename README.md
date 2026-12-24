@@ -102,6 +102,12 @@ flutter test
 flutter test --coverage --coverage-package '^coolify_(mobile|sdk)$' && python3 tool/check_coverage.py --min 100
 ```
 
+To film the app for this README, against a made-up instance (needs ffmpeg, writes to `build/promo/`):
+
+```bash
+flutter test tool/promo/record.dart
+```
+
 All 334 operations of the spec are available. Regenerate after updating the spec (needs Java 11+,
 python3 and PyYAML: `pip install pyyaml`):
 
