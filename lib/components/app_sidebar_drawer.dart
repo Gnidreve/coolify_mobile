@@ -129,7 +129,7 @@ class _AppSidebarDrawerState extends State<AppSidebarDrawer> {
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           children: [
             for (final group in AppSidebarGroup.values) ...[
-              _GroupLabel(group.label),
+              if (group.label case final label?) _GroupLabel(label),
               for (final item in AppSidebarItem.values.where(
                 (item) => item.group == group && item.parent == null,
               ))

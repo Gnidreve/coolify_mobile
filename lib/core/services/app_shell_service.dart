@@ -9,8 +9,9 @@ import 'coolify_connection.dart';
 enum AppSidebarGroup { workspace, infrastructure, manage }
 
 extension AppSidebarGroupX on AppSidebarGroup {
-  String get label => switch (this) {
-    AppSidebarGroup.workspace => 'Workspace',
+  /// The first group has no heading, as in Coolify.
+  String? get label => switch (this) {
+    AppSidebarGroup.workspace => null,
     AppSidebarGroup.infrastructure => 'Infrastructure',
     AppSidebarGroup.manage => 'Manage',
   };

@@ -44,9 +44,14 @@ void main() {
   ) async {
     await pumpDrawer(tester);
 
-    for (final group in AppSidebarGroup.values) {
-      expect(find.text(group.label), findsOneWidget);
-    }
+    // Dashboard and Projects stand on their own, as in Coolify.
+    expect(AppSidebarGroup.values.map((group) => group.label), [
+      null,
+      'Infrastructure',
+      'Manage',
+    ]);
+    expect(find.text('Infrastructure'), findsOneWidget);
+    expect(find.text('Manage'), findsOneWidget);
     for (final item in AppSidebarItem.values) {
       expect(
         find.text(item.label),
