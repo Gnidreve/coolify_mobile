@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../api/coolify_api.dart';
+import '../../components/browser_link_row.dart';
 import '../../core/services/fcm_client_service.dart';
 import '../../core/services/preferences_service.dart';
 import '../../design/coolify_tokens.dart';
@@ -9,6 +10,8 @@ import '../../design/coolify_widgets.dart';
 import '../notifications/index.dart';
 import '../notifications/notification_channel_ui.dart';
 import 'fcm_device_section.dart';
+
+const _feedbackUrl = 'https://github.com/gnidreve/coolify_mobile/issues';
 
 /// How this app looks, whether this device gets messages, and the login, opened from the cogwheel of
 /// the sidebar. The settings of the instance are on `SettingsPage`.
@@ -116,6 +119,18 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
             ),
           ),
           const SizedBox(height: 28),
+          CoolCard(
+            title: 'Help',
+            flush: true,
+            child: BrowserLinkRow(
+              icon: LucideIcons.lifeBuoy,
+              title: 'Feedback',
+              subtitle: 'Problems and ideas for this app.',
+              url: () => _feedbackUrl,
+              isLast: true,
+            ),
+          ),
+          const SizedBox(height: 16),
           CoolCard(
             title: 'Account',
             flush: true,

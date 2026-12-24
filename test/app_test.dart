@@ -349,15 +349,23 @@ void main() {
         'Profile',
         "What's New",
         'Documentation',
-        'Feedback',
         'Sponsor us',
       ]) {
         await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
       }
-      expect(browser.opened, hasLength(5));
+      expect(browser.opened, hasLength(4));
       expect(browser.opened.first, 'https://coolify.test/profile');
+
+      // Feedback is about the app, so it is with the settings of the app.
+      expect(find.text('Feedback'), findsNothing);
+      await openPage(tester, AppSidebarItem.appSettings);
+      await tester.ensureVisible(find.text('Feedback'));
+      await tester.tap(find.text('Feedback'));
+      await tester.pumpAndSettle();
+      expect(browser.opened.last, endsWith('/coolify_mobile/issues'));
+      await openPage(tester, AppSidebarItem.settings);
 
       browser.works = false;
       await tester.tap(find.text('Documentation'));
