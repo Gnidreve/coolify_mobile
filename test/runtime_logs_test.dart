@@ -1,7 +1,10 @@
+import 'package:coolify_mobile/api/coolify_api.dart';
+import 'package:coolify_mobile/components/runtime_log_sheet.dart';
+import 'package:coolify_mobile/components/runtime_logs.dart';
 import 'package:coolify_mobile/core/utils/runtime_logs.dart';
 import 'package:coolify_mobile/design/coolify_widgets.dart';
-import 'package:coolify_mobile/pages/projects/application_logs_page.dart';
-import 'package:coolify_mobile/pages/projects/runtime_log_sheet.dart';
+import 'package:coolify_mobile/pages/databases/database_form_page.dart';
+import 'package:coolify_mobile/pages/services/service_page.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,9 +88,11 @@ void main() {
           ShadApp(
             theme: buildLightTheme(),
             home: Scaffold(
-              body: ApplicationLogsPage(
-                applicationUuid: 'a1',
-                services: services,
+              body: RuntimeLogsSection(
+                owner: (kind: OwnerKind.application, uuid: 'a1'),
+                containers: services == null
+                    ? null
+                    : {for (final name in services) name: ''},
               ),
             ),
           ),
@@ -218,6 +223,85 @@ void main() {
       await next(tester);
       expect(find.text('Reconnecting…'), findsOneWidget);
       expect(find.text('Line 2'), findsOneWidget);
+    });
+  });
+
+  group('the page of', () {
+    Future<FakeCoolify> show(
+      WidgetTester tester,
+      Widget page,
+      Map<String, FakeRoute> routes,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 9000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final coolify = FakeCoolify(routes);
+      await tester.pumpWidget(
+        coolify.scope(ShadApp(theme: buildLightTheme(), home: page)),
+      );
+      await tester.pumpAndSettle();
+      return coolify;
+    }
+
+    testWidgets('a service has one per container, with its status', (
+      tester,
+    ) async {
+      final coolify = await show(
+        tester,
+        const ServicePage(serviceUuid: 's1', fallbackTitle: 'Service'),
+        {
+          'GET /services/s1': (_) => FakeCoolify.json({
+            'uuid': 's1',
+            'name': 'stack',
+            'status': 'running:healthy',
+            'applications': [
+              {'uuid': 'c1', 'name': 'web', 'status': 'running:healthy'},
+            ],
+            'databases': [
+              {'uuid': 'c2', 'name': 'db', 'status': 'exited'},
+            ],
+          }),
+          'GET /services/s1/logs': (_) => FakeCoolify.json({'logs': _line(1)}),
+        },
+      );
+      await tester.tap(find.text('Logs'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CoolLogView), findsNWidgets(2));
+      expect(find.text('Exited'), findsOneWidget);
+      await tester.tap(find.text('db'));
+      await tester.pumpAndSettle();
+      expect(find.text('db · 1 lines'), findsOneWidget);
+      expect(coolify.requests.last.url.queryParameters, {
+        'sub_service_name': 'db',
+        'lines': '500',
+        'show_timestamps': 'true',
+      });
+    });
+
+    testWidgets('a database has one', (tester) async {
+      final coolify = await show(
+        tester,
+        const DatabaseFormPage(
+          serviceType: DatabaseServiceType.redis,
+          databaseUuid: 'd1',
+        ),
+        {
+          'GET /databases/d1': (_) => FakeCoolify.json({
+            'uuid': 'd1',
+            'name': 'cache',
+            'status': 'running:healthy',
+          }),
+          'GET /databases/d1/logs': (_) => FakeCoolify.json({'logs': _line(1)}),
+        },
+      );
+      await tester.tap(find.byKey(const Key('database-section')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Logs').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Logs · 1 lines'), findsOneWidget);
+      expect(coolify.requests.last.url.path, endsWith('/databases/d1/logs'));
     });
   });
 }

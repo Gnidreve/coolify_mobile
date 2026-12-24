@@ -9,6 +9,7 @@ import '../../components/application_config_section_editor.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../components/environment_variables.dart';
+import '../../components/runtime_logs.dart';
 import '../../components/scheduled_tasks.dart';
 import '../../components/storages.dart';
 import '../../core/utils/compose_domains.dart';
@@ -18,7 +19,6 @@ import '../../design/coolify_widgets.dart';
 import 'application_config_danger_zone_page.dart';
 import 'application_config_schema.dart';
 import 'application_deployments_page.dart';
-import 'application_logs_page.dart';
 
 class ApplicationDetailsPage extends StatefulWidget {
   const ApplicationDetailsPage({
@@ -191,10 +191,10 @@ class _ApplicationDetailsPageState extends State<ApplicationDetailsPage> {
           parentCrumbs: [...widget.parentCrumbs, application.name],
         );
       case 'Logs':
-        return ApplicationLogsPage(
-          applicationUuid: application.uuid,
-          services: ApplicationBuild.of(application.raw).isCompose
-              ? composeServiceNames(application.raw)
+        return RuntimeLogsSection(
+          owner: (kind: OwnerKind.application, uuid: application.uuid),
+          containers: ApplicationBuild.of(application.raw).isCompose
+              ? {for (final n in composeServiceNames(application.raw)) n: ''}
               : null,
         );
       case 'Config':

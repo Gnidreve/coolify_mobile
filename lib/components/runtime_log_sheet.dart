@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../api/coolify_api.dart';
-import '../../components/live_log.dart';
-import '../../core/services/app_toast.dart';
-import '../../core/utils/deployment_logs.dart' show formatLogTime;
-import '../../core/utils/runtime_logs.dart';
-import '../../design/coolify_widgets.dart';
+import '../api/coolify_api.dart';
+import 'live_log.dart';
+import '../core/services/app_toast.dart';
+import '../core/utils/deployment_logs.dart' show formatLogTime;
+import '../core/utils/runtime_logs.dart';
+import '../design/coolify_widgets.dart';
 
 /// The log of one container, live while the sheet is open.
 class RuntimeLogSheet extends StatefulWidget {

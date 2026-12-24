@@ -9,6 +9,7 @@ import '../../components/choice_field.dart';
 import '../../components/draft_controllers.dart';
 import '../../components/resource_action_menu_button.dart';
 import '../../components/resource_danger_zone.dart';
+import '../../components/runtime_logs.dart';
 import '../../core/services/app_toast.dart';
 import '../../components/coolify_scope.dart';
 import '../../components/environment_variables.dart';
@@ -427,6 +428,13 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                         const SizedBox(height: 16),
                         if (_section == _DatabaseSection.danger)
                           _dangerZone()
+                        else if (_section == _DatabaseSection.logs)
+                          RuntimeLogsSection(
+                            owner: (
+                              kind: OwnerKind.database,
+                              uuid: widget.databaseUuid,
+                            ),
+                          )
                         else if (_section == _DatabaseSection.variables)
                           EnvironmentVariablesSection(
                             owner: (
@@ -561,6 +569,7 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
 
 enum _DatabaseSection {
   general('General'),
+  logs('Logs'),
   variables('Environment Variables'),
   storage('Persistent Storage'),
   backups('Backups'),

@@ -13,6 +13,7 @@ import '../../components/draft_controllers.dart';
 import '../../components/resource_action_menu_button.dart';
 import '../../components/record_list.dart';
 import '../../components/resource_danger_zone.dart';
+import '../../components/runtime_logs.dart';
 import '../../components/scheduled_tasks.dart';
 import '../../components/state_views.dart';
 import '../../components/storages.dart';
@@ -330,6 +331,14 @@ class _ServicePageState extends State<ServicePage> {
     final containers = [...service.applications, ...service.databases];
     final crumbs = [...widget.parentCrumbs, service.name];
     final sections = [
+      (
+        LucideIcons.squareTerminal,
+        'Logs',
+        RuntimeLogsSection(
+          owner: owner,
+          containers: {for (final c in containers) c.name: c.status},
+        ),
+      ),
       (
         LucideIcons.variable,
         'Environment Variables',

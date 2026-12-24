@@ -910,6 +910,37 @@ void main() {
       );
   });
 
+  testWidgets('service logs dark', (tester) async {
+    await _shoot(
+        tester,
+        'service_logs_dark',
+        () => const ServicePage(serviceUuid: 'sv1', fallbackTitle: 'Service'),
+        then: () async {
+          await tester.scrollUntilVisible(find.text('Logs'), 300, scrollable: find.byType(Scrollable).first);
+          await tester.ensureVisible(find.text('Logs'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Logs'));
+          await tester.pumpAndSettle();
+          expect(find.text('Compose file'), findsNothing);
+        },
+      );
+  });
+
+  testWidgets('database logs dark', (tester) async {
+    await _shoot(
+        tester,
+        'database_logs_dark',
+        () => const DatabaseFormPage(serviceType: DatabaseServiceType.postgresql, databaseUuid: 'db1'),
+        then: () async {
+          await tester.tap(find.byKey(const Key('database-section')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Logs').last);
+          await tester.pumpAndSettle();
+          expect(find.text('Runtime logs'), findsOneWidget);
+        },
+      );
+  });
+
   testWidgets('keys dark', (tester) async {
     await _shoot(tester, 'keys_dark', () => page(const KeysTokensPage()));
   });
