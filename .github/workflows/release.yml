@@ -90,6 +90,14 @@ jobs:
           export COOLIFY_SPEC
           flutter test || { echo "::warning::Requests do not match the spec of Coolify $COOLIFY_SPEC"; exit 1; }
 
+      # Only the downloads, so that a busy Maven Central does not fail a release.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('pubspec.lock', 'android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
       - name: Build APK
         env:
           NOTES: ${{ github.event.inputs.notes }}
