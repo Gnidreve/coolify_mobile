@@ -121,6 +121,66 @@ void main() {
       await dropToasts(tester);
     });
 
+    testWidgets('shows what the token may do before the dashboard', (
+      tester,
+    ) async {
+      var abilities = ['read'];
+      coolify.on(
+        'GET /token',
+        (_) => FakeCoolify.json({'name': 'Phone', 'abilities': abilities}),
+      );
+      await start(tester, saved: {});
+      await tester.enterText(inputOf('base_url'), 'https://coolify.test');
+      await tester.enterText(inputOf('api_token'), 'token');
+      await tester.tap(find.text('Connect'));
+      await settleRequests(tester);
+      expect(find.text('You are connected'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.check), findsOneWidget);
+
+      Future<void> checkAgain() async {
+        await tester.tap(find.text('Check again'));
+        await settleRequests(tester);
+      }
+
+      await checkAgain();
+      expect(find.textContaining('still the same'), findsOneWidget);
+      await dropToasts(tester);
+      abilities = ['read', 'deploy'];
+      await checkAgain();
+      expect(find.byIcon(LucideIcons.check), findsNWidgets(2));
+      coolify.on('GET /version', (_) => http.Response('down', 503));
+      await checkAgain();
+      expect(find.text('The server did not answer.'), findsOneWidget);
+      await dropToasts(tester);
+      coolify.on('GET /version', (_) => http.Response(version, 200));
+
+      // Back from the browser it looks by itself.
+      abilities = ['root'];
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settleRequests(tester);
+      expect(find.byIcon(LucideIcons.lock), findsNothing);
+
+      await tester.tap(find.text('Start'));
+      await settleRequests(tester);
+      await settleRequests(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+    });
+
+    testWidgets('does not show it again on the next start', (tester) async {
+      coolify.on(
+        'GET /token',
+        (_) => FakeCoolify.json({
+          'name': 'Phone',
+          'abilities': ['read'],
+        }),
+      );
+      await start(tester);
+      await settleRequests(tester);
+      expect(find.text('You are connected'), findsNothing);
+      expect(find.byType(DashboardPage), findsOneWidget);
+    });
+
     testWidgets('takes the defaults of the build and opens the dashboard', (
       tester,
     ) async {

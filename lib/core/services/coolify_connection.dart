@@ -107,16 +107,18 @@ class CoolifyConnection {
   static String _keyOf(String baseUrl, String apiToken) =>
       '$baseUrl\n$apiToken';
 
-  /// Looks whether the instance was updated since. Without an answer the known
-  /// version stays; the pages say themselves what does not load.
-  Future<void> refresh() async {
+  /// Looks whether the instance or the token was changed since, and answers
+  /// whether it could. If not, what is known stays; the pages say themselves
+  /// what does not load.
+  Future<bool> refresh() async {
     try {
       final api = _api;
-      if (api == null) return;
+      if (api == null) return false;
       await api.refreshServer();
       if (identical(api, _api)) _token.value = api.token;
+      return true;
     } on CoolifyConnectException {
-      // See above.
+      return false;
     }
   }
 }

@@ -17,6 +17,7 @@ import '../core/services/preferences_service.dart';
 import '../core/services/update_service.dart';
 import '../pages/home/index.dart';
 import '../pages/login/index.dart';
+import '../pages/login/token_permissions_page.dart';
 import '../pages/update/update_required_page.dart';
 import '../theme.dart';
 import 'push_navigation.dart';
@@ -153,7 +154,14 @@ class _SonnerShellState extends State<_SonnerShell>
   }
 }
 
-enum _GateState { updateRequired, loading, login, healthError, home }
+enum _GateState {
+  updateRequired,
+  loading,
+  login,
+  permissions,
+  healthError,
+  home,
+}
 
 /// Decides whether to show the login screen or the home screen.
 /// On first open with stored credentials a health check is performed.
@@ -205,7 +213,9 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
   /// The app can stay open for days, and the server be updated meanwhile.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || _state != _GateState.home) return;
+    final isConnected =
+        _state == _GateState.home || _state == _GateState.permissions;
+    if (state != AppLifecycleState.resumed || !isConnected) return;
     final connection = CoolifyScope.of(context);
     connection.refresh().then((_) {
       AppShellService.instance.showServer(connection.server);
@@ -292,6 +302,15 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
     _endSplash();
   }
 
+  /// Shows what the token may do before the first page, where Coolify tells.
+  void _afterLogin() {
+    if (CoolifyScope.of(context).token.value == null) {
+      _check();
+    } else {
+      setState(() => _state = _GateState.permissions);
+    }
+  }
+
   Future<void> _check() async {
     setState(() => _state = _GateState.loading);
     _applyProbe(await _probeInstance());
@@ -347,7 +366,8 @@ class _RootGateState extends State<_RootGate> with WidgetsBindingObserver {
       _GateState.loading => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       ),
-      _GateState.login => LoginPage(onLoginSuccess: _check),
+      _GateState.login => LoginPage(onLoginSuccess: _afterLogin),
+      _GateState.permissions => TokenPermissionsPage(onStart: _check),
       _GateState.healthError => Scaffold(
         body: SafeArea(
           child: Center(

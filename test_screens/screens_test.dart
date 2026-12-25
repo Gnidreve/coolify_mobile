@@ -41,6 +41,7 @@ import 'package:coolify_mobile/pages/projects/environment_resources_page.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/keys_tokens/index.dart';
 import 'package:coolify_mobile/pages/login/index.dart';
+import 'package:coolify_mobile/pages/login/token_permissions_page.dart';
 import 'package:coolify_mobile/pages/app_settings/fcm_device_section.dart';
 import 'package:coolify_mobile/pages/notifications/index.dart';
 import 'package:coolify_mobile/pages/projects/application_deployment_details_page.dart';
@@ -1091,6 +1092,7 @@ void main() {
       'deployment': (() => const ApplicationDeploymentDetailsPage(deploymentUuid: 'd1'), null),
       'why': (() => page(const ProjectsPage()), (t) => t.tap(find.text('New project'), warnIfMissed: false)),
       'settings': (() => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), null),
+      'login': (() => TokenPermissionsPage(onStart: () {}), null),
       'token': (() => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), (t) => t.tap(find.text('API token'))),
     };
     for (final MapEntry(key: name, value: (screen, then)) in locked.entries) {
