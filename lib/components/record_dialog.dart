@@ -5,6 +5,7 @@ import '../api/coolify_api.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
+import 'token_permissions.dart';
 
 /// Asks before something that cannot be taken back.
 Future<bool> confirmDestructive(
@@ -110,37 +111,46 @@ mixin RecordDialog<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Widget saveButton(String label, VoidCallback onSave) => ShadButton(
-    key: const Key('record-save'),
-    enabled: !busy,
-    onPressed: onSave,
-    child: Text(busy ? 'Saving...' : label),
+  Widget saveButton(
+    String label,
+    VoidCallback onSave, {
+    List<TokenPermission> needs = const [TokenPermission.write],
+  }) => NeedsPermission(
+    needs,
+    child: ShadButton(
+      key: const Key('record-save'),
+      enabled: !busy,
+      onPressed: onSave,
+      child: Text(busy ? 'Saving...' : label),
+    ),
   );
 }
 
-/// A small icon in the bottom row of a dialog.
-class RecordDialogIcon extends StatelessWidget {
-  const RecordDialogIcon({
+/// Deletes the record, in the bottom row of its dialog.
+class RecordDeleteIcon extends StatelessWidget {
+  const RecordDeleteIcon({
     super.key,
-    required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.destructive = false,
   });
 
-  final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
-    final t = CoolifyTokens.of(context);
-    return IconButton(
-      tooltip: tooltip,
-      visualDensity: VisualDensity.compact,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 17, color: destructive ? t.error : t.fgDim),
+    return NeedsPermission.icon(
+      const [TokenPermission.delete],
+      child: IconButton(
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        onPressed: onPressed,
+        icon: Icon(
+          LucideIcons.trash2,
+          size: 17,
+          color: CoolifyTokens.of(context).error,
+        ),
+      ),
     );
   }
 }

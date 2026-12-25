@@ -79,11 +79,9 @@ class _DestinationDialogState extends State<DestinationDialog>
       problem: problem,
       leading: isNew
           ? null
-          : RecordDialogIcon(
-              icon: LucideIcons.trash2,
+          : RecordDeleteIcon(
               tooltip: 'Delete destination',
               onPressed: busy ? null : _delete,
-              destructive: true,
             ),
       actions: [saveButton(isNew ? 'Create destination' : 'Save', _save)],
       children: [

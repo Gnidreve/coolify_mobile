@@ -205,11 +205,9 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
       problem: problem,
       leading: old == null || (_isVolume && widget.fromCompose)
           ? null
-          : RecordDialogIcon(
-              icon: LucideIcons.trash2,
+          : RecordDeleteIcon(
               tooltip: 'Delete storage',
               onPressed: busy ? null : _delete,
-              destructive: true,
             ),
       actions: [
         if (_canSave)

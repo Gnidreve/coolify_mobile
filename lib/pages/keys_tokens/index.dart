@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -312,58 +313,67 @@ class _PrivateKeyEditorPageState extends State<PrivateKeyEditorPage> {
                         children: [
                           CoolPageTitle(title: _title),
                           const SizedBox(height: 20),
-                          CoolCard(
-                            title: 'Key',
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                ShadInputFormField(
-                                  id: 'name',
-                                  controller: _draft.controller('name'),
-                                  label: const Text('Name'),
-                                  placeholder: const Text('Private key name'),
-                                ),
-                                const SizedBox(height: 12),
-                                ShadInputFormField(
-                                  id: 'description',
-                                  controller: _draft.controller('description'),
-                                  label: const Text('Description'),
-                                  placeholder: const Text('Short description'),
-                                  keyboardType: TextInputType.multiline,
-                                  minLines: 3,
-                                  maxLines: 6,
-                                ),
-                              ],
+                          const ReadOnlyNotice(),
+                          ReadOnlyFields(
+                            child: CoolCard(
+                              title: 'Key',
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ShadInputFormField(
+                                    id: 'name',
+                                    controller: _draft.controller('name'),
+                                    label: const Text('Name'),
+                                    placeholder: const Text('Private key name'),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  ShadInputFormField(
+                                    id: 'description',
+                                    controller: _draft.controller(
+                                      'description',
+                                    ),
+                                    label: const Text('Description'),
+                                    placeholder: const Text(
+                                      'Short description',
+                                    ),
+                                    keyboardType: TextInputType.multiline,
+                                    minLines: 3,
+                                    maxLines: 6,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          CoolCard(
-                            title: widget.isEditing
-                                ? 'Replace private key'
-                                : 'Private key',
-                            description: widget.isEditing
-                                ? _needsKey
-                                      ? 'This version of Coolify needs the key '
-                                            'again to save any change.'
-                                      : 'Coolify never sends the key back. Leave '
-                                            'empty to keep the current one.'
-                                : null,
-                            child: ShadInputFormField(
-                              id: 'private_key',
-                              controller: _draft.controller('private_key'),
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              placeholder: Text(
-                                !_needsKey
-                                    ? 'Leave empty to keep unchanged'
-                                    : 'Paste the private key',
+                          ReadOnlyFields(
+                            child: CoolCard(
+                              title: widget.isEditing
+                                  ? 'Replace private key'
+                                  : 'Private key',
+                              description: widget.isEditing
+                                  ? _needsKey
+                                        ? 'This version of Coolify needs the key '
+                                              'again to save any change.'
+                                        : 'Coolify never sends the key back. Leave '
+                                              'empty to keep the current one.'
+                                  : null,
+                              child: ShadInputFormField(
+                                id: 'private_key',
+                                controller: _draft.controller('private_key'),
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                placeholder: Text(
+                                  !_needsKey
+                                      ? 'Leave empty to keep unchanged'
+                                      : 'Paste the private key',
+                                ),
+                                style: const TextStyle(
+                                  fontFamily: CoolifyTokens.fontMono,
+                                  fontSize: 12,
+                                ),
+                                maxLines: 12,
+                                minLines: 8,
                               ),
-                              style: const TextStyle(
-                                fontFamily: CoolifyTokens.fontMono,
-                                fontSize: 12,
-                              ),
-                              maxLines: 12,
-                              minLines: 8,
                             ),
                           ),
                         ],

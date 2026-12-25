@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -219,9 +220,12 @@ class _ProjectEnvironmentResourcesPageState
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         actions: [
-          IconButton(
-            onPressed: _openCreateResource,
-            icon: const Icon(LucideIcons.plus),
+          NeedsPermission.icon(
+            const [TokenPermission.write],
+            child: IconButton(
+              onPressed: _openCreateResource,
+              icon: const Icon(LucideIcons.plus),
+            ),
           ),
           const SizedBox(width: 8),
         ],

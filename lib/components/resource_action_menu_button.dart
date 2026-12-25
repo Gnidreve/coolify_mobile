@@ -6,6 +6,7 @@ import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
+import 'token_permissions.dart';
 
 /// What Coolify offers for a database or service: start while it is
 /// stopped, else restart and stop.
@@ -61,24 +62,33 @@ class _ResourceActionMenuButtonState extends State<ResourceActionMenuButton> {
           trailing: widget.status.isEmpty ? null : CoolStatus.of(widget.status),
           children: stopped
               ? [
-                  CoolMenuOption(
-                    icon: LucideIcons.circlePlay,
-                    label: _label(ResourceAction.start),
-                    onTap: () => pick(ResourceAction.start),
+                  NeedsPermission.row(
+                    const [TokenPermission.deploy],
+                    child: CoolMenuOption(
+                      icon: LucideIcons.circlePlay,
+                      label: _label(ResourceAction.start),
+                      onTap: () => pick(ResourceAction.start),
+                    ),
                   ),
                 ]
               : [
-                  CoolMenuOption(
-                    icon: LucideIcons.rotateCcw,
-                    label: _label(ResourceAction.restart),
-                    onTap: () => pick(ResourceAction.restart),
+                  NeedsPermission.row(
+                    const [TokenPermission.deploy],
+                    child: CoolMenuOption(
+                      icon: LucideIcons.rotateCcw,
+                      label: _label(ResourceAction.restart),
+                      onTap: () => pick(ResourceAction.restart),
+                    ),
                   ),
                   const SizedBox(height: 6),
-                  CoolMenuOption(
-                    icon: LucideIcons.circleStop,
-                    label: _label(ResourceAction.stop),
-                    destructive: true,
-                    onTap: () => pick(ResourceAction.stop),
+                  NeedsPermission.row(
+                    const [TokenPermission.deploy],
+                    child: CoolMenuOption(
+                      icon: LucideIcons.circleStop,
+                      label: _label(ResourceAction.stop),
+                      destructive: true,
+                      onTap: () => pick(ResourceAction.stop),
+                    ),
                   ),
                 ],
         );

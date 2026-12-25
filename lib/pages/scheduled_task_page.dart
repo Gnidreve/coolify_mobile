@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../components/token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../components/app_page_header.dart';
 import '../components/app_sidebar_drawer.dart';
@@ -242,7 +243,8 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
                       _failing(task.disabledReason),
                       const SizedBox(height: 16),
                     ],
-                    _form(),
+                    const ReadOnlyNotice(),
+                    ReadOnlyFields(child: _form()),
                     if (task != null) ...[
                       const SizedBox(height: 16),
                       _runs(),
@@ -251,10 +253,13 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
                         title: 'Delete scheduled task',
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: ShadButton.destructive(
-                            enabled: !_busy && !_draft.saving,
-                            onPressed: _delete,
-                            child: const Text('Delete task'),
+                          child: NeedsPermission(
+                            const [TokenPermission.delete],
+                            child: ShadButton.destructive(
+                              enabled: !_busy && !_draft.saving,
+                              onPressed: _delete,
+                              child: const Text('Delete task'),
+                            ),
                           ),
                         ),
                       ),
@@ -391,13 +396,16 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
   Widget _runs() => CoolCard(
     title: 'Recent executions',
     actions: [
-      ShadButton.outline(
-        key: const Key('task-execute'),
-        size: ShadButtonSize.sm,
-        enabled: !_busy,
-        onPressed: _execute,
-        leading: const Icon(LucideIcons.play, size: 14),
-        child: const Text('Execute now'),
+      NeedsPermission(
+        const [TokenPermission.deploy],
+        child: ShadButton.outline(
+          key: const Key('task-execute'),
+          size: ShadButtonSize.sm,
+          enabled: !_busy,
+          onPressed: _execute,
+          leading: const Icon(LucideIcons.play, size: 14),
+          child: const Text('Execute now'),
+        ),
       ),
     ],
     flush: true,

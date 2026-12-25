@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/resource_tags.dart';
 import '../../components/choice_field.dart';
@@ -299,7 +300,10 @@ class _ServicePageState extends State<ServicePage> {
   List<Widget> _sectionOf(ServiceDetails service) {
     final containers = _containersOf(service);
     return switch (_section) {
-      'Domains' => [_domains(service)],
+      'Domains' => [
+        const ReadOnlyNotice(),
+        ReadOnlyFields(child: _domains(service)),
+      ],
       'Environment Variables' => [EnvironmentVariablesSection(owner: _owner)],
       'Persistent Storage' => [
         StoragesSection(
@@ -332,7 +336,15 @@ class _ServicePageState extends State<ServicePage> {
           onDeleted: () => Navigator.of(context).pop(true),
         ),
       ],
-      _ => _general(service),
+      _ => [
+        const ReadOnlyNotice(),
+        ReadOnlyFields(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _general(service),
+          ),
+        ),
+      ],
     };
   }
 

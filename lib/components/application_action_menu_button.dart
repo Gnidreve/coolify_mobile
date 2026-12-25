@@ -5,6 +5,7 @@ import 'record_dialog.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import 'coolify_scope.dart';
+import 'token_permissions.dart';
 import '../design/coolify_widgets.dart';
 
 /// The deploy actions Coolify offers for an application.
@@ -255,12 +256,15 @@ class ApplicationActionMenu extends StatelessWidget {
         for (final action in actions) ...[
           // Stop stands apart from the deploy actions, as in Coolify.
           if (action.destructive) const SizedBox(height: 6),
-          CoolMenuOption(
-            icon: action.icon,
-            label: action.label,
-            destructive: action.destructive,
-            quiet: action.secondary,
-            onTap: () => Navigator.of(context).pop(action),
+          NeedsPermission.row(
+            const [TokenPermission.deploy],
+            child: CoolMenuOption(
+              icon: action.icon,
+              label: action.label,
+              destructive: action.destructive,
+              quiet: action.secondary,
+              onTap: () => Navigator.of(context).pop(action),
+            ),
           ),
         ],
       ],

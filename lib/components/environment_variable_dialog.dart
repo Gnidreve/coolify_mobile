@@ -213,11 +213,9 @@ class _EnvironmentVariableDialogState extends State<EnvironmentVariableDialog>
       problem: problem,
       leading: old == null || _managed
           ? null
-          : RecordDialogIcon(
-              icon: LucideIcons.trash2,
+          : RecordDeleteIcon(
               tooltip: 'Delete variable',
               onPressed: busy ? null : _delete,
-              destructive: true,
             ),
       actions: [
         if (canChange) saveButton(old == null ? 'Add variable' : 'Save', _save),

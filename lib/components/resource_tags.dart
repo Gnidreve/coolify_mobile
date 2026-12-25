@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../design/coolify_widgets.dart';
@@ -105,12 +106,14 @@ class _ResourceTagsSectionState extends State<ResourceTagsSection> {
                 'for the team.',
               ),
               const SizedBox(height: 12),
-              ShadButton(
-                key: const Key('tags-add'),
-                enabled: !_busy,
-                onPressed: _addTyped,
-                leading: const Icon(LucideIcons.plus, size: 16),
-                child: const Text('Add tags'),
+              NeedsPermission.write(
+                child: ShadButton(
+                  key: const Key('tags-add'),
+                  enabled: !_busy,
+                  onPressed: _addTyped,
+                  leading: const Icon(LucideIcons.plus, size: 16),
+                  child: const Text('Add tags'),
+                ),
               ),
             ],
           ),
@@ -129,15 +132,18 @@ class _ResourceTagsSectionState extends State<ResourceTagsSection> {
                     for (final (i, tag) in tags.own.indexed)
                       CoolListRow(
                         title: tag.name,
-                        trailing: ShadButton.outline(
-                          key: Key('tag-remove-${tag.name}'),
-                          size: ShadButtonSize.sm,
-                          enabled: !_busy,
-                          onPressed: () => _change(
-                            (api) =>
-                                api.removeResourceTag(widget.owner, tag.uuid),
+                        trailing: NeedsPermission(
+                          const [TokenPermission.delete],
+                          child: ShadButton.outline(
+                            key: Key('tag-remove-${tag.name}'),
+                            size: ShadButtonSize.sm,
+                            enabled: !_busy,
+                            onPressed: () => _change(
+                              (api) =>
+                                  api.removeResourceTag(widget.owner, tag.uuid),
+                            ),
+                            child: const Text('Remove'),
                           ),
-                          child: const Text('Remove'),
                         ),
                         showDivider: i < tags.own.length - 1,
                       ),
@@ -153,14 +159,16 @@ class _ResourceTagsSectionState extends State<ResourceTagsSection> {
               runSpacing: 4,
               children: [
                 for (final tag in tags.available)
-                  ShadButton.outline(
-                    size: ShadButtonSize.sm,
-                    enabled: !_busy,
-                    onPressed: () => _change(
-                      (api) => api.addResourceTags(widget.owner, [tag.name]),
+                  NeedsPermission.write(
+                    child: ShadButton.outline(
+                      size: ShadButtonSize.sm,
+                      enabled: !_busy,
+                      onPressed: () => _change(
+                        (api) => api.addResourceTags(widget.owner, [tag.name]),
+                      ),
+                      leading: const Icon(LucideIcons.plus, size: 14),
+                      child: Text(tag.name),
                     ),
-                    leading: const Icon(LucideIcons.plus, size: 14),
-                    child: Text(tag.name),
                   ),
               ],
             ),

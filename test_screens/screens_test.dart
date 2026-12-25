@@ -266,6 +266,17 @@ final _coolify = FakeCoolify(
   (_) => FakeCoolify.json([]),
 );
 
+/// The same instance, for a token that may not do everything.
+final _lockedCoolify = FakeCoolify(
+  const {},
+  (request) async => http.Response.fromStream(
+    await _coolify.httpClient.send(http.Request(request.method, request.url)..headers.addAll(request.headers)),
+  ),
+  true,
+  null,
+  const ['read'],
+);
+
 Future<void> _shoot(
   WidgetTester tester,
   String name,
@@ -1063,6 +1074,39 @@ void main() {
         },
       );
   });
+
+  for (final dark in [true, false]) {
+    final mode = dark ? 'dark' : 'light';
+    const application = ApplicationDetailsPage(
+      applicationUuid: 'a1',
+      fallbackTitle: 'dormed24.de',
+      parentCrumbs: ['Projects', 'dormed24', 'production'],
+    );
+    final locked = <String, (Widget Function(), Future<void> Function(WidgetTester)?)>{
+      'actions': (() => application, (t) => t.tap(find.byTooltip('Open actions'))),
+      'dialog': (() => Scaffold(body: SafeArea(child: ApplicationConfigDangerZonePage(application: ApplicationDetails({'uuid': 'a1', 'name': 'dormed24.de'}), onDeleted: () {}))), null),
+      'logs': (() => application, (t) => t.tap(find.text('Logs'))),
+      'server': (() => const ServerEditorPage(uuid: 's1'), null),
+      'projects': (() => page(const ProjectsPage()), null),
+      'deployment': (() => const ApplicationDeploymentDetailsPage(deploymentUuid: 'd1'), null),
+      'why': (() => page(const ProjectsPage()), (t) => t.tap(find.text('New project'), warnIfMissed: false)),
+      'settings': (() => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), null),
+    };
+    for (final MapEntry(key: name, value: (screen, then)) in locked.entries) {
+      testWidgets('locked $name $mode', (tester) async {
+        await tester.runAsync(PreferencesService.instance.init);
+        await _shoot(
+          tester,
+          'locked_${name}_$mode',
+          screen,
+          dark: dark,
+          height: name == 'settings' ? 1750 : 860,
+          coolify: _lockedCoolify,
+          then: then == null ? null : () => then(tester),
+        );
+      });
+    }
+  }
 
   testWidgets('keys dark', (tester) async {
     await _shoot(tester, 'keys_dark', () => page(const KeysTokensPage()));

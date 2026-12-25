@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../core/utils/relative_time.dart';
 import '../design/coolify_widgets.dart';
@@ -99,13 +100,15 @@ class _BackupSchedulesSectionState extends State<BackupSchedulesSection> {
   Widget build(BuildContext context) => CoolCard(
     title: 'Schedules',
     actions: [
-      ShadButton.outline(
-        key: const Key('schedule-add'),
-        size: ShadButtonSize.sm,
-        enabled: _schedules != null,
-        onPressed: _add,
-        leading: const Icon(LucideIcons.plus, size: 14),
-        child: const Text('Add schedule'),
+      NeedsPermission.write(
+        child: ShadButton.outline(
+          key: const Key('schedule-add'),
+          size: ShadButtonSize.sm,
+          enabled: _schedules != null,
+          onPressed: _add,
+          leading: const Icon(LucideIcons.plus, size: 14),
+          child: const Text('Add schedule'),
+        ),
       ),
     ],
     flush: true,

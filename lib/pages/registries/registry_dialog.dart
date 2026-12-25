@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/record_dialog.dart';
 import '../../design/coolify_widgets.dart';
@@ -84,21 +85,26 @@ class _RegistryDialogState extends State<RegistryDialog> with RecordDialog {
       subtitle: 'Runs docker login on ${widget.server.name}.',
       problem: problem,
       leading: hasLogin && !login.isCredentialHelper
-          ? RecordDialogIcon(
-              icon: LucideIcons.trash2,
+          ? RecordDeleteIcon(
               tooltip: 'Delete login',
               onPressed: busy ? null : _delete,
-              destructive: true,
             )
           : null,
       actions: [
         if (hasLogin)
-          ShadButton.outline(
-            enabled: !busy,
-            onPressed: _test,
-            child: const Text('Test'),
+          NeedsPermission(
+            const [TokenPermission.write, TokenPermission.deploy],
+            child: ShadButton.outline(
+              enabled: !busy,
+              onPressed: _test,
+              child: const Text('Test'),
+            ),
           ),
-        saveButton('Log in', _save),
+        saveButton(
+          'Log in',
+          _save,
+          needs: const [TokenPermission.write, TokenPermission.deploy],
+        ),
       ],
       children: [
         if (login == null)

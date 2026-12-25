@@ -32,5 +32,6 @@ const apiSpecGaps = <String, Set<String>>{
   'PATCH /notifications/email': {'smtp_encryption: unknown field'},
 };
 
-/// Not in any Coolify release: Firebase notifications are still a fork.
-const unlistedEndpoints = <String>{'/notifications/fcm'};
+/// Not in any Coolify release: Firebase notifications and the permissions of
+/// the token are still a fork.
+const unlistedEndpoints = <String>{'/notifications/fcm', '/token'};

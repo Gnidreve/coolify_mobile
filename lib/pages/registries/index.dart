@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/record_dialog.dart';
 import '../../components/record_loader.dart';
@@ -21,26 +22,30 @@ class RegistriesPage extends StatelessWidget {
         summary: 'Registry logins on each server, used by deployments',
       ),
       const SizedBox(height: 20),
-      RecordLoader(
-        load: (api) async =>
-            await api.servers.listServers() ?? const <Server>[],
-        errorTitle: 'Could not load the servers',
-        builder: (context, servers) => servers.isEmpty
-            ? const CoolCard(
-                child: CoolEmptyState(
-                  icon: LucideIcons.server,
-                  title: 'No servers yet',
-                  description:
-                      'Add a server to manage its Docker registry logins.',
+      NeedsPermissionArea(
+        const [TokenPermission.readSensitive],
+        title: 'Registries are locked',
+        child: RecordLoader(
+          load: (api) async =>
+              await api.servers.listServers() ?? const <Server>[],
+          errorTitle: 'Could not load the servers',
+          builder: (context, servers) => servers.isEmpty
+              ? const CoolCard(
+                  child: CoolEmptyState(
+                    icon: LucideIcons.server,
+                    title: 'No servers yet',
+                    description:
+                        'Add a server to manage its Docker registry logins.',
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 24,
+                  children: [
+                    for (final server in servers) _ServerRegistries(server),
+                  ],
                 ),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 24,
-                children: [
-                  for (final server in servers) _ServerRegistries(server),
-                ],
-              ),
+        ),
       ),
     ],
   );
@@ -78,10 +83,13 @@ class _ServerRegistriesState extends State<_ServerRegistries> {
       Row(
         children: [
           Expanded(child: CoolFieldLabel(widget.server.name ?? '')),
-          ShadButton.outline(
-            size: ShadButtonSize.sm,
-            onPressed: _open,
-            child: const Text('Log in'),
+          NeedsPermission(
+            const [TokenPermission.write, TokenPermission.deploy],
+            child: ShadButton.outline(
+              size: ShadButtonSize.sm,
+              onPressed: _open,
+              child: const Text('Log in'),
+            ),
           ),
         ],
       ),

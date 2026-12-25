@@ -7,6 +7,7 @@ import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
 import 'record_dialog.dart';
+import 'token_permissions.dart';
 
 /// What else goes with the resource. Labels and defaults are Coolify's.
 class DeleteOptions {
@@ -77,10 +78,13 @@ class _ResourceDangerZoneState extends State<ResourceDangerZone> {
           'restored from Coolify after deletion.',
       child: Align(
         alignment: Alignment.centerLeft,
-        child: ShadButton.destructive(
-          enabled: !_deleting,
-          onPressed: _deleting ? null : _delete,
-          child: Text(_deleting ? 'Deleting...' : 'Delete ${widget.kind}'),
+        child: NeedsPermission(
+          const [TokenPermission.delete],
+          child: ShadButton.destructive(
+            enabled: !_deleting,
+            onPressed: _deleting ? null : _delete,
+            child: Text(_deleting ? 'Deleting...' : 'Delete ${widget.kind}'),
+          ),
         ),
       ),
     );

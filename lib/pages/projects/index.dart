@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../design/coolify_tokens.dart';
 import '../../design/coolify_widgets.dart';
 import '../../api/coolify_api.dart';
@@ -421,15 +422,21 @@ class _ProjectCard extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: t.fgFaint),
                 ),
               ),
-              IconButton(
-                tooltip: 'Add resource',
-                onPressed: onAdd,
-                icon: Icon(LucideIcons.plus, size: 18, color: t.fgDim),
+              NeedsPermission.icon(
+                const [TokenPermission.write],
+                child: IconButton(
+                  tooltip: 'Add resource',
+                  onPressed: onAdd,
+                  icon: Icon(LucideIcons.plus, size: 18, color: t.fgDim),
+                ),
               ),
-              IconButton(
-                tooltip: 'Project settings',
-                onPressed: onEdit,
-                icon: Icon(LucideIcons.settings, size: 18, color: t.fgDim),
+              NeedsPermission.icon(
+                const [TokenPermission.write],
+                child: IconButton(
+                  tooltip: 'Project settings',
+                  onPressed: onEdit,
+                  icon: Icon(LucideIcons.settings, size: 18, color: t.fgDim),
+                ),
               ),
             ],
           ),
@@ -512,9 +519,12 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
       endDrawer: const AppSidebarDrawer(),
       appBar: AppPageHeader(
         actions: [
-          IconButton(
-            onPressed: _openCreateEnvironmentDialog,
-            icon: const Icon(LucideIcons.plus),
+          NeedsPermission.icon(
+            const [TokenPermission.write],
+            child: IconButton(
+              onPressed: _openCreateEnvironmentDialog,
+              icon: const Icon(LucideIcons.plus),
+            ),
           ),
           const SizedBox(width: 8),
         ],

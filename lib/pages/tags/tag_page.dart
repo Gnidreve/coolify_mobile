@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -154,10 +155,12 @@ class _TagPageState extends State<TagPage> {
           CoolPageTitle(
             title: _tag.name,
             summary: 'Applications and services with this tag',
-            trailing: ShadButton.outline(
-              enabled: !_busy,
-              onPressed: _rename,
-              child: const Text('Rename'),
+            trailing: NeedsPermission.write(
+              child: ShadButton.outline(
+                enabled: !_busy,
+                onPressed: _rename,
+                child: const Text('Rename'),
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -172,10 +175,13 @@ class _TagPageState extends State<TagPage> {
             title: 'Danger zone',
             child: Align(
               alignment: Alignment.centerLeft,
-              child: ShadButton.destructive(
-                enabled: !_busy,
-                onPressed: _delete,
-                child: const Text('Delete tag'),
+              child: NeedsPermission(
+                const [TokenPermission.delete],
+                child: ShadButton.destructive(
+                  enabled: !_busy,
+                  onPressed: _delete,
+                  child: const Text('Delete tag'),
+                ),
               ),
             ),
           ),
@@ -188,12 +194,15 @@ class _TagPageState extends State<TagPage> {
     title: 'Resources',
     actions: [
       if (resources.isNotEmpty)
-        ShadButton.outline(
-          size: ShadButtonSize.sm,
-          enabled: !_busy,
-          onPressed: () => _redeploy(resources),
-          leading: const Icon(LucideIcons.rotateCw, size: 14),
-          child: const Text('Redeploy all'),
+        NeedsPermission(
+          const [TokenPermission.deploy],
+          child: ShadButton.outline(
+            size: ShadButtonSize.sm,
+            enabled: !_busy,
+            onPressed: () => _redeploy(resources),
+            leading: const Icon(LucideIcons.rotateCw, size: 14),
+            child: const Text('Redeploy all'),
+          ),
         ),
     ],
     flush: true,

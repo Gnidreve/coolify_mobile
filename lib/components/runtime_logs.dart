@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
@@ -55,7 +56,13 @@ class RuntimeLogsSection extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => NeedsPermissionArea(
+    const [TokenPermission.readSensitive],
+    title: 'Logs are locked',
+    child: _logs(context),
+  );
+
+  Widget _logs(BuildContext context) {
     final containers = this.containers;
     final names = [...?containers?.keys]..sort();
     if (names.isEmpty && owner.kind == OwnerKind.service) {

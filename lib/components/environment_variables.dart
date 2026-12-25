@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../design/coolify_tokens.dart';
@@ -126,13 +127,15 @@ class _EnvironmentVariablesSectionState
         CoolCard(
           title: _scope.isShared ? 'Variables' : 'Environment variables',
           actions: [
-            ShadButton.outline(
-              key: const Key('env-add'),
-              size: ShadButtonSize.sm,
-              enabled: _variables != null && _canAdd,
-              onPressed: _open,
-              leading: const Icon(LucideIcons.plus, size: 14),
-              child: const Text('Add variable'),
+            NeedsPermission.write(
+              child: ShadButton.outline(
+                key: const Key('env-add'),
+                size: ShadButtonSize.sm,
+                enabled: _variables != null && _canAdd,
+                onPressed: _open,
+                leading: const Icon(LucideIcons.plus, size: 14),
+                child: const Text('Add variable'),
+              ),
             ),
           ],
           flush: true,

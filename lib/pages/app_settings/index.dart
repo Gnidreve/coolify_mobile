@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../components/record_dialog.dart';
 import '../../api/coolify_api.dart';
 import '../../components/browser_link_row.dart';
@@ -119,6 +120,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
             ),
           ),
           const SizedBox(height: 16),
+          const TokenPermissionsCard(),
           CoolCard(
             title: 'Account',
             flush: true,

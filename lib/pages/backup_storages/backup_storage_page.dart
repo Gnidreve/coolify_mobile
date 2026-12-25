@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -376,19 +377,23 @@ class _BackupStoragePageState extends State<BackupStoragePage> {
                       trailing: storage == null ? null : storageStatus(storage),
                     ),
                     const SizedBox(height: 20),
-                    _general(),
+                    const ReadOnlyNotice(),
+                    ReadOnlyFields(child: _general()),
                     const SizedBox(height: 16),
-                    _connection(),
+                    ReadOnlyFields(child: _connection()),
                     if (storage != null) ...[
                       const SizedBox(height: 16),
                       CoolCard(
                         title: 'Danger zone',
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: ShadButton.destructive(
-                            enabled: !_busy && !_draft.saving,
-                            onPressed: _delete,
-                            child: const Text('Delete storage'),
+                          child: NeedsPermission(
+                            const [TokenPermission.delete],
+                            child: ShadButton.destructive(
+                              enabled: !_busy && !_draft.saving,
+                              onPressed: _delete,
+                              child: const Text('Delete storage'),
+                            ),
                           ),
                         ),
                       ),

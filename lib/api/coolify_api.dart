@@ -5,6 +5,7 @@ import 'generated/api.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_support.dart';
+import 'api_token.dart';
 import 'environment_variables.dart';
 import 'app_models.dart';
 import 'connections.dart';
@@ -18,6 +19,7 @@ import 'storages.dart';
 import 'tags.dart';
 
 export 'api_support.dart';
+export 'api_token.dart';
 export 'app_models.dart';
 export 'backup_schedules.dart';
 export 'backup_storages.dart';
@@ -52,7 +54,9 @@ class CoolifyApi {
     required String apiToken,
     http.Client? httpClient,
     CoolifyVersion? version,
-  }) : _server = CoolifyServer(version ?? CoolifyServer.newest),
+    ApiToken? token,
+  }) : _token = token,
+       _server = CoolifyServer(version ?? CoolifyServer.newest),
        client = _CoolifyApiClient(
          basePath: '$baseUrl/api/v1',
          authentication: HttpBearerAuth()..accessToken = apiToken,
@@ -106,9 +110,42 @@ class CoolifyApi {
   CoolifyServer get server => _server;
   CoolifyServer _server;
 
-  /// Asks for the version again: someone may have updated the server. Fails
-  /// like [connect] and then leaves [server] as it was.
+  /// What the API token may do; null where Coolify does not tell.
+  ApiToken? get token => _token;
+  ApiToken? _token;
+
+  /// Asks for the version and the permissions again: someone may have updated
+  /// the server or edited the token. Fails like [connect] and then leaves both
+  /// as they were.
   Future<CoolifyServer> refreshServer() async {
+    final token = _fetchToken();
+    final server = await _fetchServer();
+    _token = await token;
+    return _server = server;
+  }
+
+  /// Never fails: only some versions of Coolify have the endpoint, and the app
+  /// works without the answer.
+  Future<ApiToken?> _fetchToken() async {
+    final http.Response response;
+    try {
+      response = await client.invokeAPI(
+        '/token',
+        'GET',
+        [],
+        null,
+        {},
+        {},
+        null,
+      );
+    } catch (_) {
+      return _token;
+    }
+    if (response.statusCode >= 429) return _token;
+    return response.statusCode == 200 ? ApiToken.tryParse(response.body) : null;
+  }
+
+  Future<CoolifyServer> _fetchServer() async {
     final http.Response response;
     try {
       response = await client.invokeAPI(
@@ -165,7 +202,7 @@ class CoolifyApi {
         '${CoolifyServer.oldest} is needed; update the server first.',
       );
     }
-    return _server = server;
+    return server;
   }
 
   late final ApplicationsApi applications;

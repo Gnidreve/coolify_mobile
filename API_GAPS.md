@@ -19,6 +19,7 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 | Metrics | CPU and memory charts of servers and resources. The MCP server has `get_server_metrics`, REST has nothing | Missing |
 | Team | Inviting members, changing roles, removing members. The API only reads members | Members are shown, with a link to the page in Coolify |
 | API tokens | Creating, changing, pausing and revoking them | Missing |
+| Permissions of the token in use | The permissions of each token under **Keys & Tokens > API Tokens** | Asks `GET /token`, which only a fork has so far. Without it nothing is locked, and Coolify refuses the request |
 | Instance settings | Everything except email (`/settings/email`) | Missing |
 | Gitea and Forgejo sources | Creating, changing and deleting them. The API only lists them | Shown, without a way to change them |
 | Connecting a source | The setup at GitHub, GitLab, Gitea or Forgejo ends in the browser. `POST /github-apps` needs an app that already exists there | A link to the page in Coolify |

@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../design/coolify_widgets.dart';
@@ -108,13 +109,15 @@ class _StoragesSectionState extends State<StoragesSection> {
         : null,
     actions: [
       if (!widget.fromCompose)
-        ShadButton.outline(
-          key: const Key('storage-add'),
-          size: ShadButtonSize.sm,
-          enabled: _storages != null,
-          onPressed: _add,
-          leading: const Icon(LucideIcons.plus, size: 14),
-          child: const Text('Add mount'),
+        NeedsPermission.write(
+          child: ShadButton.outline(
+            key: const Key('storage-add'),
+            size: ShadButtonSize.sm,
+            enabled: _storages != null,
+            onPressed: _add,
+            leading: const Icon(LucideIcons.plus, size: 14),
+            child: const Text('Add mount'),
+          ),
         ),
     ],
     flush: true,

@@ -11,6 +11,7 @@ import '../core/utils/draft_editor.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
+import 'token_permissions.dart';
 import 'unsaved_changes.dart';
 
 /// A form that edits [draft]: rebuilds with it, and asks before unsaved
@@ -106,29 +107,31 @@ class DraftSaveBar extends StatelessWidget {
         return const SizedBox.shrink();
       }
       final ready = !draft.saving && !busy;
-      final save = ShadButton(
-        key: const Key('draft-save'),
-        enabled: ready,
-        onPressed: ready ? onSave : null,
-        leading: draft.saving
-            ? const SizedBox.square(
-                dimension: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : null,
-        // The button gives its label no limit; a large system font would push
-        // it off the screen.
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width - 72,
-          ),
-          child: Text(
-            draft.saving ? 'Saving…' : create ?? 'Save changes',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+      final save = NeedsPermission.write(
+        child: ShadButton(
+          key: const Key('draft-save'),
+          enabled: ready,
+          onPressed: ready ? onSave : null,
+          leading: draft.saving
+              ? const SizedBox.square(
+                  dimension: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : null,
+          // The button gives its label no limit; a large system font would push
+          // it off the screen.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width - 72,
+            ),
+            child: Text(
+              draft.saving ? 'Saving…' : create ?? 'Save changes',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       );

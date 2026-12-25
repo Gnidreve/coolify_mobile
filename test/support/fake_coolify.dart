@@ -33,10 +33,15 @@ class FakeCoolify {
     this.fallback,
     this.checksContract = true,
     this.version,
+    this.abilities,
   ]) : _routes = {...routes};
 
   /// The Coolify it runs, such as `4.4.0`; the newest known one without it.
   final String? version;
+
+  /// The permissions of the token, such as `read`; without them Coolify does
+  /// not tell, like every release so far.
+  final List<String>? abilities;
 
   /// Off for a test that sends what the app never would.
   final bool checksContract;
@@ -66,6 +71,9 @@ class FakeCoolify {
     apiToken: 'token',
     httpClient: httpClient,
     version: version == null ? null : CoolifyVersion.parse(version!),
+    token: abilities == null
+        ? null
+        : ApiToken({'name': 'Phone', 'abilities': abilities}),
   );
 
   late final CoolifyConnection connection = CoolifyConnection.fixed(api);

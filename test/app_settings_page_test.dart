@@ -7,17 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'support/fake_coolify.dart';
+
 void main() {
   testWidgets('has no connection settings', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.init();
     await tester.pumpWidget(
-      ShadApp(
-        theme: buildLightTheme(),
-        home: Scaffold(
-          body: AppSettingsPage(
-            onThemeModeChanged: (_) {},
-            onLogout: () async {},
+      FakeCoolify().scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          home: Scaffold(
+            body: AppSettingsPage(
+              onThemeModeChanged: (_) {},
+              onLogout: () async {},
+            ),
           ),
         ),
       ),
@@ -37,12 +41,14 @@ void main() {
     await PreferencesService.instance.init();
     final chosen = <ThemeMode>[];
     await tester.pumpWidget(
-      ShadApp(
-        theme: buildLightTheme(),
-        home: Scaffold(
-          body: AppSettingsPage(
-            onThemeModeChanged: chosen.add,
-            onLogout: () async {},
+      FakeCoolify().scope(
+        ShadApp(
+          theme: buildLightTheme(),
+          home: Scaffold(
+            body: AppSettingsPage(
+              onThemeModeChanged: chosen.add,
+              onLogout: () async {},
+            ),
           ),
         ),
       ),

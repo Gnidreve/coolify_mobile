@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'record_dialog.dart';
+import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import 'build_pack.dart';
 import 'choice_field.dart';
@@ -291,7 +292,11 @@ class _ApplicationConfigSectionEditorState
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(16),
-            children: [...widget.above, _form(context)],
+            children: [
+              ...widget.above,
+              const ReadOnlyNotice(),
+              ReadOnlyFields(child: _form(context)),
+            ],
           ),
         ),
         DraftSaveBar(

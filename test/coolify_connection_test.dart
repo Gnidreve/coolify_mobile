@@ -13,15 +13,21 @@ import 'support/fake_coolify.dart';
 void main() {
   // What the instance answers to `GET /version`.
   late http.Response Function() version;
+  // What it answers to `GET /token`; most versions do not have it.
+  late http.Response Function() token;
   CoolifyConnection connect() => CoolifyConnection(
     httpClientFactory: () => MockClient((request) async {
+      if (request.url.path == '/api/v1/token') return token();
       expect(request.url.path, '/api/v1/version');
       return version();
     }),
   );
 
   group('CoolifyConnection', () {
-    setUp(() => version = () => http.Response('4.5.0', 200));
+    setUp(() {
+      version = () => http.Response('4.5.0', 200);
+      token = () => http.Response('not found', 404);
+    });
 
     test('knows the version of the instance', () async {
       final connection = connect();

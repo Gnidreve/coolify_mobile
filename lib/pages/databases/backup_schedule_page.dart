@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
 import '../../components/app_sidebar_drawer.dart';
@@ -381,21 +382,25 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
                   const SizedBox(height: 20),
                   _executions(),
                   const SizedBox(height: 16),
-                  _scheduleCard(),
+                  const ReadOnlyNotice(),
+                  ReadOnlyFields(child: _scheduleCard()),
                   const SizedBox(height: 16),
-                  _s3Card(),
+                  ReadOnlyFields(child: _s3Card()),
                   const SizedBox(height: 16),
-                  _retentionCard(),
+                  ReadOnlyFields(child: _retentionCard()),
                   const SizedBox(height: 16),
                   CoolCard(
                     title: 'Delete backup schedule',
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: ShadButton.destructive(
-                        key: const Key('schedule-delete'),
-                        enabled: !_busy && !_draft.saving,
-                        onPressed: _delete,
-                        child: const Text('Delete schedule'),
+                      child: NeedsPermission(
+                        const [TokenPermission.delete],
+                        child: ShadButton.destructive(
+                          key: const Key('schedule-delete'),
+                          enabled: !_busy && !_draft.saving,
+                          onPressed: _delete,
+                          child: const Text('Delete schedule'),
+                        ),
                       ),
                     ),
                   ),
@@ -642,13 +647,15 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
         ? null
         : 'The database must be running to start a backup.',
     actions: [
-      ShadButton.outline(
-        key: const Key('backup-now'),
-        size: ShadButtonSize.sm,
-        enabled: !_busy && !_draft.saving && widget.isRunning,
-        onPressed: _backupNow,
-        leading: const Icon(LucideIcons.play, size: 14),
-        child: const Text('Back up now'),
+      NeedsPermission.write(
+        child: ShadButton.outline(
+          key: const Key('backup-now'),
+          size: ShadButtonSize.sm,
+          enabled: !_busy && !_draft.saving && widget.isRunning,
+          onPressed: _backupNow,
+          leading: const Icon(LucideIcons.play, size: 14),
+          child: const Text('Back up now'),
+        ),
       ),
     ],
     flush: true,
@@ -723,14 +730,17 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
                 'permission.',
       actions: [
         if (!execution.isRunning)
-          ShadButton.ghost(
-            key: const Key('execution-delete'),
-            size: ShadButtonSize.sm,
-            onPressed: () {
-              Navigator.of(sheet).pop();
-              _deleteExecution(execution);
-            },
-            child: const Icon(LucideIcons.trash2, size: 16),
+          NeedsPermission(
+            const [TokenPermission.delete],
+            child: ShadButton.ghost(
+              key: const Key('execution-delete'),
+              size: ShadButtonSize.sm,
+              onPressed: () {
+                Navigator.of(sheet).pop();
+                _deleteExecution(execution);
+              },
+              child: const Icon(LucideIcons.trash2, size: 16),
+            ),
           ),
         ShadButton.ghost(
           size: ShadButtonSize.sm,

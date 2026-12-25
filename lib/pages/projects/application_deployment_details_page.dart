@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../design/coolify_tokens.dart';
 import '../../api/coolify_api.dart';
 import '../../components/app_page_header.dart';
@@ -112,6 +113,12 @@ class _ApplicationDeploymentDetailsPageState
     final loaded = deployment != null;
     final header = deployment ?? widget.initial;
     final log = _parsedLog(deployment?.logs);
+    // Without it Coolify leaves the log out, which is not a log of 0 lines.
+    final readsLogs =
+        CoolifyScope.of(
+          context,
+        ).token.value?.can(TokenPermission.readSensitive) ??
+        true;
     final rows = _rows(deployment);
 
     return Scaffold(
@@ -164,39 +171,47 @@ class _ApplicationDeploymentDetailsPageState
                   ),
                   const SizedBox(height: 16),
                   // Only the header: the log opens over the page.
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: loaded ? _openLogs : null,
-                    child: CoolLogView(
-                      title: 'Logs',
-                      collapsed: true,
-                      // One line that shortens instead of overflowing.
-                      titleWidget: Text.rich(
-                        TextSpan(
-                          children: [
-                            const TextSpan(text: 'Logs · '),
-                            // While loading, count and "lines" are one bar.
-                            if (loaded)
-                              TextSpan(text: '${log.lines.length} lines')
-                            else
-                              const WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: CoolSkeleton(width: 56, height: 12),
-                              ),
-                          ],
+                  NeedsPermission(
+                    const [TokenPermission.readSensitive],
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: loaded ? _openLogs : null,
+                      child: CoolLogView(
+                        title: 'Logs',
+                        collapsed: true,
+                        // One line that shortens instead of overflowing.
+                        titleWidget: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: readsLogs ? 'Logs · ' : 'Logs'),
+                              // While loading, count and "lines" are one bar.
+                              if (!readsLogs)
+                                const TextSpan()
+                              else if (loaded)
+                                TextSpan(text: '${log.lines.length} lines')
+                              else
+                                const WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: CoolSkeleton(width: 56, height: 12),
+                                ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        actions: [
+                          ShadButton.ghost(
+                            size: ShadButtonSize.sm,
+                            enabled: loaded,
+                            onPressed: loaded ? _openLogs : null,
+                            leading: const Icon(
+                              LucideIcons.maximize2,
+                              size: 14,
+                            ),
+                            child: const Text('Open'),
+                          ),
+                        ],
                       ),
-                      actions: [
-                        ShadButton.ghost(
-                          size: ShadButtonSize.sm,
-                          enabled: loaded,
-                          onPressed: loaded ? _openLogs : null,
-                          leading: const Icon(LucideIcons.maximize2, size: 14),
-                          child: const Text('Open'),
-                        ),
-                      ],
                     ),
                   ),
                 ],

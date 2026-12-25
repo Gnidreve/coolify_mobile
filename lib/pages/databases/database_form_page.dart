@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/resource_tags.dart';
 import '../../components/app_page_header.dart';
@@ -472,25 +473,29 @@ class _DatabaseFormPageState extends State<DatabaseFormPage> {
                                 uuid: widget.databaseUuid,
                               ),
                             )
-                          else
+                          else ...[
+                            const ReadOnlyNotice(),
                             for (final (i, (title, fields))
                                 in _cards.indexed) ...[
                               if (i > 0) const SizedBox(height: 16),
-                              CoolCard(
-                                title: title,
-                                wellPadding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  16,
-                                  16,
-                                  4,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: fields.map(_buildField).toList(),
+                              ReadOnlyFields(
+                                child: CoolCard(
+                                  title: title,
+                                  wellPadding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    16,
+                                    16,
+                                    4,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: fields.map(_buildField).toList(),
+                                  ),
                                 ),
                               ),
                             ],
+                          ],
                         ],
                       ),
                     ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../api/coolify_api.dart';
@@ -14,13 +15,15 @@ class CoolifyConnection {
     CredentialsService? credentials,
     http.Client Function()? httpClientFactory,
   }) : _credentials = credentials ?? CredentialsService.instance,
-       _httpClientFactory = httpClientFactory ?? http.Client.new;
+       _httpClientFactory = httpClientFactory ?? http.Client.new,
+       _token = ValueNotifier(null);
 
   /// A connection that always answers with [api], without any credentials.
   CoolifyConnection.fixed(CoolifyApi api)
     : _credentials = null,
       _httpClientFactory = http.Client.new,
-      _api = api;
+      _api = api,
+      _token = ValueNotifier(api.token);
 
   final CredentialsService? _credentials;
   final http.Client Function() _httpClientFactory;
@@ -34,6 +37,11 @@ class CoolifyConnection {
   /// connected; until then the newest known version counts.
   CoolifyServer get server =>
       _api?.server ?? CoolifyServer(CoolifyServer.newest);
+
+  /// What the API token may do; null where Coolify does not tell. It changes
+  /// when the token was edited in Coolify meanwhile.
+  ValueListenable<ApiToken?> get token => _token;
+  final ValueNotifier<ApiToken?> _token;
 
   /// The API client, connected on the first call. Throws a [StateError] while
   /// no credentials are saved and a [CoolifyConnectException] when there is no
@@ -67,7 +75,10 @@ class CoolifyConnection {
     );
     try {
       final api = await connecting;
-      if (identical(_connecting, connecting)) _api = api;
+      if (identical(_connecting, connecting)) {
+        _api = api;
+        _token.value = api.token;
+      }
       return api;
     } catch (_) {
       if (identical(_connecting, connecting)) _connecting = null;
@@ -90,6 +101,7 @@ class CoolifyConnection {
     await _credentials?.setCredentials(baseUrl: baseUrl, apiToken: apiToken);
     _apiKey = _keyOf(baseUrl, apiToken);
     _connecting = Future.value(_api = api);
+    _token.value = api.token;
   }
 
   static String _keyOf(String baseUrl, String apiToken) =>
@@ -99,7 +111,10 @@ class CoolifyConnection {
   /// version stays; the pages say themselves what does not load.
   Future<void> refresh() async {
     try {
-      await _api?.refreshServer();
+      final api = _api;
+      if (api == null) return;
+      await api.refreshServer();
+      if (identical(api, _api)) _token.value = api.token;
     } on CoolifyConnectException {
       // See above.
     }

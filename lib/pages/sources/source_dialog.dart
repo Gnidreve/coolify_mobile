@@ -131,11 +131,9 @@ class _SourceDialogState extends State<SourceDialog> with RecordDialog {
       subtitle: _source.htmlUrl,
       problem: problem,
       leading: isEditable
-          ? RecordDialogIcon(
-              icon: LucideIcons.trash2,
+          ? RecordDeleteIcon(
               tooltip: 'Delete source',
               onPressed: busy ? null : _delete,
-              destructive: true,
             )
           : null,
       actions: [if (isEditable) saveButton('Save', _save)],

@@ -20,6 +20,14 @@ _Avoid_: app (for all three), deployment, workload
 The link from the app to one Coolify instance: the saved address and API token, and the one shared client that talks to it. Pages get it from the **Coolify scope** above them; tests put a fixed one there.
 _Avoid_: session, API client (a page never builds one)
 
+**Token permission**:
+What Coolify lets the API token of the **Connection** do, under Coolify's names such as `deploy` or `read:sensitive`. An instance may not tell; then every permission counts as granted.
+_Avoid_: ability, right, scope (that is a limit to some projects)
+
+**Locked**:
+Visible but not usable, because the API token lacks a **Token permission**. What the instance itself is too old for is left out instead.
+_Avoid_: disabled, hidden
+
 ### Editing
 
 **Draft**:

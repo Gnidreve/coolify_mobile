@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/choice_field.dart';
 import '../../components/record_dialog.dart';
@@ -136,18 +137,18 @@ class _IntegrationDialogState extends State<IntegrationDialog>
       problem: problem,
       leading: old == null
           ? null
-          : RecordDialogIcon(
-              icon: LucideIcons.trash2,
+          : RecordDeleteIcon(
               tooltip: 'Delete token',
               onPressed: busy ? null : _delete,
-              destructive: true,
             ),
       actions: [
         if (old != null && _isCloudflare)
-          ShadButton.outline(
-            enabled: !busy,
-            onPressed: _refreshDomains,
-            child: const Text('Refresh domains'),
+          NeedsPermission.write(
+            child: ShadButton.outline(
+              enabled: !busy,
+              onPressed: _refreshDomains,
+              child: const Text('Refresh domains'),
+            ),
           ),
         saveButton(old == null ? 'Add token' : 'Save', _save),
       ],

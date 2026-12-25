@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../design/coolify_widgets.dart';
 import '../pages/scheduled_task_page.dart';
@@ -65,13 +66,15 @@ class _ScheduledTasksSectionState extends State<ScheduledTasksSection> {
   Widget build(BuildContext context) => CoolCard(
     title: 'Scheduled tasks',
     actions: [
-      ShadButton.outline(
-        key: const Key('task-add'),
-        size: ShadButtonSize.sm,
-        enabled: _tasks != null,
-        onPressed: _open,
-        leading: const Icon(LucideIcons.plus, size: 14),
-        child: const Text('Add task'),
+      NeedsPermission.write(
+        child: ShadButton.outline(
+          key: const Key('task-add'),
+          size: ShadButtonSize.sm,
+          enabled: _tasks != null,
+          onPressed: _open,
+          leading: const Icon(LucideIcons.plus, size: 14),
+          child: const Text('Add task'),
+        ),
       ),
     ],
     flush: true,

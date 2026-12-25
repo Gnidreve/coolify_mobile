@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../api/coolify_api.dart';
 import '../../components/browser_link_row.dart';
 import '../../components/coolify_scope.dart';
@@ -154,11 +155,13 @@ class _TeamSwitchState extends State<_TeamSwitch> {
   }
 
   @override
-  Widget build(BuildContext context) => SwitchField(
-    switchKey: Key(widget.field),
-    label: widget.label,
-    hint: _value ? widget.on : widget.off,
-    value: _value,
-    onChanged: _change,
+  Widget build(BuildContext context) => NeedsPermission.write(
+    child: SwitchField(
+      switchKey: Key(widget.field),
+      label: widget.label,
+      hint: _value ? widget.on : widget.off,
+      value: _value,
+      onChanged: _change,
+    ),
   );
 }

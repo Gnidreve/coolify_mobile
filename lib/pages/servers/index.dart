@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/token_permissions.dart';
 import '../../components/record_dialog.dart';
 import '../../components/draft_save.dart';
 import '../../core/utils/draft_editor.dart';
@@ -679,12 +680,14 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
   static const _fieldsPadding = EdgeInsets.fromLTRB(16, 16, 16, 4);
 
-  Widget _fieldsCard(String title, List<Widget> fields) => CoolCard(
-    title: title,
-    wellPadding: _fieldsPadding,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: fields,
+  Widget _fieldsCard(String title, List<Widget> fields) => ReadOnlyFields(
+    child: CoolCard(
+      title: title,
+      wellPadding: _fieldsPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: fields,
+      ),
     ),
   );
 
@@ -761,29 +764,33 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       IconData icon,
       String label,
       String description,
+      List<TokenPermission> needs,
       VoidCallback onTap, {
       bool destructive = false,
       bool last = false,
     }) {
       final busy = _busyAction == label;
-      return CoolListRow(
-        leading: Icon(
-          icon,
-          size: 16,
-          color: destructive
-              ? CoolifyTokens.of(context).error
-              : CoolifyTokens.of(context).fgDim,
+      return NeedsPermission.row(
+        needs,
+        child: CoolListRow(
+          leading: Icon(
+            icon,
+            size: 16,
+            color: destructive
+                ? CoolifyTokens.of(context).error
+                : CoolifyTokens.of(context).fgDim,
+          ),
+          title: label,
+          subtitle: description,
+          showDivider: !last,
+          trailing: busy
+              ? const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          onTap: _busyAction == null ? onTap : null,
         ),
-        title: label,
-        subtitle: description,
-        showDivider: !last,
-        trailing: busy
-            ? const SizedBox.square(
-                dimension: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : null,
-        onTap: _busyAction == null ? onTap : null,
       );
     }
 
@@ -797,6 +804,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             LucideIcons.plugZap,
             'Validate and configure',
             'Checks SSH access and Docker on the server.',
+            const [TokenPermission.write],
             () => _runAction(
               'Validate and configure',
               (api) async =>
@@ -807,6 +815,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             LucideIcons.brushCleaning,
             'Run Docker Cleanup',
             'Removes unused images and build cache now.',
+            const [TokenPermission.write, TokenPermission.deploy],
             () => _runAction(
               'Run Docker Cleanup',
               (api) async =>
@@ -817,6 +826,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             LucideIcons.rotateCcw,
             'Restart Proxy',
             'Restarts the proxy container on the server.',
+            const [TokenPermission.deploy],
             () => _runAction(
               'Restart Proxy',
               (api) async =>
@@ -827,6 +837,7 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
             LucideIcons.trash2,
             'Delete server',
             'Removes the server from Coolify.',
+            const [TokenPermission.delete],
             _delete,
             destructive: true,
             last: true,
@@ -904,11 +915,13 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
       ),
       CoolTocSection(
         title: 'Private key',
-        child: CoolCard(
-          title: 'Private key',
-          description: 'Coolify connects to the server with this key.',
-          flush: true,
-          child: _privateKeyRow(),
+        child: ReadOnlyFields(
+          child: CoolCard(
+            title: 'Private key',
+            description: 'Coolify connects to the server with this key.',
+            flush: true,
+            child: _privateKeyRow(),
+          ),
         ),
       ),
       CoolTocSection(
@@ -1011,7 +1024,17 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
                   children: [
                     Expanded(
                       child: CoolTocScrollView(
-                        header: CoolPageTitle(title: _title),
+                        header: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            CoolPageTitle(title: _title),
+                            if (widget.isEditing)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 20),
+                                child: ReadOnlyNotice(),
+                              ),
+                          ],
+                        ),
                         sections: _sections(),
                       ),
                     ),

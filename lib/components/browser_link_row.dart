@@ -7,6 +7,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/services/app_toast.dart';
 import '../design/coolify_widgets.dart';
 
+/// Opens [url] outside the app, and says so when that did not work.
+Future<void> openInBrowser(BuildContext context, String url) async {
+  final ok = await launchUrl(
+    Uri.parse(url),
+    mode: LaunchMode.externalApplication,
+  );
+  if (!ok && context.mounted) AppToast.error(context, 'Could not open $url');
+}
+
 /// A row of a list that opens a page in the browser.
 class BrowserLinkRow extends StatelessWidget {
   const BrowserLinkRow({
@@ -26,11 +35,7 @@ class BrowserLinkRow extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     final url = await this.url();
-    final ok = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!ok && context.mounted) AppToast.error(context, 'Could not open $url');
+    if (context.mounted) await openInBrowser(context, url);
   }
 
   @override
