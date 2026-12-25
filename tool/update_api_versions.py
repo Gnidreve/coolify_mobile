@@ -43,7 +43,7 @@ def releases():
     return sorted((t for t in tags if sort_key(t) >= OLDEST), key=sort_key)
 
 
-def download(url, tries=5):
+def download(url, tries=10):
     """GitHub is briefly overloaded now and then, which must not fail a build."""
     for attempt in range(1, tries + 1):
         try:
@@ -53,7 +53,7 @@ def download(url, tries=5):
             if attempt == tries or getattr(error, 'code', 500) < 500:
                 raise
             print(f'{url}: {error}, trying again', file=sys.stderr)
-            time.sleep(2 ** attempt)
+            time.sleep(min(2 ** attempt, 30))
 
 
 def spec_of(tag):

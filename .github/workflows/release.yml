@@ -63,6 +63,12 @@ jobs:
 
       - run: flutter analyze --no-fatal-infos
       # The tests check every request against each Coolify release the app knows.
+      # A published spec does not change, so each is loaded from GitHub only once.
+      - uses: actions/cache@v6
+        with:
+          path: tool/.cache
+          key: coolify-specs-${{ hashFiles('lib/api/api_changes.g.dart') }}
+          restore-keys: coolify-specs-
       - run: python3 tool/update_api_versions.py --specs
 
       - run: flutter test --coverage --coverage-package '^coolify_mobile$'
