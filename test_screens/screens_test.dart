@@ -1091,6 +1091,7 @@ void main() {
       'deployment': (() => const ApplicationDeploymentDetailsPage(deploymentUuid: 'd1'), null),
       'why': (() => page(const ProjectsPage()), (t) => t.tap(find.text('New project'), warnIfMissed: false)),
       'settings': (() => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), null),
+      'token': (() => page(AppSettingsPage(onThemeModeChanged: (_) {}, onLogout: () async {})), (t) => t.tap(find.text('API token'))),
     };
     for (final MapEntry(key: name, value: (screen, then)) in locked.entries) {
       testWidgets('locked $name $mode', (tester) async {
@@ -1100,7 +1101,7 @@ void main() {
           'locked_${name}_$mode',
           screen,
           dark: dark,
-          height: name == 'settings' ? 1750 : 860,
+          height: name == 'settings' || name == 'token' ? 1240 : 860,
           coolify: _lockedCoolify,
           then: then == null ? null : () => then(tester),
         );

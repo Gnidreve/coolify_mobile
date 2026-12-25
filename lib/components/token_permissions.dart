@@ -11,6 +11,7 @@ import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'browser_link_row.dart';
 import 'coolify_scope.dart';
+import 'record_dialog.dart';
 
 const _write = [TokenPermission.write];
 
@@ -58,11 +59,7 @@ Future<void> showMissingPermission(
         child: const Text('Close'),
       ),
       ShadButton(
-        onPressed: () async {
-          final baseUrl = await CredentialsService.instance.getBaseUrl();
-          if (!context.mounted) return;
-          await openInBrowser(context, '$baseUrl/security/api-tokens');
-        },
+        onPressed: () => _openApiTokens(context),
         child: const Text('Open API tokens'),
       ),
     ],
@@ -247,9 +244,16 @@ class ReadOnlyFields extends StatelessWidget {
   );
 }
 
-/// What the token of the connection may do. Empty where Coolify does not tell.
-class TokenPermissionsCard extends StatelessWidget {
-  const TokenPermissionsCard({super.key});
+Future<void> _openApiTokens(BuildContext context) async {
+  final baseUrl = await CredentialsService.instance.getBaseUrl();
+  if (!context.mounted) return;
+  await openInBrowser(context, '$baseUrl/security/api-tokens');
+}
+
+/// A row that opens what the token of the connection may do. Empty where
+/// Coolify does not tell.
+class TokenPermissionsRow extends StatelessWidget {
+  const TokenPermissionsRow({super.key});
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -257,44 +261,71 @@ class TokenPermissionsCard extends StatelessWidget {
     builder: (context, token, _) {
       if (token == null) return const SizedBox.shrink();
       final t = CoolifyTokens.of(context);
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: CoolCard(
-          title: 'API token',
-          description: token.isLimited
-              ? '${token.name}, limited to some projects, environments or '
-                    'resources'
-              : token.name,
-          flush: true,
-          child: Column(
-            children: [
-              for (final permission in TokenPermission.values)
-                CoolListRow(
-                  title: permission.value,
-                  subtitle: permission.description,
-                  trailing: Icon(
-                    token.can(permission)
-                        ? LucideIcons.check
-                        : LucideIcons.lock,
-                    size: 16,
-                    color: token.can(permission) ? t.success : t.fgFaint,
-                    semanticLabel: token.can(permission)
-                        ? 'Granted'
-                        : 'Missing',
-                  ),
-                ),
-              BrowserLinkRow(
-                icon: LucideIcons.keyRound,
-                title: 'Change in Coolify',
-                url: () async =>
-                    '${await CredentialsService.instance.getBaseUrl()}'
-                    '/security/api-tokens',
-                isLast: true,
-              ),
-            ],
-          ),
+      return CoolListRow(
+        leading: Icon(LucideIcons.keyRound, size: 18, color: t.fgDim),
+        title: 'API token',
+        subtitle: 'What this app may do in Coolify.',
+        trailing: Icon(LucideIcons.chevronRight, size: 16, color: t.fgFaint),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (_) => _TokenDialog(token),
         ),
       );
     },
   );
+}
+
+class _TokenDialog extends StatelessWidget {
+  const _TokenDialog(this.token);
+
+  final ApiToken token;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return CoolDialog(
+      title: 'API token',
+      subtitle: token.isLimited
+          ? '${token.name}, limited to some projects, environments or resources'
+          : token.name,
+      actions: [
+        ShadButton.outline(
+          onPressed: () => _openApiTokens(context),
+          leading: const Icon(LucideIcons.externalLink, size: 14),
+          child: const Text('Change in Coolify'),
+        ),
+      ],
+      children: [
+        for (final permission in TokenPermission.values)
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      permission.value,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: token.can(permission) ? t.fg : t.fgFaint,
+                      ),
+                    ),
+                    HintText(permission.description),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(
+                token.can(permission) ? LucideIcons.check : LucideIcons.lock,
+                size: 16,
+                color: token.can(permission) ? t.success : t.fgFaint,
+                semanticLabel: token.can(permission) ? 'Granted' : 'Missing',
+              ),
+            ],
+          ),
+      ],
+    );
+  }
 }

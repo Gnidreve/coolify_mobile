@@ -275,9 +275,7 @@ void main() {
       _coolify(null),
       CoolifyScope(
         connection: _Connection(_coolify(null).api, token),
-        child: const Scaffold(
-          body: SingleChildScrollView(child: TokenPermissionsCard()),
-        ),
+        child: const Scaffold(body: TokenPermissionsRow()),
       ),
     );
     expect(find.text('API token'), findsNothing);
@@ -290,6 +288,8 @@ void main() {
       ],
     });
     await tester.pumpAndSettle();
+    await tester.tap(find.text('API token'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Phone, limited to'), findsOneWidget);
     expect(find.byIcon(LucideIcons.check), findsNWidgets(2));
     expect(find.byIcon(LucideIcons.lock), findsNWidgets(4));
@@ -297,7 +297,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(browser.opened, ['https://coolify.test/security/api-tokens']);
 
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
     token.value = const ApiToken({'name': 'Phone', 'abilities': []});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('API token'));
     await tester.pumpAndSettle();
     expect(find.text('Phone'), findsOneWidget);
   });

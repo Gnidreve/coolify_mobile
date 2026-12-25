@@ -120,19 +120,23 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
             ),
           ),
           const SizedBox(height: 16),
-          const TokenPermissionsCard(),
           CoolCard(
             title: 'Account',
             flush: true,
-            child: CoolListRow(
-              leading: Icon(
-                LucideIcons.logOut,
-                size: 18,
-                color: ShadTheme.of(context).colorScheme.mutedForeground,
-              ),
-              title: 'Log out',
-              showDivider: false,
-              onTap: _logout,
+            child: Column(
+              children: [
+                const TokenPermissionsRow(),
+                CoolListRow(
+                  leading: Icon(
+                    LucideIcons.logOut,
+                    size: 18,
+                    color: ShadTheme.of(context).colorScheme.mutedForeground,
+                  ),
+                  title: 'Log out',
+                  showDivider: false,
+                  onTap: _logout,
+                ),
+              ],
             ),
           ),
         ],
