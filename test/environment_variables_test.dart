@@ -144,12 +144,16 @@ void main() {
       tester.widget<EditableText>(input('env_value')).controller.text,
       'a\nb\n',
     );
-    await tester.tap(find.textContaining('Available during build'));
+    await tester.tap(find.text('Literal'));
+    await tester.tap(find.byKey(const Key('is_buildtime')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Not available during build').last);
-    await tester.pumpAndSettle();
+    expect(find.text('Not available during build'), findsOneWidget);
     await save(tester);
-    expect(sentBody(), {'key': 'KEY', 'is_buildtime': false});
+    expect(sentBody(), {
+      'key': 'KEY',
+      'is_literal': true,
+      'is_buildtime': false,
+    });
     await dropToasts(tester);
   });
 
@@ -210,7 +214,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Lock variable'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lock'));
+    await tester.tap(find.widgetWithText(ShadButton, 'Lock'));
     await settle(tester);
     expect(sentBody(), {'key': 'KEY', 'is_shown_once': true});
 
@@ -230,7 +234,9 @@ void main() {
     await open(tester, 'SERVICE_URL_WEB');
     expect(find.byKey(const Key('record-save')), findsNothing);
     expect(find.byTooltip('Delete variable'), findsNothing);
-    expect(find.text('Close'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Close'), findsNothing);
   });
 
   testWidgets('a refusal stays in the dialog with what was typed', (

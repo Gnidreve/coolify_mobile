@@ -184,13 +184,13 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
-  testWidgets('cancel keeps the domains as they were', (tester) async {
+  testWidgets('closing keeps the domains as they were', (tester) async {
     await pumpEditor(tester);
     await tester.tap(find.byKey(const Key('domains-field')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove https://app.example.com'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 
     expect(find.text('https://app.example.com'), findsOneWidget);

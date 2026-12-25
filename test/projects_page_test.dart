@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:coolify_mobile/components/state_views.dart';
+import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/projects/create_environment_resource_page.dart';
 import 'package:coolify_mobile/pages/projects/create_project_page.dart';
 import 'package:coolify_mobile/pages/projects/created_resource.dart';
@@ -158,7 +159,7 @@ void main() {
     expect(find.text('Project settings'), findsWidgets);
 
     final fields = find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(CoolDialog),
       matching: find.byType(EditableText),
     );
     await tester.enterText(fields.first, 'Everding IT GmbH');
@@ -196,7 +197,7 @@ void main() {
   });
 
   Finder inDialog(Finder finder) =>
-      find.descendant(of: find.byType(AlertDialog), matching: finder);
+      find.descendant(of: find.byType(CoolDialog), matching: finder);
 
   /// Two projects: one with an environment, one without.
   FakeCoolify small() => FakeCoolify({
@@ -232,7 +233,11 @@ void main() {
   testWidgets('project settings need a name and say when saving fails', (
     tester,
   ) async {
-    final coolify = small();
+    final coolify = small()
+      ..on(
+        'PATCH /projects/*',
+        (_) => FakeCoolify.json({'message': 'Name is taken.'}, 409),
+      );
     await pumpSmall(tester, coolify);
     await tester.tap(find.byTooltip('Project settings').last);
     await tester.pumpAndSettle();
@@ -246,12 +251,18 @@ void main() {
     await tester.enterText(name, 'Shop 2');
     await tester.tap(find.text('Save'));
     await settleRequests(tester);
-    expect(find.text('Could not save project'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CoolDialog),
+        matching: find.textContaining('Name is taken.'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(CoolDialog), findsOneWidget);
     await dropToasts(tester);
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(CoolDialog), findsNothing);
   });
 
   testWidgets('a new project appears in the list', (tester) async {
@@ -366,7 +377,7 @@ void main() {
       final add = find.byIcon(LucideIcons.plus).last;
       await tester.tap(add);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       await tester.tap(add);
       await tester.pumpAndSettle();
@@ -400,7 +411,7 @@ void main() {
       expect(coolify.lastBody('POST /projects/p2/environments'), {
         'name': 'staging',
       });
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(CoolDialog), findsNothing);
       expect(find.text('staging'), findsOneWidget);
       await dropToasts(tester);
     });

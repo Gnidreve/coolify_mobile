@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../design/coolify_tokens.dart';
+import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
 
 /// Asks before something that cannot be taken back.
@@ -12,25 +13,72 @@ Future<bool> confirmDestructive(
   required String description,
   required String action,
   String cancel = 'Cancel',
+  List<Widget> details = const [],
 }) async {
-  final confirmed = await showShadDialog<bool>(
+  final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => ShadDialog.alert(
-      title: Text(title),
-      description: Text(description),
-      actions: [
-        ShadButton.outline(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(cancel),
-        ),
-        ShadButton.destructive(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(action),
-        ),
-      ],
+    builder: (context) => ConfirmDialog(
+      title: title,
+      description: description,
+      action: action,
+      cancel: cancel,
+      details: details,
+      onConfirm: () => Navigator.of(context).pop(true),
     ),
   );
   return confirmed == true;
+}
+
+/// What [confirmDestructive] shows; by itself when there is more to answer
+/// than yes or no.
+class ConfirmDialog extends StatelessWidget {
+  const ConfirmDialog({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.action,
+    this.cancel = 'Cancel',
+    this.details = const [],
+    required this.onConfirm,
+  });
+
+  final String title;
+  final String description;
+  final String action;
+  final String cancel;
+
+  /// Below the description, e.g. options.
+  final List<Widget> details;
+
+  /// Null while it may not be confirmed yet.
+  final VoidCallback? onConfirm;
+
+  @override
+  Widget build(BuildContext context) => CoolDialog(
+    title: title,
+    actions: [
+      ShadButton.outline(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(cancel),
+      ),
+      ShadButton.destructive(
+        enabled: onConfirm != null,
+        onPressed: onConfirm,
+        child: Text(action),
+      ),
+    ],
+    children: [
+      Text(
+        description,
+        style: TextStyle(
+          fontSize: 14,
+          height: 1.45,
+          color: CoolifyTokens.of(context).fgDim,
+        ),
+      ),
+      ...details,
+    ],
+  );
 }
 
 /// For a dialog that saves one record by itself: it closes with a sentence
@@ -62,50 +110,15 @@ mixin RecordDialog<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// The problem, if any, above Cancel and [label]; only Close without
-  /// [onSave].
-  Widget footer({required String label, VoidCallback? onSave}) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (problem case final problem?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              problem,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: CoolifyTokens.of(context).error,
-              ),
-            ),
-          ),
-        // The buttons stack when a label is too long for one line.
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ShadButton.ghost(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(onSave == null ? 'Close' : 'Cancel'),
-            ),
-            if (onSave != null)
-              ShadButton(
-                key: const Key('record-save'),
-                enabled: !busy,
-                onPressed: busy ? null : onSave,
-                child: Text(busy ? 'Saving...' : label),
-              ),
-          ],
-        ),
-      ],
-    ),
+  Widget saveButton(String label, VoidCallback onSave) => ShadButton(
+    key: const Key('record-save'),
+    enabled: !busy,
+    onPressed: onSave,
+    child: Text(busy ? 'Saving...' : label),
   );
 }
 
-/// A small icon in the title row of a dialog.
+/// A small icon in the bottom row of a dialog.
 class RecordDialogIcon extends StatelessWidget {
   const RecordDialogIcon({
     super.key,

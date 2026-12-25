@@ -15,6 +15,7 @@ import 'create_environment_resource_page.dart';
 import 'created_resource.dart';
 import 'create_project_page.dart';
 import 'environment_resources_page.dart';
+import 'project_dialogs.dart';
 
 class ProjectsPage extends StatefulWidget {
   const ProjectsPage({super.key});
@@ -211,24 +212,18 @@ class ProjectsPageState extends State<ProjectsPage> {
 
     final environment = environments.length == 1
         ? environments.first
-        : await showModalBottomSheet<Environment>(
+        : await showDialog<Environment>(
             context: context,
-            showDragHandle: true,
-            builder: (sheetContext) => SafeArea(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: Text('Add resource to environment'),
+            builder: (context) => CoolDialog.menu(
+              title: 'Add resource to environment',
+              children: [
+                for (final environment in environments)
+                  CoolMenuOption(
+                    icon: LucideIcons.box,
+                    label: environment.displayName,
+                    onTap: () => Navigator.of(context).pop(environment),
                   ),
-                  for (final environment in environments)
-                    ListTile(
-                      title: Text(environment.displayName),
-                      onTap: () => Navigator.of(sheetContext).pop(environment),
-                    ),
-                ],
-              ),
+              ],
             ),
           );
     if (environment == null || !mounted) return;
@@ -254,129 +249,29 @@ class ProjectsPageState extends State<ProjectsPage> {
 
   /// Gear on a card: rename the project or change its description.
   Future<void> _editProject(ProjectSummary summary) async {
-    final name = TextEditingController(text: summary.project.displayName);
-    final description = TextEditingController(
-      text: summary.project.descriptionOrEmpty,
-    );
-    var saving = false;
-    String? validationError;
-
-    final saved = await showDialog<bool>(
+    final done = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          Future<void> save() async {
-            final newName = name.text.trim();
-            if (newName.isEmpty) {
-              setDialogState(() => validationError = 'Name is required.');
-              return;
-            }
-            setDialogState(() {
-              validationError = null;
-              saving = true;
-            });
-            try {
-              final api = await CoolifyScope.of(context).client();
-              await api.projects.updateProjectByUuid(
-                summary.project.uuid ?? '',
-                CreateProjectRequest(
-                  name: newName,
-                  description: description.text.trim(),
-                ),
-              );
-              if (!dialogContext.mounted) return;
-              Navigator.of(dialogContext).pop(true);
-            } catch (error) {
-              if (mounted) {
-                AppToast.error(
-                  context,
-                  apiErrorMessage(error),
-                  title: 'Could not save project',
-                );
-              }
-              if (dialogContext.mounted) {
-                setDialogState(() => saving = false);
-              }
-            }
-          }
-
-          return AlertDialog(
-            title: const Text('Project settings'),
-            content: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ShadInput(
-                    controller: name,
-                    autofocus: true,
-                    placeholder: const Text('Name'),
-                    enabled: !saving,
-                  ),
-                  const SizedBox(height: 12),
-                  ShadInput(
-                    controller: description,
-                    placeholder: const Text('Description'),
-                    enabled: !saving,
-                  ),
-                  if (validationError != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      validationError!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              ShadButton.outline(
-                onPressed: saving
-                    ? null
-                    : () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancel'),
-              ),
-              ShadButton(
-                enabled: !(saving),
-                onPressed: saving ? null : save,
-                child: Text(saving ? 'Saving...' : 'Save'),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => ProjectDialog(project: summary.project),
     );
-
-    name.dispose();
-    description.dispose();
-    if (saved == true) {
-      if (mounted) AppToast.success(context, 'Project saved.');
-      _load();
-    }
+    if (done == null || !mounted) return;
+    AppToast.success(context, done);
+    await _load();
   }
 
   Future<void> _pickSort() async {
-    final picked = await showModalBottomSheet<ProjectSort>(
+    final picked = await showDialog<ProjectSort>(
       context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final option in ProjectSort.values)
-              ListTile(
-                title: Text(option.label),
-                trailing: option == _sort
-                    ? const Icon(LucideIcons.check)
-                    : null,
-                onTap: () => Navigator.of(sheetContext).pop(option),
-              ),
-          ],
-        ),
+      builder: (context) => CoolDialog.menu(
+        title: 'Sort by',
+        children: [
+          for (final option in ProjectSort.values)
+            CoolMenuOption(
+              icon: LucideIcons.arrowUpDown,
+              label: option.label,
+              selected: option == _sort,
+              onTap: () => Navigator.of(context).pop(option),
+            ),
+        ],
       ),
     );
     if (picked != null) setState(() => _sort = picked);
@@ -562,7 +457,6 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
   bool _loading = false;
   String? _error;
   late List<Environment> _environments = widget.initialEnvironments;
-  bool _creatingEnvironment = false;
 
   Future<void> _load() async {
     setState(() {
@@ -603,99 +497,13 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
   }
 
   Future<void> _openCreateEnvironmentDialog() async {
-    final controller = TextEditingController();
-    String? validationError;
-
-    final created = await showDialog<bool>(
+    final done = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            Future<void> save() async {
-              final name = controller.text.trim();
-              if (name.isEmpty) {
-                setDialogState(() => validationError = 'Name is required.');
-                return;
-              }
-
-              setDialogState(() => validationError = null);
-              setState(() => _creatingEnvironment = true);
-
-              try {
-                final api = await CoolifyScope.of(context).client();
-                await api.projects.createEnvironment(
-                  widget.project.uuid ?? '',
-                  CreateEnvironmentRequest(name: name),
-                );
-                if (!mounted || !dialogContext.mounted) return;
-                Navigator.of(dialogContext).pop(true);
-                AppToast.success(context, 'Environment created.');
-              } catch (error) {
-                if (!mounted) return;
-                AppToast.error(
-                  context,
-                  apiErrorMessage(error),
-                  title: 'Could not create environment',
-                );
-              } finally {
-                if (mounted) {
-                  setState(() => _creatingEnvironment = false);
-                }
-              }
-            }
-
-            return AlertDialog(
-              title: const Text('New Environment'),
-              content: SizedBox(
-                width: 420,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ShadInput(
-                      controller: controller,
-                      autofocus: true,
-                      placeholder: const Text('Name'),
-                      enabled: !_creatingEnvironment,
-                      onSubmitted: (_) => save(),
-                    ),
-                    if (validationError != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        validationError!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              actions: [
-                ShadButton.outline(
-                  onPressed: _creatingEnvironment
-                      ? null
-                      : () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                ShadButton(
-                  enabled: !(_creatingEnvironment),
-                  onPressed: _creatingEnvironment ? null : save,
-                  child: Text(_creatingEnvironment ? 'Saving...' : 'Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => EnvironmentDialog(projectUuid: widget.project.uuid ?? ''),
     );
-
-    controller.dispose();
-
-    if (created == true) {
-      await _load();
-    }
+    if (done == null || !mounted) return;
+    AppToast.success(context, done);
+    await _load();
   }
 
   @override
@@ -705,9 +513,7 @@ class _ProjectEnvironmentsPageState extends State<_ProjectEnvironmentsPage> {
       appBar: AppPageHeader(
         actions: [
           IconButton(
-            onPressed: _creatingEnvironment
-                ? null
-                : _openCreateEnvironmentDialog,
+            onPressed: _openCreateEnvironmentDialog,
             icon: const Icon(LucideIcons.plus),
           ),
           const SizedBox(width: 8),

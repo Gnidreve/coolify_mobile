@@ -341,33 +341,23 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
     String? s3Option,
   }) {
     var deleteS3 = false;
-    return showShadDialog<bool>(
+    return showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => ShadDialog.alert(
-          title: Text(title),
-          description: Text(description),
-          actions: [
-            ShadButton.outline(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            ShadButton.destructive(
-              onPressed: () => Navigator.of(context).pop(deleteS3),
-              child: Text(action),
-            ),
+        builder: (context, setState) => ConfirmDialog(
+          title: title,
+          description: description,
+          action: action,
+          onConfirm: () => Navigator.of(context).pop(deleteS3),
+          details: [
+            if (s3Option != null)
+              ShadCheckbox(
+                key: const Key('delete-s3'),
+                value: deleteS3,
+                onChanged: (value) => setState(() => deleteS3 = value),
+                label: Text(s3Option),
+              ),
           ],
-          child: s3Option == null
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: ShadCheckbox(
-                    key: const Key('delete-s3'),
-                    value: deleteS3,
-                    onChanged: (value) => setState(() => deleteS3 = value),
-                    label: Text(s3Option),
-                  ),
-                ),
         ),
       ),
     );

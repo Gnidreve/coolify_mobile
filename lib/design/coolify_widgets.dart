@@ -1092,98 +1092,180 @@ class _CoolSkeletonState extends State<CoolSkeleton>
   }
 }
 
-/// A centred dialog to pick one option, like a native select, in Coolify's
-/// menu style: a header row, a divider, then the options.
-class CoolMenuDialog extends StatelessWidget {
-  const CoolMenuDialog({
+/// The one dialog of the app, drawn as Coolify draws them: a framed card with
+/// the title and a close button on the frame, the content in its well and the
+/// actions on the frame below. A form unless [CoolDialog.menu].
+class CoolDialog extends StatelessWidget {
+  const CoolDialog({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    required this.children,
+    this.problem,
+    this.leading,
+    this.actions = const [],
+  }) : _isMenu = false;
+
+  /// To pick one of [children], like a native select: [CoolMenuOption]s.
+  const CoolDialog.menu({
     super.key,
     required this.title,
     this.trailing,
     required this.children,
-    this.footer,
-    this.maxWidth = 360,
-  });
+  }) : _isMenu = true,
+       subtitle = null,
+       problem = null,
+       leading = null,
+       actions = const [];
 
+  final bool _isMenu;
   final String title;
+  final String? subtitle;
 
   /// Next to the title, e.g. a status.
   final Widget? trailing;
+
+  /// One below the other; the fields of a form all with the same distance.
   final List<Widget> children;
 
-  /// Below the scrolling options, e.g. an input or buttons; stays visible.
-  final Widget? footer;
-  final double maxWidth;
+  /// Why the main action failed, above [actions].
+  final String? problem;
+
+  /// At the start of the bottom row, away from [actions], e.g. deleting.
+  final Widget? leading;
+
+  /// At the end of the bottom row, the main one last.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
+    final subtitle = this.subtitle;
+    final problem = this.problem;
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      // Above the middle, where it looks centred, and with less way to go
+      // when the keyboard opens.
+      alignment: const Alignment(0, -0.3),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
+        constraints: const BoxConstraints(maxWidth: 440),
         child: Container(
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: t.menuBg,
-            border: Border.all(color: t.menuBorder),
-            borderRadius: CoolifyTokens.radiusMenu,
+            color: t.isDark ? t.cardBg : t.menuBg,
+            border: Border.all(color: t.isDark ? t.menuBorder : t.cardBorder),
+            borderRadius: const BorderRadius.all(Radius.circular(14)),
             boxShadow: [
               BoxShadow(
-                // Softer on light, where a dark shadow reads as a band.
-                color: t.brightness == Brightness.dark
-                    ? const Color(0x40000000)
-                    : const Color(0x1A000000),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: t.isDark
+                    ? const Color(0x80000000)
+                    : const Color(0x33000000),
+                blurRadius: 40,
+                offset: const Offset(0, 16),
               ),
             ],
           ),
-          padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: t.fg,
+          // Without the room for a focus ring around every control, which
+          // would set them off from their labels.
+          child: ShadTheme(
+            data: ShadTheme.of(context).copyWith(disableSecondaryBorder: true),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 2, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                height: 20 / 15,
+                                fontWeight: FontWeight.w600,
+                                color: t.fg,
+                              ),
+                            ),
+                            if (subtitle != null)
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 16 / 12,
+                                  color: t.fgFaint,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                    if (trailing != null) ...[
-                      const SizedBox(width: 12),
-                      trailing!,
+                      if (trailing case final trailing?) ...[
+                        const SizedBox(width: 12),
+                        trailing,
+                      ],
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(LucideIcons.x, size: 18, color: t.fgDim),
+                      ),
                     ],
-                  ],
-                ),
-              ),
-              Divider(height: 1, thickness: 1, color: t.menuBorder),
-              const SizedBox(height: 6),
-              // Scrolls when there are more options than fit.
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: children,
                   ),
                 ),
-              ),
-              if (footer != null) ...[
-                const SizedBox(height: 6),
-                Divider(height: 1, thickness: 1, color: t.menuBorder),
-                footer!,
+                Flexible(
+                  child: CoolWell(
+                    padding: EdgeInsets.zero,
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(_isMenu ? 6 : 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: _isMenu ? 0 : 18,
+                        children: children,
+                      ),
+                    ),
+                  ),
+                ),
+                if (problem != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                    child: Text(
+                      problem,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: t.error,
+                      ),
+                    ),
+                  ),
+                if (leading != null || actions.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 10, 6, 6),
+                    child: Row(
+                      children: [
+                        ?leading,
+                        Expanded(
+                          // Stacks when a label is too long for one line.
+                          child: Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: actions,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -1191,7 +1273,49 @@ class CoolMenuDialog extends StatelessWidget {
   }
 }
 
-/// One option in a [CoolMenuDialog].
+/// A labelled control in a [CoolDialog], with an optional [hint] below.
+class CoolField extends StatelessWidget {
+  const CoolField({
+    super.key,
+    required this.label,
+    this.trailing,
+    this.hint,
+    required this.child,
+  });
+
+  final String label;
+
+  /// At the other end of the label's row.
+  final Widget? trailing;
+  final String? hint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      Row(
+        children: [
+          Expanded(child: CoolFieldLabel(label)),
+          ?trailing,
+        ],
+      ),
+      child,
+      if (hint case final hint?)
+        Text(
+          hint,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: CoolifyTokens.of(context).fgFaint,
+          ),
+        ),
+    ],
+  );
+}
+
+/// One option in a [CoolDialog.menu].
 class CoolMenuOption extends StatelessWidget {
   const CoolMenuOption({
     super.key,
@@ -1305,13 +1429,20 @@ class CoolSegmented<T> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
+    this.expand = false,
   });
+
+  /// Fills the width, each option as wide as its text needs.
+  final bool expand;
 
   /// Names the group for screen readers.
   final String label;
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
+
+  Widget _grown(String text, Widget child) =>
+      expand ? Expanded(flex: text.length + 6, child: child) : child;
 
   @override
   Widget build(BuildContext context) {
@@ -1328,37 +1459,46 @@ class CoolSegmented<T> extends StatelessWidget {
           borderRadius: CoolifyTokens.radiusControl,
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           children: [
             for (final MapEntry(key: option, value: text) in options.entries)
-              Semantics(
-                button: true,
-                inMutuallyExclusiveGroup: true,
-                checked: option == value,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(option),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: option == value
-                          ? t.neutralButtonBg
-                          : t.neutralButtonBg.withValues(alpha: 0),
-                      border: Border.all(
-                        color: option == value
-                            ? t.neutralButtonBorder
-                            : t.neutralButtonBorder.withValues(alpha: 0),
+              _grown(
+                text,
+                Semantics(
+                  button: true,
+                  inMutuallyExclusiveGroup: true,
+                  checked: option == value,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onChanged(option),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      alignment: Alignment.center,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: expand ? 4 : 12,
                       ),
-                      borderRadius: const BorderRadius.all(Radius.circular(6)),
-                    ),
-                    child: Text(
-                      text,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: option == value ? t.fg : t.fgDim,
+                      decoration: BoxDecoration(
+                        color: option == value
+                            ? t.neutralButtonBg
+                            : t.neutralButtonBg.withValues(alpha: 0),
+                        border: Border.all(
+                          color: option == value
+                              ? t.neutralButtonBorder
+                              : t.neutralButtonBorder.withValues(alpha: 0),
+                        ),
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(6),
+                        ),
+                      ),
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: option == value ? t.fg : t.fgDim,
+                        ),
                       ),
                     ),
                   ),

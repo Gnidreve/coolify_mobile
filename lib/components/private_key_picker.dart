@@ -56,7 +56,7 @@ class _PrivateKeyPickerState extends State<PrivateKeyPicker> {
   Widget build(BuildContext context) {
     final keys = _keys;
     final error = _error;
-    return CoolMenuDialog(
+    return CoolDialog.menu(
       title: 'Select a private key',
       children: [
         if (error != null)

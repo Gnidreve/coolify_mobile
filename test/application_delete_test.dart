@@ -55,7 +55,10 @@ void main() {
 
     await tester.enterText(find.byType(EditableText), 'web');
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Permanently delete all volumes'));
+    final volumes = find.textContaining('Permanently delete all volumes');
+    await tester.ensureVisible(volumes);
+    await tester.pumpAndSettle();
+    await tester.tap(volumes);
     await tester.pumpAndSettle();
     await confirm(tester);
 

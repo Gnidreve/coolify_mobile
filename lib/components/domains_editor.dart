@@ -265,20 +265,25 @@ class _DomainsEditorDialogState extends State<DomainsEditorDialog> {
   @override
   Widget build(BuildContext context) {
     final t = CoolifyTokens.of(context);
-    return CoolMenuDialog(
+    return CoolDialog(
       title: widget.title,
-      maxWidth: 440,
       trailing: Text(
         '${_domains.length}',
         style: TextStyle(fontSize: 13, color: t.fgFaint),
       ),
-      footer: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
-        child: Column(
+      actions: [
+        ShadButton(
+          key: const Key('domains-apply'),
+          onPressed: _apply,
+          child: const Text('Apply'),
+        ),
+      ],
+      children: [
+        Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: ShadInput(
@@ -306,7 +311,6 @@ class _DomainsEditorDialogState extends State<DomainsEditorDialog> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
             Text(
               _error ?? 'Without a scheme, https:// is used.',
               style: TextStyle(
@@ -314,26 +318,8 @@ class _DomainsEditorDialogState extends State<DomainsEditorDialog> {
                 color: _error != null ? t.error : t.fgFaint,
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                ShadButton.ghost(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
-                ),
-                const SizedBox(width: 8),
-                ShadButton(
-                  key: const Key('domains-apply'),
-                  onPressed: _apply,
-                  child: const Text('Apply'),
-                ),
-              ],
-            ),
           ],
         ),
-      ),
-      children: [
         if (_domains.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
@@ -351,7 +337,7 @@ class _DomainsEditorDialogState extends State<DomainsEditorDialog> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Add the first one below.',
+                  'Add the first one above.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: t.fgFaint),
                 ),
@@ -359,13 +345,17 @@ class _DomainsEditorDialogState extends State<DomainsEditorDialog> {
             ),
           )
         else
-          for (final (i, domain) in _domains.indexed)
-            _DomainRow(
-              key: ValueKey('domain-row-$domain'),
-              domain: domain,
-              primary: i == 0,
-              onRemove: () => setState(() => _domains.removeAt(i)),
-            ),
+          Column(
+            children: [
+              for (final (i, domain) in _domains.indexed)
+                _DomainRow(
+                  key: ValueKey('domain-row-$domain'),
+                  domain: domain,
+                  primary: i == 0,
+                  onRemove: () => setState(() => _domains.removeAt(i)),
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -391,7 +381,7 @@ class _DomainRow extends StatelessWidget {
     final rest = split < 0 ? domain : domain.substring(split + 3);
     return Container(
       constraints: const BoxConstraints(minHeight: 46),
-      padding: const EdgeInsets.fromLTRB(10, 4, 2, 4),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Icon(

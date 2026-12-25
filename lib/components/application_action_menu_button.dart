@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'record_dialog.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import 'coolify_scope.dart';
@@ -142,34 +143,19 @@ class _ApplicationActionMenuButtonState
   /// Coolify asks before it stops; the texts are its own.
   Future<bool> _confirmStop(ApplicationAction action) async {
     final remove = action == ApplicationAction.removeContainer;
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: Text(
-          remove
-              ? 'Confirm Container Removal?'
-              : 'Confirm Application Stopping?',
-        ),
-        description: Text(
-          remove
-              ? 'The exited application container will be removed. '
-                    'Anonymous volumes may become eligible for Docker cleanup.'
-              : 'This application will be stopped. All non-persistent data '
-                    'of this application will be deleted.',
-        ),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action.label),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      title: remove
+          ? 'Confirm Container Removal?'
+          : 'Confirm Application Stopping?',
+      description: remove
+          ? 'The exited application container will be removed. '
+                'Anonymous volumes may become eligible for Docker cleanup.'
+          : 'This application will be stopped. All non-persistent data '
+                'of this application will be deleted.',
+      action: action.label,
     );
-    return confirmed == true;
+    return confirmed;
   }
 
   Future<void> _run(ApplicationAction action) async {
@@ -240,7 +226,6 @@ Future<ApplicationAction?> showApplicationActionMenu(
 }) {
   return showDialog<ApplicationAction>(
     context: context,
-    barrierColor: Colors.black54,
     builder: (context) => ApplicationActionMenu(
       applicationName: applicationName,
       status: status,
@@ -263,7 +248,7 @@ class ApplicationActionMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CoolMenuDialog(
+    return CoolDialog.menu(
       title: applicationName,
       trailing: status.isEmpty ? null : CoolStatus.of(status),
       children: [

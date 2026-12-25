@@ -125,6 +125,18 @@ void main() {
     await dropToasts(tester);
   });
 
+  testWidgets('previews can share the storage of production', (tester) async {
+    await pump(tester, volumes: [volume], hasPreviews: true);
+    await tester.tap(find.text('/data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share volume'));
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(sent(), containsPair('is_preview_suffix_enabled', false));
+    expect(find.textContaining('Volume saved.'), findsOneWidget);
+    await dropToasts(tester);
+  });
+
   testWidgets('never offers a placeholder as content', (tester) async {
     for (final (field, hint) in [
       ('is_binary', 'binary file'),
@@ -197,7 +209,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Delete storage'), findsNothing);
     expect(find.byKey(const Key('record-save')), findsNothing);
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.byTooltip('Close'), findsOneWidget);
   });
 
   testWidgets('deleting asks first and shows a refusal', (tester) async {
@@ -256,7 +268,7 @@ void main() {
       expect(find.textContaining(hint), findsOneWidget);
       await tester.tap(find.text('Cancel').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(row == file ? 'Cancel' : 'Close').last);
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Delete storage'), findsNothing);
       expect(coolify.writes, isEmpty);

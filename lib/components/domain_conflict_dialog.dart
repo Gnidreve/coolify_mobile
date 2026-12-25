@@ -4,10 +4,10 @@ library;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
 import '../design/coolify_tokens.dart';
+import 'record_dialog.dart';
 
 /// A domain another resource already has.
 typedef DomainConflict = ({String domain, String usedBy});
@@ -62,54 +62,35 @@ Future<T?> sendWithDomainCheck<T extends Object>(
 Future<bool> confirmDomainConflicts(
   BuildContext context,
   List<DomainConflict> conflicts,
-) async {
-  final confirmed = await showShadDialog<bool>(
-    context: context,
-    builder: (context) {
-      final t = CoolifyTokens.of(context);
-      return ShadDialog.alert(
-        title: const Text('Domain already in use'),
-        description: const Text(
-          'Only one resource will be reachable at a shared domain. Which one '
-          'is unpredictable, and SSL certificates might not work.',
+) {
+  final t = CoolifyTokens.of(context);
+  return confirmDestructive(
+    context,
+    title: 'Domain already in use',
+    description:
+        'Only one resource will be reachable at a shared domain. Which one '
+        'is unpredictable, and SSL certificates might not work.',
+    action: 'Proceed anyway',
+    details: [
+      for (final conflict in conflicts)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 2,
+          children: [
+            Text(
+              conflict.domain,
+              style: TextStyle(
+                fontSize: 13,
+                fontFamily: CoolifyTokens.fontMono,
+                color: t.fg,
+              ),
+            ),
+            Text(
+              'Used by ${conflict.usedBy}',
+              style: TextStyle(fontSize: 12, color: t.fgDim),
+            ),
+          ],
         ),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Proceed anyway'),
-          ),
-        ],
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (i, conflict) in conflicts.indexed) ...[
-                if (i > 0) const SizedBox(height: 10),
-                Text(
-                  conflict.domain,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontFamily: CoolifyTokens.fontMono,
-                    color: t.fg,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Used by ${conflict.usedBy}',
-                  style: TextStyle(fontSize: 12, color: t.fgDim),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    },
+    ],
   );
-  return confirmed == true;
 }

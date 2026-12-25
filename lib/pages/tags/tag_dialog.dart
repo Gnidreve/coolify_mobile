@@ -44,20 +44,16 @@ class _TagDialogState extends State<TagDialog> with RecordDialog {
   }
 
   @override
-  Widget build(BuildContext context) => CoolMenuDialog(
+  Widget build(BuildContext context) => CoolDialog(
     title: widget.tag == null ? 'New tag' : 'Rename tag',
-    maxWidth: 440,
-    footer: footer(
-      label: widget.tag == null ? 'Add tag' : 'Save',
-      onSave: _save,
-    ),
+    problem: problem,
+    actions: [saveButton(widget.tag == null ? 'Add tag' : 'Save', _save)],
     children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      CoolField(
+        label: 'Name',
         child: ShadInputFormField(
           id: 'tag_name',
           controller: _name,
-          label: const Text('Name'),
           placeholder: const Text('production'),
           autocorrect: false,
           enableSuggestions: false,

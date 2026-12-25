@@ -56,8 +56,7 @@ No. The app asks your Coolify for its version and adapts to it. What your versio
 
 ### What is missing?
 
-- **Not in the app yet:** Sources, destinations, registries, shared variables, tags and integrations.
-- **Not possible yet, because Coolify's API does not offer it:** The terminal, server metrics, creating one-click services and managing team members. The [full list](API_GAPS.md) has the details.
+- **Not possible yet, because Coolify's API does not offer it:** The terminal, server metrics, creating one-click services, connecting a new Git source, and inviting or removing team members. The [full list](API_GAPS.md) has the details.
 - **Push messages:** The app can receive them through Firebase, but no Coolify release can send them yet.
 - **iPhone:** There is no download for iOS.
 

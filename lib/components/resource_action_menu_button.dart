@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'record_dialog.dart';
 import '../api/coolify_api.dart';
 import '../core/services/app_toast.dart';
 import '../design/coolify_widgets.dart';
@@ -53,10 +54,9 @@ class _ResourceActionMenuButtonState extends State<ResourceActionMenuButton> {
     final stopped = widget.status.isEmpty || widget.status.startsWith('exited');
     final action = await showDialog<ResourceAction>(
       context: context,
-      barrierColor: Colors.black54,
       builder: (context) {
         void pick(ResourceAction action) => Navigator.of(context).pop(action);
-        return CoolMenuDialog(
+        return CoolDialog.menu(
           title: widget.name,
           trailing: widget.status.isEmpty ? null : CoolStatus.of(widget.status),
           children: stopped
@@ -90,27 +90,15 @@ class _ResourceActionMenuButtonState extends State<ResourceActionMenuButton> {
   }
 
   Future<bool> _confirmStop() async {
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: Text('Stop ${widget.name}?'),
-        description: Text(
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'Stop ${widget.name}?',
+      description:
           'This ${widget.kind} will be stopped. All non-persistent data of '
           'this ${widget.kind} will be deleted.',
-        ),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Stop'),
-          ),
-        ],
-      ),
+      action: 'Stop',
     );
-    return confirmed == true;
+    return confirmed;
   }
 
   Future<void> _run(ResourceAction action) async {

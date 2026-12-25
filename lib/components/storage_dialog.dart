@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api/coolify_api.dart';
+import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
-import 'choice_field.dart';
 import 'record_dialog.dart';
 
 /// Adds, changes or deletes one storage. Resolves to what was done, or null
@@ -198,12 +198,12 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
   Widget build(BuildContext context) {
     final old = _old;
     final note = _note;
-    return CoolMenuDialog(
+    return CoolDialog(
       title: old == null
           ? 'Add ${_kind.mountLabel.toLowerCase()}'
           : _kind.mountLabel,
-      maxWidth: 440,
-      trailing: old == null || (_isVolume && widget.fromCompose)
+      problem: problem,
+      leading: old == null || (_isVolume && widget.fromCompose)
           ? null
           : RecordDialogIcon(
               icon: LucideIcons.trash2,
@@ -211,78 +211,81 @@ class _StorageDialogState extends State<StorageDialog> with RecordDialog {
               onPressed: busy ? null : _delete,
               destructive: true,
             ),
-      footer: footer(
-        label: old == null ? 'Add ${_kind.label.toLowerCase()}' : 'Save',
-        onSave: _canSave ? _save : null,
-      ),
+      actions: [
+        if (_canSave)
+          saveButton(
+            old == null ? 'Add ${_kind.label.toLowerCase()}' : 'Save',
+            _save,
+          ),
+      ],
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ShadInputFormField(
-                id: 'storage_source',
-                controller: _source,
-                label: Text(_sourceLabel),
-                placeholder: Text(switch (_kind) {
-                  StorageKind.volume => 'data',
-                  StorageKind.file => 'Optional',
-                  StorageKind.hostFile => '/etc/nginx/nginx.conf',
-                  StorageKind.directory => '/srv/uploads',
-                }),
-                readOnly: !_canEditSource,
-                autocorrect: false,
-                enableSuggestions: false,
-              ),
-              const SizedBox(height: 12),
-              ShadInputFormField(
-                id: 'storage_mount_path',
-                controller: _mountPath,
-                label: Text(_destinationLabel),
-                placeholder: Text(switch (_kind) {
-                  StorageKind.volume || StorageKind.directory => '/app/data',
-                  _ => '/etc/nginx/nginx.conf',
-                }),
-                readOnly: !_canEditMountPath,
-                autocorrect: false,
-                enableSuggestions: false,
-              ),
-              if (_hasContent) ...[
-                const SizedBox(height: 12),
-                ShadInputFormField(
-                  id: 'storage_content',
-                  controller: _content,
-                  label: const Text('Content'),
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  keyboardType: TextInputType.multiline,
-                  minLines: 5,
-                  maxLines: 12,
-                ),
-              ],
-              if (note != null) ...[const SizedBox(height: 8), HintText(note)],
-              if (old != null && widget.hasPreviews) ...[
-                const SizedBox(height: 14),
-                ChoiceField<bool>(
-                  key: const Key('preview-suffix'),
-                  label: _isVolume ? 'PR suffix' : 'PR deployment suffix',
-                  value: _previewSuffix,
-                  options: [
-                    (true, 'Add suffix'),
-                    (false, _isVolume ? 'Share volume' : 'Share path'),
-                  ],
-                  onChanged: (value) => setState(() => _previewSuffix = value),
-                ),
-                const SizedBox(height: 8),
-                const HintText(
-                  'With a suffix each preview has its own data. Without one '
-                  'previews use the data of production.',
-                ),
-              ],
-            ],
+        CoolField(
+          label: _sourceLabel,
+          child: ShadInputFormField(
+            id: 'storage_source',
+            controller: _source,
+            placeholder: Text(switch (_kind) {
+              StorageKind.volume => 'data',
+              StorageKind.file => 'Optional',
+              StorageKind.hostFile => '/etc/nginx/nginx.conf',
+              StorageKind.directory => '/srv/uploads',
+            }),
+            readOnly: !_canEditSource,
+            autocorrect: false,
+            enableSuggestions: false,
           ),
         ),
+        CoolField(
+          label: _destinationLabel,
+          hint: _hasContent ? null : note,
+          child: ShadInputFormField(
+            id: 'storage_mount_path',
+            controller: _mountPath,
+            placeholder: Text(switch (_kind) {
+              StorageKind.volume || StorageKind.directory => '/app/data',
+              _ => '/etc/nginx/nginx.conf',
+            }),
+            readOnly: !_canEditMountPath,
+            autocorrect: false,
+            enableSuggestions: false,
+          ),
+        ),
+        if (_hasContent)
+          CoolField(
+            label: 'Content',
+            hint: note,
+            child: ShadInputFormField(
+              id: 'storage_content',
+              controller: _content,
+              autocorrect: false,
+              enableSuggestions: false,
+              keyboardType: TextInputType.multiline,
+              minLines: 5,
+              maxLines: 12,
+              style: const TextStyle(
+                fontFamily: CoolifyTokens.fontMono,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        if (old != null && widget.hasPreviews)
+          CoolField(
+            label: _isVolume ? 'PR suffix' : 'PR deployment suffix',
+            hint:
+                'With a suffix each preview has its own data. Without one '
+                'previews use the data of production.',
+            child: CoolSegmented<bool>(
+              key: const Key('preview-suffix'),
+              label: _isVolume ? 'PR suffix' : 'PR deployment suffix',
+              value: _previewSuffix,
+              options: {
+                true: 'Add suffix',
+                false: _isVolume ? 'Share volume' : 'Share path',
+              },
+              expand: true,
+              onChanged: (value) => setState(() => _previewSuffix = value),
+            ),
+          ),
       ],
     );
   }

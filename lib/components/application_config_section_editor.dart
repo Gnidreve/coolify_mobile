@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'record_dialog.dart';
 import '../api/coolify_api.dart';
 import 'build_pack.dart';
 import 'choice_field.dart';
@@ -181,24 +182,13 @@ class _ApplicationConfigSectionEditorState
 
   Future<bool> _confirmSwitch(ApplicationBuild build, String lost) async {
     final to = BuildPackSelect.labelOf(build.buildPack);
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: Text('Switch to $to?'),
-        description: Text(lost),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Switch and delete'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'Switch to $to?',
+      description: lost,
+      action: 'Switch and delete',
     );
-    return confirmed == true;
+    return confirmed;
   }
 
   /// One domains field per service, like the one of other applications.

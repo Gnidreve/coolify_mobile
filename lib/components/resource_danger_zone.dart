@@ -6,6 +6,7 @@ import '../core/services/app_toast.dart';
 import '../design/coolify_tokens.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
+import 'record_dialog.dart';
 
 /// What else goes with the resource. Labels and defaults are Coolify's.
 class DeleteOptions {
@@ -46,7 +47,7 @@ class _ResourceDangerZoneState extends State<ResourceDangerZone> {
   bool _deleting = false;
 
   Future<void> _delete() async {
-    final options = await showShadDialog<DeleteOptions>(
+    final options = await showDialog<DeleteOptions>(
       context: context,
       builder: (_) => _DeleteDialog(kind: widget.kind, name: widget.name),
     );
@@ -121,95 +122,64 @@ class _DeleteDialogState extends State<_DeleteDialog> {
   }
 
   Widget _option(String label, bool value, ValueChanged<bool> onChanged) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: ShadCheckbox(
-          value: value,
-          onChanged: (value) => setState(() => onChanged(value)),
-          label: Text(label),
-        ),
+      ShadCheckbox(
+        value: value,
+        onChanged: (value) => setState(() => onChanged(value)),
+        label: Text(label),
       );
 
   @override
   Widget build(BuildContext context) {
     final confirmed = _name.text.trim() == widget.name.trim();
-    return ShadDialog.alert(
-      title: Text('Delete ${widget.name}?'),
-      description: const Text(
-        'This operation is permanent and cannot be undone.',
-      ),
-      actions: [
-        ShadButton.outline(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+    return ConfirmDialog(
+      title: 'Delete ${widget.name}?',
+      description: 'This operation is permanent and cannot be undone.',
+      action: 'Delete permanently',
+      onConfirm: confirmed ? () => Navigator.of(context).pop(_options) : null,
+      details: [
+        _option(
+          'Permanently delete all volumes associated with this resource.',
+          _options.volumes,
+          (value) => _options.volumes = value,
         ),
-        ShadButton.destructive(
-          enabled: confirmed,
-          onPressed: confirmed
-              ? () => Navigator.of(context).pop(_options)
-              : null,
-          child: const Text('Delete permanently'),
+        _option(
+          'Permanently delete all non-predefined networks associated with '
+          'this resource.',
+          _options.networks,
+          (value) => _options.networks = value,
+        ),
+        _option(
+          'Permanently delete all configuration files from the server.',
+          _options.configurations,
+          (value) => _options.configurations = value,
+        ),
+        _option(
+          'Run Docker Cleanup (remove unused images and builder cache).',
+          _options.dockerCleanup,
+          (value) => _options.dockerCleanup = value,
+        ),
+        if (_options.backups case final backups?)
+          _option(
+            'Permanently delete all database and storage backups of this '
+            'resource, on the server and on S3.',
+            backups,
+            (value) => _options.backups = value,
+          )
+        else
+          Text(
+            'This version of Coolify always deletes the storage backups of '
+            'this resource too, on the server and on S3.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: CoolifyTokens.of(context).warning,
+            ),
+          ),
+        CoolField(
+          label: 'Enter "${widget.name}" to confirm',
+          child: ShadInputFormField(id: 'confirm_name', controller: _name),
         ),
       ],
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _option(
-                'Permanently delete all volumes associated with this resource.',
-                _options.volumes,
-                (value) => _options.volumes = value,
-              ),
-              _option(
-                'Permanently delete all non-predefined networks associated with '
-                'this resource.',
-                _options.networks,
-                (value) => _options.networks = value,
-              ),
-              _option(
-                'Permanently delete all configuration files from the server.',
-                _options.configurations,
-                (value) => _options.configurations = value,
-              ),
-              _option(
-                'Run Docker Cleanup (remove unused images and builder cache).',
-                _options.dockerCleanup,
-                (value) => _options.dockerCleanup = value,
-              ),
-              if (_options.backups case final backups?)
-                _option(
-                  'Permanently delete all database and storage backups of this '
-                  'resource, on the server and on S3.',
-                  backups,
-                  (value) => _options.backups = value,
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'This version of Coolify always deletes the storage '
-                    'backups of this resource too, on the server and on S3.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: CoolifyTokens.of(context).warning,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 4),
-              ShadInputFormField(
-                id: 'confirm_name',
-                controller: _name,
-                label: Text('Enter "${widget.name}" to confirm'),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

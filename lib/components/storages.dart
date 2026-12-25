@@ -66,7 +66,7 @@ class _StoragesSectionState extends State<StoragesSection> {
   Future<void> _add() async {
     final kind = await showDialog<StorageKind>(
       context: context,
-      builder: (context) => CoolMenuDialog(
+      builder: (context) => CoolDialog.menu(
         title: 'Add mount',
         children: [
           for (final kind in StorageKind.values)

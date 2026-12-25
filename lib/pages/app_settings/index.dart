@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/record_dialog.dart';
 import '../../api/coolify_api.dart';
 import '../../components/browser_link_row.dart';
 import '../../core/services/fcm_client_service.dart';
@@ -33,26 +34,13 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
   ThemeMode get _themeMode => PreferencesService.instance.getThemeMode();
 
   Future<void> _logout() async {
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: const Text('Log out?'),
-        description: const Text(
-          'The stored URL and API token are removed from this device.',
-        ),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'Log out?',
+      description: 'The stored URL and API token are removed from this device.',
+      action: 'Log out',
     );
-    if (confirmed == true) await widget.onLogout();
+    if (confirmed) await widget.onLogout();
   }
 
   @override

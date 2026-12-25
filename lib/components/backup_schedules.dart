@@ -203,14 +203,10 @@ class _AddScheduleDialogState extends State<_AddScheduleDialog>
   }
 
   @override
-  Widget build(BuildContext context) => CoolMenuDialog(
+  Widget build(BuildContext context) => CoolDialog(
     title: 'Add schedule',
-    children: [
-      Padding(
-        padding: const EdgeInsets.all(8),
-        child: FrequencyField(controller: _frequency),
-      ),
-      footer(label: 'Add schedule', onSave: _save),
-    ],
+    problem: problem,
+    actions: [saveButton('Add schedule', _save)],
+    children: [FrequencyField(controller: _frequency)],
   );
 }

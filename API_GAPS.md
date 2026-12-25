@@ -17,9 +17,13 @@ Checked against the source of **Coolify v4.7.12** (`routes/api.php`, the control
 |---|---|---|
 | Terminal | A shell on servers and in containers | Missing |
 | Metrics | CPU and memory charts of servers and resources. The MCP server has `get_server_metrics`, REST has nothing | Missing |
-| Team | Inviting members, changing roles, removing members. The API only reads members | Missing |
+| Team | Inviting members, changing roles, removing members. The API only reads members | Members are shown, with a link to the page in Coolify |
 | API tokens | Creating, changing, pausing and revoking them | Missing |
 | Instance settings | Everything except email (`/settings/email`) | Missing |
+| Gitea and Forgejo sources | Creating, changing and deleting them. The API only lists them | Shown, without a way to change them |
+| Connecting a source | The setup at GitHub, GitLab, Gitea or Forgejo ends in the browser. `POST /github-apps` needs an app that already exists there | A link to the page in Coolify |
+| State of a GitLab source | "Connected" or "Setup required". `GET /gitlab-apps` leaves out what it is derived from | No state |
+| Settings of an integration token | The base URL, client ID, namespace and timeout of a secret manager. The API takes them but never returns them | Empty when editing; what stays empty is kept |
 | Project icon | Uploading one | Every project gets the same icon |
 
 ## Creating resources

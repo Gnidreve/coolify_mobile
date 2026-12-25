@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../components/record_dialog.dart';
 import '../../components/draft_save.dart';
 import '../../core/utils/draft_editor.dart';
 import '../../core/utils/draft.dart';
@@ -535,27 +536,15 @@ class _ServerEditorPageState extends State<ServerEditorPage> {
 
   Future<void> _delete() async {
     final name = _draft.text('name').trim();
-    final confirmed = await showShadDialog<bool>(
-      context: context,
-      builder: (context) => ShadDialog.alert(
-        title: Text('Delete ${name.isEmpty ? 'this server' : name}?'),
-        description: const Text(
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'Delete ${name.isEmpty ? 'this server' : name}?',
+      description:
           'The server is removed from Coolify. A server that still has '
           'resources is not deleted; remove them first.',
-        ),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      action: 'Delete',
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _busyAction = 'Delete server');
     try {
       final api = await CoolifyScope.of(context).client();

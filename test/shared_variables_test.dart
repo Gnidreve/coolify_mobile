@@ -169,6 +169,7 @@ void main() {
     await save(tester);
     expect(find.text('USED already exists.'), findsOneWidget);
     expect(coolify.writes, isEmpty);
+    expect(find.textContaining('old name'), findsOneWidget);
     await tester.enterText(inputOf('env_key'), 'NEW');
     await save(tester);
     expect(coolify.lastBody('PATCH /projects/p1/envs/7'), {'key': 'NEW'});
@@ -180,7 +181,7 @@ void main() {
     await open(tester, 'TOKEN');
     await tester.tap(find.byTooltip('Lock variable'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lock'));
+    await tester.tap(find.widgetWithText(ShadButton, 'Lock'));
     await settleRequests(tester);
     expect(coolify.lastBody('PATCH /team/envs/7'), {'is_shown_once': true});
     await dropToasts(tester);

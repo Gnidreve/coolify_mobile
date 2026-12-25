@@ -28,7 +28,12 @@ import 'package:coolify_mobile/design/coolify_widgets.dart';
 import 'package:coolify_mobile/pages/backup_storages/backup_storage_page.dart';
 import 'package:coolify_mobile/pages/backup_storages/index.dart';
 import 'package:coolify_mobile/pages/shared_variables/index.dart';
+import 'package:coolify_mobile/pages/destinations/index.dart';
+import 'package:coolify_mobile/pages/integrations/index.dart';
+import 'package:coolify_mobile/pages/registries/index.dart';
+import 'package:coolify_mobile/pages/sources/index.dart';
 import 'package:coolify_mobile/pages/tags/index.dart';
+import 'package:coolify_mobile/pages/teams/index.dart';
 import 'package:coolify_mobile/pages/tags/tag_page.dart';
 import 'package:coolify_mobile/components/resource_tags.dart';
 import 'package:coolify_mobile/pages/dashboard/index.dart';
@@ -486,16 +491,69 @@ void main() {
         {'uuid': 's1', 'name': 'plausible', 'type': 'service', 'status': 'running:healthy'},
       ]),
       'GET /services/*/tags': (_) => FakeCoolify.json([{'uuid': 'production', 'name': 'production'}]),
+      ..._connections,
     });
     for (final (name, screen) in <(String, Widget Function())>[
       ('shared_variables', () => page(const SharedVariablesPage())),
       ('shared_team', () => const SharedVariablesEditorPage(title: 'Team variables', scope: VariableScope.team)),
       ('tags', () => page(const TagsPage())),
+      ('destinations', () => page(const DestinationsPage())),
+      ('registries', () => page(const RegistriesPage())),
+      ('integrations', () => page(const IntegrationsPage())),
+      ('sources', () => page(const SourcesPage())),
+      ('team', () => page(const TeamPage())),
       ('tag', () => const TagPage(tag: ResourceTag({'uuid': 'production', 'name': 'production'}))),
       ('resource_tags', () => page(const SingleChildScrollView(padding: EdgeInsets.all(16), child: ResourceTagsSection(owner: (kind: OwnerKind.service, uuid: 's1'))))),
     ]) {
       testWidgets('group $name $mode', (tester) async {
-        await _shoot(tester, '${name}_$mode', screen, dark: dark, coolify: shared);
+        // Some pages load a second time, per server.
+        await _shoot(tester, '${name}_$mode', screen, dark: dark, coolify: shared, then: () => _loadMore(tester));
+      });
+    }
+    for (final add in [false, true]) {
+      testWidgets('group env_dialog add=$add $mode', (tester) async {
+        await _shoot(
+          tester,
+          'env_dialog_${add ? 'add' : 'edit'}_$mode',
+          () => _SectionPage(title: 'Environment Variables', parentCrumbs: const ['shop'], child: EnvironmentVariablesSection(owner: (kind: OwnerKind.application, uuid: 'env1'))),
+          dark: dark,
+          coolify: FakeCoolify({
+            'GET /applications/env1/envs': (_) => FakeCoolify.json([
+              {'uuid': 'e1', 'key': 'DATABASE_URL', 'value': 'postgres://example', 'is_buildtime': true, 'is_runtime': true, 'comment': 'Shared with the worker'},
+            ]),
+          }),
+          then: () async {
+            await tester.tap(add ? find.byKey(const Key('env-add')) : find.text('DATABASE_URL'));
+            await tester.pumpAndSettle();
+          },
+        );
+      });
+    }
+    for (final keyboard in [false, true]) {
+      testWidgets('group tag_dialog keyboard=$keyboard $mode', (tester) async {
+        await _shoot(tester, 'tag_dialog_${keyboard ? 'keyboard_' : ''}$mode', () => page(const TagsPage()), dark: dark, coolify: shared, then: () async {
+          await tester.tap(find.text('New tag'));
+          await tester.pumpAndSettle();
+          if (keyboard) {
+            // Physical pixels: 300 logical ones, as a phone's keyboard.
+            tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+            await tester.pumpAndSettle();
+          }
+        });
+      });
+    }
+    for (final (name, screen, tap) in <(String, Widget Function(), String)>[
+      ('destination_new', () => const DestinationsPage(), 'New destination'),
+      ('registry_edit', () => const RegistriesPage(), 'ghcr.io'),
+      ('integration_edit', () => const IntegrationsPage(), 'Cloudflare'),
+      ('source_edit', () => const SourcesPage(), 'acme-github'),
+    ]) {
+      testWidgets('group ${name}_dialog $mode', (tester) async {
+        await _shoot(tester, '${name}_dialog_$mode', () => page(screen()), dark: dark, coolify: shared, then: () async {
+          await _loadMore(tester);
+          await tester.tap(find.text(tap));
+          await tester.pumpAndSettle();
+        });
       });
     }
     testWidgets('group shared_dialog $mode', (tester) async {
@@ -1402,4 +1460,48 @@ class _SectionPage extends StatelessWidget {
       children: [CoolPageTitle(title: title), const SizedBox(height: 20), child],
     ),
   );
+}
+
+final _connections = <String, FakeRoute>{
+  'GET /servers': (_) => FakeCoolify.json([
+    {'uuid': 'v1', 'name': 'production-1'},
+    {'uuid': 'v2', 'name': 'build-1'},
+  ]),
+  'GET /destinations': (_) => FakeCoolify.json([
+    {'uuid': 'd1', 'name': 'coolify', 'network': 'coolify', 'server_uuid': 'v1'},
+    {'uuid': 'd2', 'name': 'internal', 'network': 'internal-apps', 'server_uuid': 'v1'},
+    {'uuid': 'd3', 'name': 'coolify', 'network': 'coolify', 'server_uuid': 'v2'},
+  ]),
+  'GET /servers/v1/registries': (_) => FakeCoolify.json({
+    'error': null,
+    'registries': [
+      {'registry': 'docker.io', 'logged_in': false, 'used_by': [{'type': 'Application', 'name': 'web'}]},
+      {'registry': 'ghcr.io', 'logged_in': true, 'source': 'auths', 'username': 'octocat', 'used_by': [{'type': 'Application', 'name': 'api'}]},
+    ],
+  }),
+  'GET /servers/v2/registries': (_) => FakeCoolify.json({'error': null, 'registries': []}),
+  'GET /security/integration-tokens': (_) => FakeCoolify.json([
+    {'uuid': 'i1', 'name': 'Cloudflare', 'provider': 'cloudflare', 'capabilities': ['dns'], 'automatic_dns': true, 'proxied_dns': false, 'dns_zones_count': 4},
+    {'uuid': 'i2', 'name': 'Production secrets', 'provider': 'doppler', 'capabilities': ['secrets']},
+  ]),
+  'GET /github-apps': (_) => FakeCoolify.json([
+    {'id': 0, 'name': 'Public GitHub', 'is_public': true},
+    {'id': 1, 'name': 'acme-github', 'organization': 'acme', 'html_url': 'https://github.com', 'custom_user': 'git', 'custom_port': 22, 'app_id': 1, 'installation_id': 2, 'is_public': false},
+  ]),
+  'GET /gitlab-apps': (_) => FakeCoolify.json([
+    {'id': 1, 'name': 'acme-gitlab', 'html_url': 'https://gitlab.com', 'custom_user': 'git', 'custom_port': 22, 'is_public': false},
+  ]),
+  'GET /gitea-apps': (_) => FakeCoolify.json([
+    {'id': 1, 'name': 'codeberg', 'html_url': 'https://codeberg.org', 'custom_user': 'git', 'custom_port': 22, 'is_public': false, 'is_connected': false},
+  ]),
+  'GET /team': (_) => FakeCoolify.json({'id': 1, 'name': 'Acme', 'description': 'Everything of the shop', 'is_build_server_fallback_enabled': true, 'scan_images_on_new_servers': false}),
+  'GET /team/members': (_) => FakeCoolify.json([
+    {'id': 1, 'name': 'Alex', 'email': 'alex@example.com', 'two_factor_confirmed_at': '2026-01-01T00:00:00Z'},
+    {'id': 2, 'name': 'Robin', 'email': 'robin@example.com', 'two_factor_confirmed_at': null},
+  ]),
+};
+
+Future<void> _loadMore(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  await tester.pump(const Duration(seconds: 1));
 }

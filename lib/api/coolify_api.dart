@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'api_support.dart';
 import 'environment_variables.dart';
 import 'app_models.dart';
+import 'connections.dart';
 import 'backup_schedules.dart';
 import 'backup_storages.dart';
 import 'coolify_server.dart';
@@ -20,6 +21,7 @@ export 'api_support.dart';
 export 'app_models.dart';
 export 'backup_schedules.dart';
 export 'backup_storages.dart';
+export 'connections.dart';
 export 'coolify_server.dart';
 export 'environment_variables.dart';
 export 'generated/api.dart';
@@ -490,6 +492,128 @@ class CoolifyApi {
     String path = '',
     JsonMap? body,
   ]) => _send(method, '/s3-storages$path', body);
+
+  // Sent by hand like the storages: a field that is not set stays out.
+  Future<void> createDestination(String server, JsonMap body) async =>
+      decodeJsonObject(
+        await _send('POST', '/servers/$server/destinations', body),
+      );
+
+  /// The network of a destination cannot be changed.
+  Future<void> renameDestination(String uuid, String name) async =>
+      decodeJsonObject(
+        await _send('PATCH', '/destinations/$uuid', {'name': name}),
+      );
+
+  Future<void> deleteDestination(String uuid) async =>
+      decodeJsonObject(await _send('DELETE', '/destinations/$uuid'));
+
+  /// Coolify reads them from the Docker configuration on the server.
+  Future<RegistryLogins> listRegistryLogins(String server) async =>
+      RegistryLogins(decodeJsonObject(await _registries(server, 'GET')));
+
+  /// Replaces an earlier login to the same registry.
+  Future<void> logInToRegistry(
+    String server, {
+    required String registry,
+    required String username,
+    required String password,
+  }) async => decodeJsonObject(
+    await _registries(server, 'POST', '', {
+      'registry': registry,
+      'username': username,
+      'password': password,
+    }),
+  );
+
+  /// Fails when the saved login does not work any more.
+  Future<void> checkRegistryLogin(String server, String registry) async =>
+      decodeJsonObject(
+        await _registries(
+          server,
+          'POST',
+          '/${Uri.encodeComponent(registry)}/check',
+        ),
+      );
+
+  Future<void> logOutFromRegistry(String server, String registry) async =>
+      decodeJsonObject(
+        await _registries(
+          server,
+          'DELETE',
+          '/${Uri.encodeComponent(registry)}',
+        ),
+      );
+
+  Future<http.Response> _registries(
+    String server,
+    String method, [
+    String path = '',
+    JsonMap? body,
+  ]) => _send(method, '/servers/$server/registries$path', body);
+
+  Future<List<ProviderToken>> listIntegrationTokens() async =>
+      decodeJsonList(await _tokens('GET')).map(ProviderToken.new).toList();
+
+  Future<void> createIntegrationToken(JsonMap body) async =>
+      decodeJsonObject(await _tokens('POST', '', body));
+
+  Future<void> updateIntegrationToken(String uuid, JsonMap body) async =>
+      decodeJsonObject(await _tokens('PATCH', '/$uuid', body));
+
+  Future<void> deleteIntegrationToken(String uuid) async =>
+      decodeJsonObject(await _tokens('DELETE', '/$uuid'));
+
+  /// Reads the domains of a Cloudflare token again.
+  Future<void> syncIntegrationTokenZones(String uuid) async =>
+      decodeJsonObject(await _tokens('POST', '/$uuid/sync-zones'));
+
+  Future<http.Response> _tokens(
+    String method, [
+    String path = '',
+    JsonMap? body,
+  ]) => _send(method, '/security/integration-tokens$path', body);
+
+  /// The Git sources of every provider, without the public ones that Coolify
+  /// brings along.
+  Future<List<GitSource>> listSources() async {
+    final lists = await Future.wait([
+      for (final provider in GitProvider.values)
+        // Older versions do not know every provider.
+        if (server.whyNot('GET', '/${provider.path}', const []) == null)
+          _send('GET', '/${provider.path}').then(
+            (response) => [
+              for (final raw in decodeJsonList(response))
+                GitSource(provider, raw),
+            ],
+          ),
+    ]);
+    return [
+      for (final list in lists)
+        for (final source in list)
+          if (!source.isPublic) source,
+    ];
+  }
+
+  Future<void> updateSource(GitSource source, JsonMap body) async =>
+      decodeJsonObject(
+        await _send('PATCH', '/${source.provider.path}/${source.id}', body),
+      );
+
+  Future<void> deleteSource(GitSource source) async => decodeJsonObject(
+    await _send('DELETE', '/${source.provider.path}/${source.id}'),
+  );
+
+  /// The team of the API token.
+  Future<TeamDetails> getTeam() async =>
+      TeamDetails(decodeJsonObject(await _send('GET', '/team')));
+
+  Future<void> updateTeam(JsonMap body) async =>
+      decodeJsonObject(await _send('PATCH', '/team', body));
+
+  Future<List<TeamMember>> listTeamMembers() async => decodeJsonList(
+    await _send('GET', '/team/members'),
+  ).map(TeamMember.new).toList();
 
   Future<http.Response> _owned(
     ResourceOwner owner,

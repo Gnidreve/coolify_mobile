@@ -7,15 +7,19 @@ import '../../components/coolify_scope.dart';
 import '../../core/services/app_shell_service.dart';
 import '../app_settings/index.dart';
 import '../dashboard/index.dart';
+import '../destinations/index.dart';
+import '../integrations/index.dart';
 import '../backup_storages/index.dart';
 import '../keys_tokens/index.dart';
 import '../projects/index.dart';
+import '../registries/index.dart';
 import '../servers/index.dart';
 import '../notifications/index.dart';
 import '../settings/index.dart';
 import '../shared_variables/index.dart';
+import '../sources/index.dart';
 import '../tags/index.dart';
-import 'coming_soon_page.dart';
+import '../teams/index.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -63,14 +67,11 @@ class _HomePageState extends State<HomePage> {
     AppSidebarItem.keysTokens => KeysTokensPage(key: _keysTokensKey),
     AppSidebarItem.notifications => const NotificationsPage(),
     AppSidebarItem.s3Storage => const BackupStoragesPage(),
-    AppSidebarItem.integrations ||
-    AppSidebarItem.sources ||
-    AppSidebarItem.destinations ||
-    AppSidebarItem.registries ||
-    AppSidebarItem.team => ComingSoonPage(
-      title: _active.label,
-      icon: _active.icon,
-    ),
+    AppSidebarItem.integrations => const IntegrationsPage(),
+    AppSidebarItem.sources => const SourcesPage(),
+    AppSidebarItem.destinations => const DestinationsPage(),
+    AppSidebarItem.registries => const RegistriesPage(),
+    AppSidebarItem.team => const TeamPage(),
     AppSidebarItem.sharedVariables => const SharedVariablesPage(),
     AppSidebarItem.tags => const TagsPage(),
     AppSidebarItem.settings => const SettingsPage(),

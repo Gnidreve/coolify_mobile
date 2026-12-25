@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../design/coolify_tokens.dart';
+import '../../design/coolify_widgets.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/services/fcm_client_config.dart';
 import '../../core/services/fcm_client_service.dart';
@@ -155,18 +156,20 @@ class _FcmDeviceSectionState extends State<FcmDeviceSection> {
 
   Future<void> _askRestart() async {
     if (!mounted) return;
-    await showShadDialog<void>(
+    await showDialog<void>(
       context: context,
-      builder: (context) => ShadDialog.alert(
-        title: const Text('Restart required'),
-        description: const Text(
-          'The app has to restart to use the new Firebase project. Open it '
-          'again afterwards, then switch notifications on to get a new token.',
-        ),
+      builder: (context) => CoolDialog(
+        title: 'Restart required',
         actions: [
           ShadButton(
             onPressed: widget.onRestart,
             child: const Text('Close app'),
+          ),
+        ],
+        children: const [
+          Text(
+            'The app has to restart to use the new Firebase project. Open it '
+            'again afterwards, then switch notifications on to get a new token.',
           ),
         ],
       ),
