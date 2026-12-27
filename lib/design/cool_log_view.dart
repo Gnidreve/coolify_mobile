@@ -334,6 +334,14 @@ class _LogScrollState extends State<_LogScroll> {
     if (widget.follow ?? _atEnd) _jumpToEndAfterLayout();
   }
 
+  /// The end is out of view.
+  final _away = ValueNotifier(false);
+
+  bool _onMetrics(Notification notification) {
+    if (_controller.hasClients) _away.value = !_atEnd;
+    return false;
+  }
+
   bool get _atEnd {
     final position = _controller.position;
     return position.pixels >= position.maxScrollExtent - 24;
@@ -342,6 +350,7 @@ class _LogScrollState extends State<_LogScroll> {
   /// As in Coolify: scrolling up lets go of the end, reaching it again
   /// takes hold of it.
   bool _onScroll(ScrollNotification notification) {
+    if (notification is ScrollUpdateNotification) _onMetrics(notification);
     final follow = widget.follow;
     if (follow == null || notification.depth != 0) return false;
     if (follow &&
@@ -355,6 +364,7 @@ class _LogScrollState extends State<_LogScroll> {
   }
 
   void _jumpToEndAfterLayout() {
+    WidgetsBinding.instance.ensureVisualUpdate();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controller.hasClients) return;
       // A jump would take the sheet out of the reader's hand.
@@ -376,12 +386,13 @@ class _LogScrollState extends State<_LogScroll> {
   @override
   void dispose() {
     _controller.dispose();
+    _away.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
+    final scroll = NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: CustomScrollView(
         controller: _controller,
@@ -409,6 +420,56 @@ class _LogScrollState extends State<_LogScroll> {
             ),
           ),
         ],
+      ),
+    );
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        Positioned.fill(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: _onMetrics,
+            child: scroll,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ValueListenableBuilder(
+            valueListenable: _away,
+            builder: (_, away, _) => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 150),
+              // A log that follows its end is on its way there.
+              child: away && widget.follow != true
+                  ? _ToEndButton(onPressed: _jumpToEndAfterLayout)
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ToEndButton extends StatelessWidget {
+  const _ToEndButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CoolifyTokens.of(context);
+    return Tooltip(
+      message: 'Go to the end',
+      child: Material(
+        color: t.menuBg,
+        shape: CircleBorder(side: BorderSide(color: t.menuBorder)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.all(11),
+            child: Icon(LucideIcons.arrowDownToLine, size: 16, color: t.fg),
+          ),
+        ),
       ),
     );
   }

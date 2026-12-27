@@ -126,6 +126,91 @@ void main() {
     });
   });
 
+  group('the button to the end', () {
+    final button = find.byTooltip('Go to the end');
+
+    testWidgets('is there until the end is in view', (tester) async {
+      await open(tester, lines: many(3000));
+      expect(button, findsOneWidget);
+      final center = tester.getCenter(button);
+      expect(center.dx, tester.getCenter(sheet).dx);
+      expect(center.dy, greaterThan(540));
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(onScreen(tester, 'Line 3000'), isTrue);
+      expect(button, findsNothing);
+
+      await tester.drag(sheet, const Offset(0, 200));
+      await tester.pumpAndSettle();
+      expect(button, findsOneWidget);
+      await tester.drag(sheet, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(button, findsNothing);
+    });
+
+    testWidgets('makes a running log follow its end again', (tester) async {
+      final follow = ValueNotifier(true);
+      addTearDown(follow.dispose);
+      await tester.pumpWidget(
+        ShadApp(
+          theme: buildDarkTheme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showLogSheet(
+                  context,
+                  (_) => ValueListenableBuilder(
+                    valueListenable: follow,
+                    builder: (_, value, _) => CoolLogView(
+                      title: 'Logs',
+                      startAtEnd: true,
+                      follow: value,
+                      onFollowChanged: (value) => follow.value = value,
+                      lines: [for (final t in many(3000)) CoolLogLine(t)],
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(button, findsNothing);
+
+      await tester.drag(sheet, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(follow.value, isFalse);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(follow.value, isTrue);
+      expect(onScreen(tester, 'Line 3000'), isTrue);
+      expect(button, findsNothing);
+    });
+
+    testWidgets('is not there when all lines are in view', (tester) async {
+      await open(tester, lines: many(3));
+      expect(button, findsNothing);
+    });
+
+    testWidgets('comes when lines arrive below', (tester) async {
+      final lines = await open(tester, lines: many(60));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.drag(sheet, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      lines.value = many(90);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(onScreen(tester, 'Line 90'), isTrue);
+      expect(button, findsNothing);
+    });
+  });
+
   test('the output of a command, line by line', () {
     expect(CoolLogView.plain(null), isEmpty);
     expect(CoolLogView.plain(' \n'), isEmpty);
