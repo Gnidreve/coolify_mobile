@@ -10,6 +10,8 @@ import 'dart:convert';
 
 import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/domain_conflict_dialog.dart';
+import 'package:coolify_mobile/components/runtime_log_sheet.dart';
+import 'package:coolify_mobile/components/live_log.dart';
 import 'package:coolify_mobile/components/domains_editor.dart';
 import 'package:coolify_mobile/components/environment_variables.dart';
 import 'package:coolify_mobile/components/backup_schedules.dart';
@@ -1445,6 +1447,72 @@ void main() {
         },
       );
     });
+  }
+
+  // Every colour of both kinds of log.
+  for (final mode in ['dark', 'light']) {
+    for (final kind in ['deployment', 'runtime']) {
+      testWidgets('log colours $kind $mode', (tester) async {
+        final logs = jsonEncode([
+          for (final (i, (text, type, hidden)) in [
+            ('Starting deployment of shop to localhost.', 'stdout', false),
+            ('Building docker image started.', 'stdout', false),
+            ('#8 [builder 4/9] RUN npm ci --no-audit', 'stderr', true),
+            ('#8 12.41 added 1284 packages in 12s', 'stderr', true),
+            ('#9 [builder 5/9] COPY . /app', 'stderr', true),
+            ('Error: could not reach the registry, retrying', 'stderr', false),
+            ('New container started.', 'stdout', false),
+          ].indexed)
+            {
+              'command': text.startsWith('#8 [') ? 'docker build --progress plain -t shop .' : null,
+              'output': text,
+              'type': type,
+              'timestamp': '2026-12-20T10:29:06Z',
+              'hidden': hidden,
+              'order': i,
+            },
+        ]);
+        await _shoot(
+          tester,
+          'log_colours_${kind}_$mode',
+          () => Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => kind == 'deployment'
+                    ? showDeploymentLogSheet(
+                        context,
+                        initial: (logs: logs, running: false),
+                        refresh: () async => (logs: logs, running: false),
+                        onError: (_) {},
+                      )
+                    : showLogSheet(
+                        context,
+                        (_) => RuntimeLogSheet(
+                          title: 'shop',
+                          load: (_) async => [
+                            'INFO server listening on :3000',
+                            'GET /api/products 200 12ms',
+                            'WARN cache is almost full',
+                            'ERROR could not reach redis',
+                            'DEBUG retry in 2s',
+                          ].map((line) => '2026-12-20T10:29:06.000000000Z $line').join('\n'),
+                        ),
+                      ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+          dark: mode == 'dark',
+          then: () async {
+            await tester.tap(find.text('open'));
+            await tester.pumpAndSettle();
+            if (kind == 'deployment') await tester.tap(find.byIcon(LucideIcons.bug));
+            await tester.pumpAndSettle();
+          },
+        );
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
   }
 
   testWidgets('deployment loading dark', (tester) async {

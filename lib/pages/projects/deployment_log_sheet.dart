@@ -5,7 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../components/live_log.dart';
 import '../../core/services/app_toast.dart';
 import '../../core/utils/deployment_logs.dart';
-import '../../design/coolify_widgets.dart';
+import '../../design/cool_log_view.dart';
 
 /// The lines of a parsed deployment log, coloured as in Coolify.
 List<CoolLogLine> coolLogLines(Iterable<DeploymentLogLine> lines) => [
@@ -14,12 +14,11 @@ List<CoolLogLine> coolLogLines(Iterable<DeploymentLogLine> lines) => [
       line.text,
       time: formatLogTime(line.timestamp),
       bold: line.command,
-      tone: line.stderr
-          ? CoolLogTone.error
-          : line.type == 'warning'
-          ? CoolLogTone.warning
-          : line.hidden
+      // Docker writes its whole build to stderr, so debug comes first.
+      tone: line.hidden
           ? CoolLogTone.debug
+          : line.stderr
+          ? CoolLogTone.error
           : CoolLogTone.normal,
     ),
 ];
@@ -87,16 +86,17 @@ class _DeploymentLogSheetState extends State<DeploymentLogSheet> with LiveLog {
   bool _refreshing = false;
 
   /// Parsed once per log and debug setting, not on every rebuild.
-  (String?, bool, DeploymentLog)? _cache;
+  (String?, bool, DeploymentLog, List<CoolLogLine>)? _cache;
 
-  DeploymentLog get _log {
+  (DeploymentLog, List<CoolLogLine>) get _log {
     final cache = _cache;
     if (cache != null && cache.$1 == _raw && cache.$2 == _showDebug) {
-      return cache.$3;
+      return (cache.$3, cache.$4);
     }
     final log = parseDeploymentLogs(_raw, includeHidden: _showDebug);
-    _cache = (_raw, _showDebug, log);
-    return log;
+    final lines = coolLogLines(log.lines);
+    _cache = (_raw, _showDebug, log, lines);
+    return (log, lines);
   }
 
   Future<void> _refresh() async {
@@ -116,14 +116,13 @@ class _DeploymentLogSheetState extends State<DeploymentLogSheet> with LiveLog {
 
   @override
   Widget build(BuildContext context) {
-    final log = _log;
+    final (log, lines) = _log;
     return CoolLogView(
       title: 'Logs · ${log.lines.length} lines',
       titleWidget: logTitle('Logs · ${log.lines.length} lines'),
       follow: follow,
       onFollowChanged: onLogScrolled,
-      lines: coolLogLines(log.lines),
-      expand: true,
+      lines: lines,
       startAtEnd: widget.initial.running,
       emptyText: log.hiddenCount > 0
           ? 'Only debug lines so far.'

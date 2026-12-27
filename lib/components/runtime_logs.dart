@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'token_permissions.dart';
 import '../api/coolify_api.dart';
 import '../design/coolify_tokens.dart';
+import '../design/cool_log_view.dart';
 import '../design/coolify_widgets.dart';
 import 'coolify_scope.dart';
 import 'live_log.dart';
@@ -105,10 +106,9 @@ class RuntimeLogsSection extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: open,
-      child: CoolLogView(
+      child: CoolLogView.collapsed(
         title: title,
         titleWidget: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        collapsed: true,
         actions: [
           if (status.isNotEmpty) ...[
             const SizedBox(width: 8),

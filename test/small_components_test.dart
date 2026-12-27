@@ -189,17 +189,6 @@ void main() {
     expect(tester.hasRunningAnimations, isTrue);
   });
 
-  testWidgets('a log dims its lines without a level', (tester) async {
-    await pumpBare(
-      tester,
-      const CoolLogView(
-        title: 'Logs',
-        lines: [CoolLogLine('quiet', tone: CoolLogTone.faint)],
-      ),
-    );
-    expect(find.text('quiet'), findsOneWidget);
-  });
-
   testWidgets('the contents follow the sections, a tap beside closes them', (
     tester,
   ) async {

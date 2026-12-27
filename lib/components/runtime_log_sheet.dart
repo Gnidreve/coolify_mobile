@@ -5,9 +5,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api/coolify_api.dart';
 import 'live_log.dart';
 import '../core/services/app_toast.dart';
-import '../core/utils/deployment_logs.dart' show formatLogTime;
 import '../core/utils/runtime_logs.dart';
-import '../design/coolify_widgets.dart';
+import '../design/cool_log_view.dart';
 
 /// The log of one container, live while the sheet is open.
 class RuntimeLogSheet extends StatefulWidget {
@@ -27,7 +26,7 @@ class _RuntimeLogSheetState extends State<RuntimeLogSheet> with LiveLog {
   static const _firstLines = 500;
   static const _pollLines = 100;
 
-  /// All rows are laid out at once, so old ones have to go.
+  /// So that a sheet left open does not grow without end.
   static const _maxLines = 2000;
 
   /// Null until the first answer.
@@ -83,16 +82,16 @@ class _RuntimeLogSheetState extends State<RuntimeLogSheet> with LiveLog {
         for (final line in lines ?? const <RuntimeLogLine>[])
           CoolLogLine(
             line.text,
-            time: formatLogTime(line.timestamp),
+            time: line.time,
             tone: switch (line.level) {
               LogLevel.error => CoolLogTone.error,
               LogLevel.warning => CoolLogTone.warning,
-              LogLevel.debug => CoolLogTone.faint,
+              LogLevel.debug => CoolLogTone.debug,
               LogLevel.info => CoolLogTone.normal,
             },
           ),
       ],
-      expand: true,
+      colors: CoolLogColors.runtime,
       startAtEnd: true,
       follow: follow,
       onFollowChanged: onLogScrolled,

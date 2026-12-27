@@ -1,5 +1,5 @@
 import 'package:coolify_mobile/components/live_log.dart';
-import 'package:coolify_mobile/design/coolify_widgets.dart';
+import 'package:coolify_mobile/design/cool_log_view.dart';
 import 'package:coolify_mobile/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +28,6 @@ void main() {
                   valueListenable: shown,
                   builder: (_, lines, _) => CoolLogView(
                     title: 'Logs',
-                    expand: true,
                     startAtEnd: startAtEnd,
                     follow: startAtEnd ? true : null,
                     lines: [for (final text in lines) CoolLogLine(text)],
@@ -47,6 +46,7 @@ void main() {
   }
 
   bool onScreen(WidgetTester tester, String text) {
+    if (find.text(text).evaluate().isEmpty) return false;
     final y = tester.getCenter(find.text(text)).dy;
     return y > 60 && y < 600;
   }
@@ -69,6 +69,71 @@ void main() {
   testWidgets('a finished log opens at the top', (tester) async {
     await open(tester, lines: many(60));
     expect(onScreen(tester, 'Line 1'), isTrue);
+  });
+
+  group('a log of thousands of lines', () {
+    // Of different heights, so that the end cannot be guessed.
+    List<String> long(int count) => [
+      for (var i = 1; i <= count; i++) 'Line $i${' and more' * (i % 40)}',
+    ];
+    Finder line(int number) => find.textContaining(RegExp('^Line $number\\b'));
+    int built(WidgetTester tester) =>
+        tester.widgetList(find.textContaining(RegExp('^Line '))).length;
+
+    bool endsWith(WidgetTester tester, int number) {
+      final bottom = tester.getBottomLeft(line(number)).dy;
+      return bottom > 540 && bottom < 600;
+    }
+
+    testWidgets('only builds what is in view', (tester) async {
+      await open(tester, lines: long(3000));
+      expect(built(tester), lessThan(100));
+      await tester.drag(sheet, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(built(tester), lessThan(100));
+    });
+
+    testWidgets('opens at its end, follows it and scrolls back up', (
+      tester,
+    ) async {
+      final lines = await open(tester, lines: long(3000), startAtEnd: true);
+      expect(endsWith(tester, 3000), isTrue);
+      expect(built(tester), lessThan(100));
+
+      lines.value = long(3002);
+      await tester.pumpAndSettle();
+      expect(endsWith(tester, 3002), isTrue);
+      // So many at once that it is anchored anew.
+      lines.value = long(5000);
+      await tester.pumpAndSettle();
+      expect(endsWith(tester, 5000), isTrue);
+      // The debug lines are turned off.
+      lines.value = long(250);
+      await tester.pumpAndSettle();
+      expect(endsWith(tester, 250), isTrue);
+
+      for (var i = 0; i < 60 && line(1).evaluate().isEmpty; i++) {
+        await tester.drag(sheet, const Offset(0, 500));
+        await tester.pumpAndSettle();
+      }
+      await tester.drag(sheet, const Offset(0, 20));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(line(1)).dy, inExclusiveRange(40, 80));
+      // From there the sheet can be pulled as from any top.
+      await tester.drag(sheet, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+    });
+  });
+
+  test('the output of a command, line by line', () {
+    expect(CoolLogView.plain(null), isEmpty);
+    expect(CoolLogView.plain(' \n'), isEmpty);
+    expect(CoolLogView.plain('  a\n\nb\n').map((line) => line.text), [
+      '  a',
+      '',
+      'b',
+    ]);
   });
 
   group('the sheet, pulled down from the top of the log,', () {

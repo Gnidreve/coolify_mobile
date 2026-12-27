@@ -1,3 +1,5 @@
+import 'package:coolify_mobile/pages/projects/deployment_log_sheet.dart';
+import 'package:coolify_mobile/design/cool_log_view.dart';
 import 'dart:convert';
 
 import 'package:coolify_mobile/core/utils/deployment_logs.dart';
@@ -60,7 +62,18 @@ void main() {
     ]);
     expect(log.hiddenCount, 2);
     expect(log.lines.any((line) => line.text.startsWith('[{')), isFalse);
-    expect(log.lines.last.type, 'warning');
+    expect(log.lines.last.stderr, isFalse);
+  });
+
+  test('debug comes before stderr in the colours, as in Coolify', () {
+    expect(
+      coolLogLines(const [
+        DeploymentLogLine(text: 'out'),
+        DeploymentLogLine(text: 'err', stderr: true),
+        DeploymentLogLine(text: 'build', stderr: true, hidden: true),
+      ]).map((line) => line.tone),
+      [CoolLogTone.normal, CoolLogTone.error, CoolLogTone.debug],
+    );
   });
 
   test('with debug lines, a command comes once per batch before output', () {

@@ -1,6 +1,8 @@
 /// The output of `docker logs --timestamps`, as the API answers it.
 library;
 
+import 'deployment_logs.dart' show formatLogTime;
+
 enum LogLevel { error, warning, debug, info }
 
 /// One line a container wrote.
@@ -19,6 +21,7 @@ class RuntimeLogLine {
   final String text;
 
   late final LogLevel level = logLevelOf(text);
+  late final String time = formatLogTime(timestamp);
 }
 
 List<RuntimeLogLine> parseRuntimeLog(String? output) => [

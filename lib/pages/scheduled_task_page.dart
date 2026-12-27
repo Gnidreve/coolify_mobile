@@ -17,6 +17,7 @@ import '../core/services/app_toast.dart';
 import '../core/utils/draft.dart';
 import '../core/utils/relative_time.dart';
 import '../design/coolify_tokens.dart';
+import '../design/cool_log_view.dart';
 import '../design/coolify_widgets.dart';
 import '../components/live_log.dart';
 
@@ -478,8 +479,7 @@ class _ScheduledTaskPageState extends State<ScheduledTaskPage> {
     context,
     (context) => CoolLogView(
       title: 'Output',
-      text: execution.output ?? '',
-      expand: true,
+      lines: CoolLogView.plain(execution.output),
       emptyText: execution.output == null
           ? 'Hidden: the API token has no read:sensitive permission.'
           : execution.isRunning

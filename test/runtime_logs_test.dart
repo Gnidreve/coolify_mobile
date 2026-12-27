@@ -2,7 +2,7 @@ import 'package:coolify_mobile/api/coolify_api.dart';
 import 'package:coolify_mobile/components/runtime_log_sheet.dart';
 import 'package:coolify_mobile/components/runtime_logs.dart';
 import 'package:coolify_mobile/core/utils/runtime_logs.dart';
-import 'package:coolify_mobile/design/coolify_widgets.dart';
+import 'package:coolify_mobile/design/cool_log_view.dart';
 import 'package:coolify_mobile/pages/databases/database_form_page.dart';
 import 'package:coolify_mobile/pages/services/service_page.dart';
 import 'package:coolify_mobile/theme.dart';

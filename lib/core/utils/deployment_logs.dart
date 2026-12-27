@@ -8,7 +8,6 @@ class DeploymentLogLine {
     this.stderr = false,
     this.hidden = false,
     this.command = false,
-    this.type = 'stdout',
   });
 
   final String text;
@@ -20,9 +19,6 @@ class DeploymentLogLine {
 
   /// The command a following output belongs to, shown as `[CMD]: …`.
   final bool command;
-
-  /// `stdout`, `stderr`, `warning` or `info`, as Coolify stores it.
-  final String type;
 }
 
 /// The parsed log of a deployment.
@@ -80,8 +76,7 @@ DeploymentLog parseDeploymentLogs(String? raw, {bool includeHidden = false}) {
       hiddenCount++;
       continue;
     }
-    final type = entry['type'] is String ? entry['type'] as String : 'stdout';
-    final stderr = type == 'stderr';
+    final stderr = entry['type'] == 'stderr';
     final timestamp = DateTime.tryParse('${entry['timestamp'] ?? ''}');
     final command = entry['command'];
 
@@ -95,7 +90,6 @@ DeploymentLog parseDeploymentLogs(String? raw, {bool includeHidden = false}) {
             stderr: stderr,
             hidden: hidden,
             command: true,
-            type: type,
           ),
         );
       }
@@ -110,7 +104,6 @@ DeploymentLog parseDeploymentLogs(String? raw, {bool includeHidden = false}) {
           timestamp: timestamp,
           stderr: stderr,
           hidden: hidden,
-          type: type,
         ),
       );
     }

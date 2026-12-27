@@ -20,6 +20,7 @@ import '../../core/services/app_toast.dart';
 import '../../core/utils/draft.dart';
 import '../../core/utils/format_bytes.dart';
 import '../../core/utils/relative_time.dart';
+import '../../design/cool_log_view.dart';
 import '../../design/coolify_widgets.dart';
 import '../../components/live_log.dart';
 import 'database_form_page.dart';
@@ -722,8 +723,7 @@ class _BackupSchedulePageState extends State<BackupSchedulePage> {
       title: execution.filename.isEmpty
           ? 'Output'
           : execution.filename.split('/').last,
-      text: execution.output ?? '',
-      expand: true,
+      lines: CoolLogView.plain(execution.output),
       emptyText: execution.isRunning
           ? 'Waiting for output…'
           : 'There is no output, or the API token has no read:sensitive '

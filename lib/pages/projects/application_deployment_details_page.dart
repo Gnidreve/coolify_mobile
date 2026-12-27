@@ -12,6 +12,7 @@ import '../../components/state_views.dart';
 import '../../core/utils/deployment_logs.dart';
 import '../../core/utils/relative_time.dart';
 import 'deployment_log_sheet.dart';
+import '../../design/cool_log_view.dart';
 import '../../design/coolify_widgets.dart';
 
 class ApplicationDeploymentDetailsPage extends StatefulWidget {
@@ -176,9 +177,8 @@ class _ApplicationDeploymentDetailsPageState
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: loaded ? _openLogs : null,
-                      child: CoolLogView(
+                      child: CoolLogView.collapsed(
                         title: 'Logs',
-                        collapsed: true,
                         // One line that shortens instead of overflowing.
                         titleWidget: Text.rich(
                           TextSpan(
